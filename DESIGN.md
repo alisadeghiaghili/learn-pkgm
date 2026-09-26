@@ -1,0 +1,74 @@
+# LearnPkgM — Design Notes
+
+Internal design contract for the interactive package/env management tutorial,
+modeled on learnGitBranching (sandbox + levels + live state visualization).
+
+## Product
+
+- **Name:** LearnPkgM
+- **Tagline:** Interactive package & environment management tutorial for pip, conda, and uv
+- **Parallels to LGB:** sandbox by default, level series, goal-tree compare, undo/reset,
+  command golf, shareable command boot, client-only SPA
+
+## Style anchor
+
+Retro terminal RPG × modern IDE chrome. Feels like Ghostty/iTerm crossed with a
+Linear-style game shell — not a docs site, not a marketing page.
+
+## Palette
+
+| Token       | Hex       | Use                          |
+|-------------|-----------|------------------------------|
+| bg          | `#0F1419` | app background               |
+| surface     | `#1A2128` | panels, env cards            |
+| surface-2   | `#24303A` | nested chips, inputs         |
+| ink         | `#E7ECF1` | primary text                 |
+| muted       | `#8B9AAB` | secondary text               |
+| accent      | `#F5A524` | packages / primary CTA       |
+| uv          | `#5B8DEF` | uv tooling / active env      |
+| conda       | `#3DDC97` | conda tooling / success      |
+| danger      | `#FF6B6B` | errors / missing goal        |
+| border      | `#2C3844` | hairlines                    |
+
+## Typography
+
+- UI: `"IBM Plex Sans", "Segoe UI", system-ui, sans-serif`
+- Mono: `"IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace`
+- Display: mono 28–32px / 600 for brand and level titles
+- Body: 13–14px sans; terminal 13px mono
+- Scale contrast: display vs terminal is intentionally loud (game HUD)
+
+## Layout
+
+- 12-column mental grid, 16px rhythm
+- Top HUD (48px): brand · mode · undo · reset · goal
+- Body: terminal (5/12) | viz canvas (4/12) | level rail (3/12)
+- Dense but breathable; max one primary action per panel
+
+## Signature moments
+
+1. Package nodes drop into the active env with a short bounce; dependency edges draw.
+2. Lock/export success stamps a seal onto the env card.
+3. Goal checklist fills live as the learner meets constraints.
+
+## Level series (worlds)
+
+1. **pip basics** — venv, install, list, uninstall
+2. **pip deps** — transitive deps, pins, requirements.txt
+3. **conda** — create env, install, environment.yml
+4. **uv** — venv, add/lock/sync, pyproject.toml
+5. **cross-tool** — when to pick which; lock vs freeze
+
+## Visualization model
+
+- Env cards (kind badge: venv / conda / uv)
+- Package chips inside cards (requested vs transitive)
+- Dependency DAG for the active env
+- Project file ledger (requirements.txt, environment.yml, pyproject.toml, uv.lock)
+
+## Win condition
+
+State compare (like LGB TreeCompare) against a goal blob: env names, kinds,
+python versions, package sets (name@version, requested flags), project files,
+optionally active env and lock state. Extra envs/packages usually allowed unless
+the level says `strictCleanup`.

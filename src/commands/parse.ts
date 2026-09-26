@@ -1,0 +1,204 @@
+/**
+ * Command-line parser for the simulated shell.
+ *
+ * Accepts real-world-ish forms:
+ *   pip install flask==3.0.3
+ *   python -m venv .venv
+ *   conda create -n demo python=3.12
+ *   uv add requests
+ *   activate demo
+ *   help / levels / goal / undo / reset
+ */
+
+import type { ParsedCommand, ToolKind } from '../core/types';
+
+const TOOL_NAMES: Record<string, ToolKind | 'shell'> = {
+  pip: 'pip',
+  conda: 'conda',
+  uv: 'uv',
+  python: 'shell',
+  python3: 'shell',
+  source: 'shell',
+  activate: 'shell',
+  deactivate: 'shell',
+  help: 'shell',
+  levels: 'shell',
+  level: 'shell',
+  goal: 'shell',
+  show: 'shell',
+  undo: 'shell',
+  reset: 'shell',
+  solution: 'shell',
+  hint: 'shell',
+  clear: 'shell',
+  ls: 'shell',
+  list: 'shell',
+  sandbox: 'shell',
+  echo: 'shell',
+  '#': 'shell',
+};
+
+/** Tokenize respecting simple quotes. */
+export function tokenize(input: string): string[] {
+  const tokens: string[] = [];
+  let current = '';
+  let quote: '"' | "'" | null = null;
+  for (const ch of input.trim()) {
+    if (quote) {
+      if (ch === quote) quote = null;
+      else current += ch;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (current) tokens.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+/**
+ * Parse a single command line into a structured ParsedCommand.
+ *
+ * Args:
+ *   line: raw user input
+ *
+ * Returns:
+ *   ParsedCommand with tool, action, positional args, and flags.
+ *
+ * Raises:
+ *   Never — unknown verbs become tool=shell action=unknown.
+ */
+export function parseCommand(line: string): ParsedCommand | null {
+  const raw = line.trim();
+  if (!raw || raw.startsWith('#')) return null;
+
+  const tokens = tokenize(raw);
+  if (tokens.length === 0) return null;
+
+  // `python -m venv name`
+  if (tokens[0] === 'python' || tokens[0] === 'python3') {
+    return parsePython(tokens, raw);
+  }
+
+  // `source .venv/bin/activate`
+  if (tokens[0] === 'source') {
+    return {
+      raw,
+      tool: 'shell',
+      action: 'activate-path',
+      args: tokens.slice(1),
+      flags: {},
+    };
+  }
+
+  const head = tokens[0].toLowerCase();
+  const tool = TOOL_NAMES[head];
+  if (!tool) {
+    return {
+      raw,
+      tool: 'shell',
+      action: 'unknown',
+      args: tokens,
+      flags: {},
+    };
+  }
+
+  if (tool === 'shell') {
+    return {
+      raw,
+      tool: 'shell',
+      action: head,
+      args: tokens.slice(1),
+      flags: parseFlags(tokens.slice(1)),
+    };
+  }
+
+  // pip / conda / uv — next non-flag token is the subcommand
+  let i = 1;
+  while (i < tokens.length && tokens[i].startsWith('-') && tokens[i] !== '-') {
+    i++;
+  }
+  const action = (tokens[i] ?? '').toLowerCase();
+  const rest = tokens.slice(i + 1);
+  return {
+    raw,
+    tool,
+    action,
+    args: rest.filter((t) => !t.startsWith('-')),
+    flags: parseFlags(tokens.slice(1)),
+  };
+}
+
+function parsePython(tokens: string[], raw: string): ParsedCommand {
+  // python -m venv NAME
+  const mIdx = tokens.indexOf('-m');
+  if (mIdx >= 0 && tokens[mIdx + 1] === 'venv') {
+    return {
+      raw,
+      tool: 'shell',
+      action: 'venv',
+      args: tokens.slice(mIdx + 2),
+      flags: {},
+    };
+  }
+  return {
+    raw,
+    tool: 'shell',
+    action: 'python',
+    args: tokens.slice(1),
+    flags: {},
+  };
+}
+
+function parseFlags(tokens: string[]): Record<string, string | boolean> {
+  const flags: Record<string, string | boolean> = {};
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (!t.startsWith('-')) continue;
+    if (t.startsWith('--')) {
+      const eq = t.indexOf('=');
+      if (eq > 0) {
+        flags[t.slice(2, eq)] = t.slice(eq + 1);
+      } else {
+        const key = t.slice(2);
+        const next = tokens[i + 1];
+        if (next && !next.startsWith('-')) {
+          flags[key] = next;
+          i++;
+        } else {
+          flags[key] = true;
+        }
+      }
+    } else {
+      // short flags: -n name, -r file, -f
+      const key = t.slice(1);
+      const next = tokens[i + 1];
+      if (key === 'n' || key === 'r' || key === 'f' || key === 'p') {
+        if (next && !next.startsWith('-')) {
+          flags[key] = next;
+          flags[{ n: 'name', r: 'requirement', f: 'file', p: 'python' }[key]!] = next;
+          i++;
+        }
+      } else {
+        flags[key] = true;
+      }
+    }
+  }
+  return flags;
+}
+
+/** Split `;`-separated command lists. */
+export function splitCommands(line: string): string[] {
+  return line
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && !s.startsWith('#'));
+}

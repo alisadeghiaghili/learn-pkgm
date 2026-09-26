@@ -1,0 +1,23 @@
+{
+  "name": "learn-pkgm",
+  "version": "0.1.0",
+  "description": "Interactive package & environment management tutorial for pip, conda, and uv",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "vitest": "^3.0.2"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true
+  }
+}

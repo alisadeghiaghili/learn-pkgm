@@ -1,0 +1,949 @@
+/**
+ * Command execution engine for pip / conda / uv / shell meta-commands.
+ *
+ * Takes a ProjectState + ParsedCommand and returns { state, result }.
+ * Meta-commands (undo/levels/...) are handled by the UI layer; this module
+ * only mutates packaging state and returns terminal lines.
+ */
+
+import type {
+  CommandResult,
+  Environment,
+  ParsedCommand,
+  ProjectState,
+  SourceTool,
+} from '../core/types';
+import {
+  cloneState,
+  findEnv,
+  getActiveEnv,
+  makeEnv,
+  applyResolved,
+  listInstalled,
+  lockEnv,
+  setActiveEnv,
+  setFiles,
+  uninstallPackage,
+} from '../core/state';
+import { getPackage, normalizeName, parseRequirement } from '../core/registry';
+import { resolve } from '../core/resolver';
+
+export interface ExecOutcome {
+  state: ProjectState;
+  result: CommandResult;
+}
+
+function ok(lines: string[] = []): CommandResult {
+  return { ok: true, lines };
+}
+
+function fail(lines: string[]): CommandResult {
+  return { ok: false, lines, error: true };
+}
+
+function needActive(): CommandResult {
+  return fail([
+    'No active environment.',
+    'Create one first:  python -m venv .venv && activate .venv',
+    '                or  conda create -n demo python=3.12 && conda activate demo',
+    '                or  uv venv && source .venv/bin/activate',
+  ]);
+}
+
+/**
+ * Execute one packaging/shell command against project state.
+ *
+ * Args:
+ *   state: current project state (not mutated)
+ *   cmd: parsed command
+ *
+ * Returns:
+ *   ExecOutcome with next state and terminal result.
+ */
+export function execute(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
+  const nextBase = cloneState(state);
+  nextBase.commandCount += 1;
+
+  switch (cmd.tool) {
+    case 'pip':
+      return execPip(nextBase, cmd);
+    case 'conda':
+      return execConda(nextBase, cmd);
+    case 'uv':
+      return execUv(nextBase, cmd);
+    case 'shell':
+      return execShell(nextBase, cmd);
+    default:
+      return { state: nextBase, result: fail([`Unknown tool: ${cmd.tool}`]) };
+  }
+}
+
+function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
+  const env = getActiveEnv(state);
+  const tool: SourceTool = 'pip';
+
+  switch (cmd.action) {
+    case 'install':
+    case 'i': {
+      if (!env) return { state, result: needActive() };
+      if (env.kind === 'conda') {
+        // still allowed — conda envs can use pip — but teaching tip
+      }
+      const reqs = [...cmd.args];
+      const rFlag = (cmd.flags['requirement'] ?? cmd.flags['r']) as string | undefined;
+      if (typeof rFlag === 'string') {
+        const lines = state.files.requirementsTxt ?? state.files.requirementsIn;
+        if (!lines) {
+          return {
+            state,
+            result: fail([`Could not open requirements file ${rFlag}`]),
+          };
+        }
+        reqs.push(...lines.filter((l) => l && !l.startsWith('#')));
+      }
+      if (reqs.length === 0) {
+        return { state, result: fail(['ERROR: You must give at least one requirement to install']) };
+      }
+      return installInto(state, env, reqs, tool);
+    }
+    case 'uninstall':
+    case 'remove': {
+      if (!env) return { state, result: needActive() };
+      if (cmd.args.length === 0) {
+        return { state, result: fail(['ERROR: You must give at least one requirement to uninstall']) };
+      }
+      const removed: string[] = [];
+      let s = state;
+      for (const name of cmd.args) {
+        const out = uninstallPackage(s, name, {
+          withDeps: cmd.flags['cascade'] === true,
+        });
+        s = out.state;
+        removed.push(...out.removed);
+      }
+      const lines =
+        removed.length > 0
+          ? removed.map((r) => `Successfully uninstalled ${r}`)
+          : ['WARNING: Skipping {p} as it is not installed.'];
+      return { state: s, result: ok(lines) };
+    }
+    case 'list':
+    case 'freeze': {
+      if (!env) return { state, result: needActive() };
+      const pkgs = listInstalled(env);
+      if (cmd.action === 'freeze') {
+        const lines = pkgs.map((p) => `${p.name}==${p.version}`);
+        // Simulator convention: freeze always exports to requirements.txt
+        // (equivalent to `pip freeze > requirements.txt`).
+        const s = setFiles(state, { requirementsTxt: lines });
+        return {
+          state: s,
+          result: ok([...lines, '# wrote requirements.txt']),
+        };
+      }
+      if (pkgs.length === 0) {
+        return {
+          state,
+          result: ok(['Package    Version', '---------- -------']),
+        };
+      }
+      return {
+        state,
+        result: ok([
+          'Package    Version',
+          '---------- -------',
+          ...pkgs.map((p) => `${pad(p.name, 10)} ${p.version}`),
+        ]),
+      };
+    }
+    case 'show': {
+      if (!env) return { state, result: needActive() };
+      const name = normalizeName(cmd.args[0] ?? '');
+      const p = env.packages[name];
+      if (!p) {
+        return { state, result: fail([`WARNING: Package(s) not found: ${cmd.args[0]}`]) };
+      }
+      const reg = getPackage(name);
+      return {
+        state,
+        result: ok([
+          `Name: ${reg?.display ?? name}`,
+          `Version: ${p.version}`,
+          `Summary: ${reg?.blurb ?? ''}`,
+          `Requires: ${Object.keys(reg?.deps[p.version] ?? {}).join(', ') || 'none'}`,
+          `Required-by: ${p.pulledBy.join(', ') || (p.requested ? '(top-level)' : 'none')}`,
+          `Installed-by: ${p.source}`,
+        ]),
+      };
+    }
+    case 'check':
+      return { state, result: ok(['No broken requirements found.']) };
+    case 'help':
+      return { state, result: ok(pipHelp()) };
+    default:
+      return {
+        state,
+        result: fail([
+          `Unknown pip command: ${cmd.action || '(none)'}`,
+          'Try: install, uninstall, list, freeze, show, check',
+        ]),
+      };
+  }
+}
+
+function execConda(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
+  const tool: SourceTool = 'conda';
+
+  switch (cmd.action) {
+    case 'create': {
+      const name =
+        (cmd.flags['name'] as string) ??
+        (cmd.flags['n'] as string) ??
+        cmd.args.find((a) => !a.includes('=')) ??
+        '';
+      if (!name) {
+        return { state, result: fail(['ERROR: conda create requires -n NAME']) };
+      }
+      if (findEnv(state, name)) {
+        return { state, result: fail([`CondaValueError: prefix already exists: ${name}`]) };
+      }
+      // python=X.Y among positional args
+      let python = '3.12';
+      const pkgs: string[] = [];
+      for (const a of cmd.args) {
+        if (a.startsWith('python=')) {
+          python = a.slice('python='.length);
+        } else if (a !== name && a !== '-n') {
+          pkgs.push(a);
+        }
+      }
+      // flags that look like packages
+      for (const [k, v] of Object.entries(cmd.flags)) {
+        if (k === 'name' || k === 'n' || k === 'file' || k === 'f') continue;
+        if (typeof v === 'string' && (k === 'python' || v.startsWith('python'))) {
+          // handled
+        }
+      }
+      const pyFlag = cmd.flags['python'] ?? cmd.flags['p'];
+      if (typeof pyFlag === 'string' && pyFlag.includes('=')) {
+        python = pyFlag.split('=')[1] ?? python;
+      } else if (cmd.flags['python'] && typeof cmd.flags['python'] === 'string') {
+        const p = cmd.flags['python'] as string;
+        if (p.match(/^\d+\.\d+$/)) python = p;
+      }
+
+      let env = makeEnv({ name, kind: 'conda', python });
+      let s = cloneState(state);
+      s.envs.push(env);
+      s = setActiveEnv(s, name);
+
+      // install requested packages at create time
+      const filterPkgs = pkgs.filter((p) => !p.startsWith('python'));
+      if (filterPkgs.length > 0) {
+        const inst = installInto(s, env, filterPkgs, tool);
+        return {
+          state: inst.state,
+          result: ok([
+            `Collecting package metadata (current_repodata.json): done`,
+            `Solving environment: done`,
+            ``,
+            `## Package Plan ##`,
+            `  environment location: ~/miniconda3/envs/${name}`,
+            `  added / updated specs:`,
+            `    - python=${python}`,
+            ...filterPkgs.map((p) => `    - ${p}`),
+            ``,
+            ...inst.result.lines,
+            ``,
+            `# To activate this environment, use:`,
+            `#     conda activate ${name}`,
+          ]),
+        };
+      }
+
+      return {
+        state: s,
+        result: ok([
+          `Collecting package metadata (current_repodata.json): done`,
+          `Solving environment: done`,
+          ``,
+          `## Package Plan ##`,
+          `  environment location: ~/miniconda3/envs/${name}`,
+          `  added / updated specs:`,
+          `    - python=${python}`,
+          ``,
+          `Preparing transaction: done`,
+          `Verifying transaction: done`,
+          `Executing transaction: done`,
+          ``,
+          `# To activate this environment, use:`,
+          `#     conda activate ${name}`,
+        ]),
+      };
+    }
+    case 'install': {
+      const env = getActiveEnv(state);
+      if (!env) {
+        return {
+          state,
+          result: fail([
+            'CommandNotFoundError: No active environment found.',
+            'Create one: conda create -n NAME python=3.12',
+          ]),
+        };
+      }
+      if (cmd.args.length === 0) {
+        return { state, result: fail(['CondaError: nothing to install']) };
+      }
+      // strip channel prefixes like conda-forge::gdal
+      const reqs = cmd.args.map((a) => a.includes('::') ? a.split('::')[1] : a);
+      return installInto(state, env, reqs, tool, { condaStyle: true });
+    }
+    case 'remove':
+    case 'uninstall': {
+      const env = getActiveEnv(state);
+      if (!env) return { state, result: fail(['CommandNotFoundError: No active environment found.']) };
+      let s = state;
+      const removed: string[] = [];
+      for (const name of cmd.args) {
+        const out = uninstallPackage(s, name);
+        s = out.state;
+        removed.push(...out.removed);
+      }
+      return {
+        state: s,
+        result: ok([
+          'Collecting package metadata (current_repodata.json): done',
+          'Solving environment: done',
+          ...removed.map((r) => `Removed: ${r}`),
+        ]),
+      };
+    }
+    case 'list': {
+      // `conda list` or `conda env list`
+      const envSub = (cmd.args[0] ?? '').toLowerCase();
+      if (envSub === 'env' || (cmd.flags['envs'] as boolean) === true) {
+        return { state, result: ok(formatEnvList(state)) };
+      }
+      // if first token was `env`, action might have been wrong — handle `conda env list`
+      const env = getActiveEnv(state);
+      if (!env) {
+        // conda env list with no env
+        return { state, result: ok(formatEnvList(state)) };
+      }
+      const pkgs = listInstalled(env);
+      return {
+        state,
+        result: ok([
+          '# packages in environment at ~/miniconda3/envs/' + env.name + ':',
+          '#',
+          '# Name                    Version                   Build  Channel',
+          ...pkgs.map((p) => `${pad(p.name, 22)}${pad(p.version, 26)}          pypi`),
+        ]),
+      };
+    }
+    case 'env': {
+      // conda env list | create | export
+      const sub = (cmd.args[0] ?? '').toLowerCase();
+      if (sub === 'list') {
+        return { state, result: ok(formatEnvList(state)) };
+      }
+      if (sub === 'export') {
+        const env = getActiveEnv(state);
+        if (!env) return { state, result: fail(['No active environment to export.']) };
+        const deps = listInstalled(env).map((p) => `${p.name}=${p.version}`);
+        const yml = { name: env.name, dependencies: [...deps, 'python=' + env.python] };
+        const s = setFiles(state, { environmentYml: yml });
+        return {
+          state: lockEnv(s),
+          result: ok([
+            `name: ${env.name}`,
+            'channels:',
+            '  - defaults',
+            'dependencies:',
+            `  - python=${env.python}`,
+            ...deps.map((d) => `  - ${d}`),
+            'prefix: ~/miniconda3/envs/' + env.name,
+            '',
+            'Exported to environment.yml',
+          ]),
+        };
+      }
+      if (sub === 'create') {
+        // conda env create -n NAME -f environment.yml  OR  -f environment.yml
+        const fname = (cmd.flags['file'] ?? cmd.flags['f']) as string | undefined;
+        if (fname && (fname === 'environment.yml' || fname === 'environment.yaml')) {
+          const yml = state.files.environmentYml;
+          if (!yml) {
+            return { state, result: fail([`Could not open ${fname}`]) };
+          }
+          const name = (cmd.flags['name'] ?? cmd.flags['n'] ?? yml.name) as string;
+          if (findEnv(state, name)) {
+            return { state, result: fail([`CondaValueError: prefix already exists: ${name}`]) };
+          }
+          let env = makeEnv({ name, kind: 'conda', python: '3.12' });
+          // parse deps from yml strings (`flask=3.0.3` conda-style pins)
+          const pythonDep = yml.dependencies.find((d) => d.startsWith('python='));
+          if (pythonDep) env.python = pythonDep.slice('python='.length);
+          const filtered = yml.dependencies.filter((d) => !d.startsWith('python'));
+          let s = cloneState(state);
+          s.envs.push(env);
+          s = setActiveEnv(s, name);
+          if (filtered.length) {
+            const inst = installInto(s, env, filtered, tool, { condaStyle: true });
+            return {
+              state: inst.state,
+              result: ok([
+                `Collecting package metadata: done`,
+                `Solving environment: done`,
+                ``,
+                `Created env ${name} from ${fname}`,
+                ...inst.result.lines,
+              ]),
+            };
+          }
+          return {
+            state: s,
+            result: ok([`Created env ${name} from ${fname}`]),
+          };
+        }
+        return { state, result: fail(['conda env create needs -f environment.yml']) };
+      }
+      return { state, result: fail([`Unknown conda env subcommand: ${sub}`]) };
+    }
+    case 'activate':
+    case 'deactivate':
+      // dispatched via shell too; accept here
+      return execShell(state, cmd);
+    case 'help':
+      return { state, result: ok(condaHelp()) };
+    default:
+      // `conda env list` arrives as action=env — handled above.
+      // Fallback: action might be 'env' from `conda env ...` already handled.
+      return {
+        state,
+        result: fail([
+          `Unknown conda command: ${cmd.action || '(none)'}`,
+          'Try: create, install, remove, list, env list, env export, env create, activate',
+        ]),
+      };
+  }
+}
+
+function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
+  const tool: SourceTool = 'uv';
+
+  switch (cmd.action) {
+    case 'venv': {
+      const name = cmd.args.find((a) => !a.startsWith('-')) ?? '.venv';
+      if (findEnv(state, name)) {
+        return { state, result: fail([`error: virtualenv already exists at ${name}`]) };
+      }
+      let py = '3.12';
+      const pyFlag = (cmd.flags['python'] ?? cmd.flags['p']) as string | undefined;
+      if (typeof pyFlag === 'string') py = pyFlag;
+      for (const a of cmd.args) {
+        if (a.startsWith('python')) {
+          // uv venv --python 3.11 handled via flags; also accept python3.11 as positional? skip
+        }
+      }
+      // --python 3.11 as separate flag value
+      if (cmd.flags['python'] && typeof cmd.flags['python'] === 'string') {
+        py = cmd.flags['python'] as string;
+      }
+      const env = makeEnv({ name, kind: 'uv', python: py });
+      const s = cloneState(state);
+      s.envs.push(env);
+      s.activeEnvId = env.id;
+      return {
+        state: s,
+        result: ok([
+          `Using CPython 3.12`,
+          `Creating virtual environment at: ${name}`,
+          `Activate with: source ${name}/bin/activate`,
+        ]),
+      };
+    }
+    case 'pip': {
+      // uv pip install/list/freeze/uninstall
+      const sub = (cmd.args[0] ?? '').toLowerCase();
+      const rest = cmd.args.slice(1);
+      const env = getActiveEnv(state);
+      if (sub === 'install' || sub === 'i') {
+        if (!env) {
+          return {
+            state,
+            result: fail(['error: No virtual environment found. Run `uv venv` first.']),
+          };
+        }
+        return installInto(state, env, rest, tool, { uvStyle: true });
+      }
+      if (sub === 'uninstall') {
+        if (!env) return { state, result: fail(['error: No virtual environment found.']) };
+        let s = state;
+        const removed: string[] = [];
+        for (const name of rest) {
+          const out = uninstallPackage(s, name);
+          s = out.state;
+          removed.push(...out.removed);
+        }
+        return { state: s, result: ok(removed.map((r) => `Uninstalled ${r}`)) };
+      }
+      if (sub === 'list' || sub === 'freeze') {
+        if (!env) return { state, result: fail(['error: No virtual environment found.']) };
+        const pkgs = listInstalled(env);
+        if (sub === 'freeze') {
+          const lines = pkgs.map((p) => `${p.name}==${p.version}`);
+          const s = setFiles(state, { requirementsTxt: lines });
+          return { state: s, result: ok([...lines, '# wrote requirements.txt']) };
+        }
+        return {
+          state,
+          result: ok([
+            'Package           Version',
+            '----------------- -------',
+            ...pkgs.map((p) => `${pad(p.name, 17)} ${p.version}`),
+          ]),
+        };
+      }
+      return { state, result: fail([`Unknown uv pip subcommand: ${sub}`]) };
+    }
+    case 'add': {
+      // Project mode: needs pyproject.toml
+      let s = state;
+      if (!s.files.pyprojectToml) {
+        s = setFiles(s, {
+          pyprojectToml: { name: 'project', dependencies: [] },
+        });
+      }
+      s = ensureUvProjectEnv(s);
+      return execUvAdd(s, cmd.args, tool);
+    }
+    case 'remove': {
+      const proj = state.files.pyprojectToml;
+      if (!proj) return { state, result: fail(['error: No pyproject.toml found.']) };
+      const names = cmd.args.map((a) => parseRequirement(a).name);
+      const deps = proj.dependencies.filter((d) => {
+        const n = parseRequirement(d).name;
+        return !names.includes(n);
+      });
+      let s = setFiles(state, { pyprojectToml: { ...proj, dependencies: deps } });
+      s = ensureUvProjectEnv(s);
+      const env = getUvProjectEnv(s);
+      if (env) {
+        for (const n of names) {
+          const out = uninstallPackageFrom(s, env.id, n);
+          s = out.state;
+        }
+      }
+      s = cloneState(s);
+      s.files.uvLock = undefined;
+      const e = getUvProjectEnv(s);
+      if (e) e.locked = false;
+      return {
+        state: s,
+        result: ok([
+          `Removed ${names.join(', ')}`,
+          'Resolved with uv (lock refreshed on next sync)',
+        ]),
+      };
+    }
+    case 'lock': {
+      const proj = state.files.pyprojectToml;
+      if (!proj) {
+        return { state, result: fail(['error: No pyproject.toml found. Create one with `uv add`.']) };
+      }
+      const resolved = resolveAllDeps(proj.dependencies, tool);
+      if (!resolved.ok) {
+        return { state, result: fail([resolved.message]) };
+      }
+      let s = setFiles(state, {
+        uvLock: {
+          packages: resolved.packages.map((p) => ({ name: p.name, version: p.version })),
+        },
+      });
+      s = ensureUvProjectEnv(s);
+      const env = getUvProjectEnv(s);
+      if (env) {
+        s = cloneState(s);
+        getUvProjectEnv(s)!.locked = true;
+      }
+      return {
+        state: s,
+        result: ok([
+          `Resolved ${resolved.packages.length + proj.dependencies.length} packages in 12ms`,
+          `Wrote uv.lock`,
+        ]),
+      };
+    }
+    case 'sync': {
+      const proj = state.files.pyprojectToml;
+      if (!proj) {
+        return { state, result: fail(['error: No pyproject.toml found.']) };
+      }
+      if (!state.files.uvLock) {
+        return {
+          state,
+          result: fail(['error: uv.lock is missing. Run `uv lock` first (or use `uv add`).']),
+        };
+      }
+      let s = ensureUvProjectEnv(state);
+      const env = getUvProjectEnv(s)!;
+      s = installInto(s, env, proj.dependencies, tool, { uvStyle: true }).state;
+      s = cloneState(s);
+      const target = getUvProjectEnv(s)!;
+      for (const p of state.files.uvLock.packages) {
+        target.packages[p.name] = {
+          name: p.name,
+          version: p.version,
+          requested: proj.dependencies.some((d) => parseRequirement(d).name === p.name),
+          source: 'uv',
+          pulledBy: [],
+        };
+      }
+      target.locked = true;
+      return {
+        state: s,
+        result: ok([
+          `Resolved ${state.files.uvLock.packages.length} packages in 8ms`,
+          `Installed ${state.files.uvLock.packages.length} packages in 20ms`,
+          ...state.files.uvLock.packages.map((p) => ` + ${p.name}==${p.version}`),
+        ]),
+      };
+    }
+    case 'run': {
+      const env = getActiveEnv(state);
+      if (!env) return { state, result: fail(['error: No virtual environment found. Run `uv venv`.']) };
+      return {
+        state,
+        result: ok([
+          `(simulated) running in ${env.name}: ${cmd.args.join(' ')}`,
+          `python ${env.python} · ${Object.keys(env.packages).length} packages`,
+        ]),
+      };
+    }
+    case 'init': {
+      const name = cmd.args[0] ?? 'project';
+      const s = setFiles(state, {
+        pyprojectToml: { name, dependencies: [] },
+      });
+      return {
+        state: s,
+        result: ok([
+          `Initialized project \`${name}\` at ${state.cwd}`,
+          `Wrote pyproject.toml`,
+          `Next: uv add requests`,
+        ]),
+      };
+    }
+    case 'help':
+      return { state, result: ok(uvHelp()) };
+    default:
+      return {
+        state,
+        result: fail([
+          `Unknown uv command: ${cmd.action || '(none)'}`,
+          'Try: venv, pip install, add, remove, lock, sync, run, init',
+        ]),
+      };
+  }
+}
+
+function execUvAdd(state: ProjectState, reqs: string[], tool: SourceTool): ExecOutcome {
+  const proj = state.files.pyprojectToml;
+  if (!proj) return { state, result: fail(['error: No pyproject.toml found.']) };
+  if (reqs.length === 0) {
+    return { state, result: fail(['error: `uv add` needs at least one package']) };
+  }
+
+  const newDeps = [...proj.dependencies];
+  for (const r of reqs) {
+    const { name, specs } = parseRequirement(r);
+    const spec = specs.length ? specs[0] : '';
+    // replace existing
+    const idx = newDeps.findIndex((d) => parseRequirement(d).name === name);
+    const line = spec ? `${name}${spec.startsWith('==') || spec.startsWith('>=') || spec.startsWith('~') || spec.startsWith('<') || spec.startsWith('>') ? spec : `==${spec}`}` : name;
+    if (idx >= 0) newDeps[idx] = line;
+    else newDeps.push(line);
+  }
+
+  let s = setFiles(state, { pyprojectToml: { name: proj.name, dependencies: newDeps } });
+  s = ensureUvProjectEnv(s);
+  const env = getUvProjectEnv(s)!;
+
+  const inst = installInto(s, env, reqs, tool, { uvStyle: true });
+  if (!inst.result.ok) return inst;
+
+  // auto-lock after add
+  s = inst.state;
+  const resolved = resolveAllDeps(newDeps, tool);
+  if (resolved.ok) {
+    s = setFiles(s, {
+      uvLock: {
+        packages: resolved.packages.map((p) => ({ name: p.name, version: p.version })),
+      },
+    });
+    s = cloneState(s);
+    const e = getUvProjectEnv(s);
+    if (e) e.locked = true;
+  }
+
+  return {
+    state: s,
+    result: ok([
+      `Resolved ${reqs.length} package(s) in 11ms`,
+      `Updated pyproject.toml`,
+      ...inst.result.lines,
+      resolved.ok ? `Wrote uv.lock` : resolved.message,
+    ]),
+  };
+}
+
+/** Ensure a project `.venv` (uv kind) exists and is the project env. */
+function ensureUvProjectEnv(state: ProjectState): ProjectState {
+  const existing = state.envs.find((e) => e.kind === 'uv' && e.isProject);
+  if (existing) {
+    const s = cloneState(state);
+    s.activeEnvId = existing.id;
+    return s;
+  }
+  const byName = state.envs.find((e) => e.name === '.venv');
+  if (byName) {
+    const s = cloneState(state);
+    byName.kind = 'uv';
+    byName.isProject = true;
+    s.activeEnvId = byName.id;
+    return s;
+  }
+  const e = makeEnv({ name: '.venv', kind: 'uv', python: '3.12' });
+  const s = cloneState(state);
+  s.envs.push(e);
+  s.activeEnvId = e.id;
+  return s;
+}
+
+function getUvProjectEnv(state: ProjectState): Environment | undefined {
+  return state.envs.find((e) => e.kind === 'uv' && e.isProject);
+}
+
+function uninstallPackageFrom(
+  state: ProjectState,
+  envId: string,
+  name: string,
+): { state: ProjectState; removed: string[] } {
+  const next = cloneState(state);
+  const env = next.envs.find((e) => e.id === envId);
+  if (!env) return { state, removed: [] };
+  const n = normalizeName(name);
+  const removed: string[] = [];
+  if (env.packages[n]) {
+    delete env.packages[n];
+    removed.push(n);
+  }
+  return { state: next, removed };
+}
+
+function resolveAllDeps(
+  deps: string[],
+  tool: SourceTool,
+):
+  | { ok: true; packages: Array<{ name: string; version: string; requested: boolean; pulledBy: string[]; deps: Array<{ name: string; version: string }> }> }
+  | { ok: false; message: string } {
+  return resolve({ roots: deps, existing: {}, tool });
+}
+
+function installInto(
+  state: ProjectState,
+  env: Environment,
+  reqs: string[],
+  tool: SourceTool,
+  opts: { condaStyle?: boolean; uvStyle?: boolean } = {},
+): ExecOutcome {
+  const result = resolve({
+    roots: reqs,
+    existing: env.packages,
+    tool,
+  });
+  if (!result.ok) {
+    return {
+      state,
+      result: fail([
+        `ERROR: Could not find a version that satisfies the requirement (conflict)`,
+        result.message,
+        '',
+        'Hint: relax pins, or install an older compatible stack.',
+      ]),
+    };
+  }
+
+  const nextState = applyResolved(state, result.packages, tool);
+  const lines: string[] = [];
+
+  if (opts.condaStyle) {
+    lines.push('Collecting package metadata (current_repodata.json): done');
+    lines.push('Solving environment: done');
+    lines.push('');
+  } else if (opts.uvStyle) {
+    lines.push(`Resolved ${result.packages.length + result.kept.length} packages in 10ms`);
+  } else {
+    lines.push(`Looking in indexes: https://pypi.org/simple`);
+  }
+
+  for (const p of result.packages) {
+    lines.push(`Collecting ${p.name}${p.requested ? '' : ''}`);
+    lines.push(`  Downloading ${p.name}-${p.version}-py3-none-any.whl`);
+    lines.push(`Installing collected packages: ${p.name}`);
+    lines.push(`Successfully installed ${p.name}-${p.version}`);
+    for (const d of p.deps) {
+      lines.push(`  · dependency ${d.name}==${d.version}`);
+    }
+  }
+  for (const k of result.kept) {
+    lines.push(`Requirement already satisfied: ${k}`);
+  }
+  for (const u of result.upgraded) {
+    lines.push(`Attempting uninstall: ${u.name}`);
+    lines.push(`  Successfully uninstalled ${u.name}-${u.from}`);
+    lines.push(`Successfully installed ${u.name}-${u.to}`);
+  }
+
+  return { state: nextState, result: ok(lines) };
+}
+
+function execShell(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
+  switch (cmd.action) {
+    case 'venv': {
+      const name = cmd.args[0] ?? '.venv';
+      if (findEnv(state, name)) {
+        return { state, result: fail([`Error: [Errno 17] File exists: '${name}'`]) };
+      }
+      const env = makeEnv({ name, kind: 'venv', python: '3.12' });
+      const s = cloneState(state);
+      s.envs.push(env);
+      return {
+        state: s,
+        result: ok([
+          `Creating virtual environment at: ${name}`,
+          `Activate with: source ${name}/bin/activate  (or: activate ${name})`,
+        ]),
+      };
+    }
+    case 'activate':
+    case 'activate-path': {
+      let name = cmd.args[0] ?? '';
+      if (cmd.action === 'activate-path') {
+        // source .venv/bin/activate
+        name = name.replace(/\/bin\/activate$/, '').replace(/\\/g, '/');
+        const parts = name.split('/');
+        name = parts[parts.length - 1] || name;
+      }
+      const env = findEnv(state, name);
+      if (!env) {
+        return { state, result: fail([`activate: no such environment: ${name}`]) };
+      }
+      return {
+        state: setActiveEnv(state, name),
+        result: ok([`(${name}) $  # active`]),
+      };
+    }
+    case 'deactivate': {
+      return {
+        state: setActiveEnv(state, null),
+        result: ok(['deactivated']),
+      };
+    }
+    case 'conda': {
+      // allow `conda activate x` through shell map — shouldn't hit here often
+      return execConda(state, cmd);
+    }
+    case 'ls':
+    case 'list': {
+      return { state, result: ok(formatEnvList(state)) };
+    }
+    case 'echo': {
+      return { state, result: ok([cmd.args.join(' ')]) };
+    }
+    case 'python': {
+      return {
+        state,
+        result: ok([
+          `Python 3.12.7 (simulated)`,
+          `env: ${getActiveEnv(state)?.name ?? '(none)'}`,
+        ]),
+      };
+    }
+    case 'clear':
+      return { state, result: ok([]) };
+    default:
+      // unknown — soft message so sandbox feels forgiving
+      return {
+        state,
+        result: fail([
+          `command not found: ${cmd.raw.split(/\s+/)[0]}`,
+          'Type `help` for available commands.',
+        ]),
+      };
+  }
+}
+
+function formatEnvList(state: ProjectState): string[] {
+  if (state.envs.length === 0) {
+    return ['# environments', '# (none — create one with venv / conda create / uv venv)'];
+  }
+  const lines = ['# environments', '#'];
+  for (const e of state.envs) {
+    const star = e.id === state.activeEnvId ? '*' : ' ';
+    lines.push(`${star} ${pad(e.name, 16)} ${pad(e.kind, 8)} python=${e.python}`);
+  }
+  return lines;
+}
+
+function pad(s: string, n: number): string {
+  return s.length >= n ? s : s + ' '.repeat(n - s.length);
+}
+
+function pipHelp(): string[] {
+  return [
+    'pip — Python package installer (needs an active venv)',
+    '',
+    '  pip install <pkg>[==ver] ...    install packages + dependencies',
+    '  pip install -r requirements.txt  install from a requirements file',
+    '  pip uninstall <pkg>            remove a package',
+    '  pip list                       table of installed packages',
+    '  pip freeze                     pinned list (name==version)',
+    '  pip show <pkg>                 metadata for one package',
+  ];
+}
+
+function condaHelp(): string[] {
+  return [
+    'conda — cross-language env + package manager',
+    '',
+    '  conda create -n NAME python=3.12 [pkg...]',
+    '  conda activate NAME',
+    '  conda install <pkg>            install into active env',
+    '  conda remove <pkg>             remove from active env',
+    '  conda list | conda env list',
+    '  conda env export               write environment.yml + lock',
+    '  conda env create -f environment.yml',
+    '',
+    'Conda can install non-Python stacks (gdal, libgdal, ...).',
+  ];
+}
+
+function uvHelp(): string[] {
+  return [
+    'uv — fast Python package & project manager',
+    '',
+    '  uv venv [NAME]                 create a virtualenv',
+    '  uv pip install <pkg>           install into active env (no project)',
+    '  uv init [NAME]                 bootstrap pyproject.toml',
+    '  uv add <pkg>                   add to project + install + lock',
+    '  uv remove <pkg>                drop from project',
+    '  uv lock                        resolve & write uv.lock',
+    '  uv sync                        install exact locked versions',
+    '  uv run <cmd>                   run inside the project env',
+  ];
+}
+
+export { pipHelp, condaHelp, uvHelp };
