@@ -10,8 +10,8 @@
   --danger: #ff6b6b;
   --border: #2c3844;
   --tb-ctl-h: 36px;
-  --mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
-  --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', 'Vazirmatn', ui-monospace, monospace;
+  --sans: 'IBM Plex Sans', 'Vazirmatn', system-ui, sans-serif;
 }
 
 * {

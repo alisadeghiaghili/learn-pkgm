@@ -60,7 +60,7 @@ export function renderGraph(state: ProjectState, options: VizOptions = {}): stri
 
   const parts: string[] = [];
   parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="${height}" font-family="IBM Plex Mono, ui-monospace, monospace" role="img" aria-label="Environment cards, package chips, and the dependency graph of the active environment">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="${height}" font-family="IBM Plex Mono, Vazirmatn, ui-monospace, monospace" role="img" aria-label="Environment cards, package chips, and the dependency graph of the active environment">`,
   );
 
   // Project files ledger
@@ -86,7 +86,7 @@ export function renderGraph(state: ProjectState, options: VizOptions = {}): stri
 }
 
 function emptyGraph(width: number): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 120" width="100%" height="120" font-family="IBM Plex Mono, ui-monospace, monospace" role="img" aria-label="No environments yet — create one with python -m venv, conda create, or uv venv">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 120" width="100%" height="120" font-family="IBM Plex Mono, Vazirmatn, ui-monospace, monospace" role="img" aria-label="No environments yet — create one with python -m venv, conda create, or uv venv">
   <rect x="8" y="8" width="${width - 16}" height="104" rx="10" fill="${COLORS.surface}" stroke="${COLORS.border}"/>
   <text x="${width / 2}" y="52" text-anchor="middle" fill="${COLORS.muted}" font-size="13">No environments yet</text>
   <text x="${width / 2}" y="76" text-anchor="middle" fill="${COLORS.muted}" font-size="11">python -m venv .venv  ·  conda create -n demo  ·  uv venv</text>
