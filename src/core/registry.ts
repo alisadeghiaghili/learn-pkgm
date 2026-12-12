@@ -3,6 +3,17 @@
  *
  * Versions are curated so dependency resolution teaching works without network.
  * Newest version is first in `versions`.
+ *
+ * Fidelity policy (see tests/fixtures/registry-metadata.json):
+ * - Dependency edges come from real PyPI `requires_dist` metadata (verified
+ *   2026-12-12) except where noted below.
+ * - PEP 508 environment markers are NOT simulated. Deps that are conditional
+ *   on python_version/sys_platform/extra (e.g. flask's importlib-metadata on
+ *   py<3.10, rich's typing-extensions on py<3.11, click's colorama on Windows)
+ *   are dropped. Deps that are always required but with per-python bounds
+ *   (e.g. pandas → numpy) use the most permissive (lowest) bound.
+ * - conda edges are pedagogical simplifications: gdal → libgdal (true on
+ *   conda-forge); libgdal's deep C-library tree is collapsed.
  */
 
 import type { RegistryPackage } from './types';
@@ -53,6 +64,10 @@ const packages: RegistryPackage[] = [
     name: 'requests',
     display: 'requests',
     versions: ['2.32.3', '2.31.0', '2.25.1'],
+    extras: {
+      // Real PyPI extra (requests[socks]) — SOCKS proxy support.
+      socks: { pysocks: '!=1.5.7,>=1.5.6' },
+    },
     deps: {
       '2.32.3': {
         certifi: '>=2017.4.17',
@@ -84,6 +99,15 @@ const packages: RegistryPackage[] = [
       '3.0.4': {},
     },
     blurb: 'Legacy charset detector (requests <2.26).',
+  },
+  {
+    name: 'pysocks',
+    display: 'PySocks',
+    versions: ['1.7.1'],
+    deps: {
+      '1.7.1': {},
+    },
+    blurb: 'SOCKS proxy socket wrapper — pulled by requests[socks].',
   },
   {
     name: 'click',
@@ -157,16 +181,17 @@ const packages: RegistryPackage[] = [
         werkzeug: '>=3.0.0',
       },
       '2.3.3': {
+        blinker: '>=1.6.2',
         click: '>=8.1.3',
         itsdangerous: '>=2.1.2',
         jinja2: '>=3.1.2',
         werkzeug: '>=2.3.7',
       },
       '1.1.4': {
-        click: '>=5.1',
-        itsdangerous: '>=0.24',
-        jinja2: '>=2.10.1',
-        werkzeug: '>=0.15',
+        click: '>=5.1,<8.0',
+        itsdangerous: '>=0.24,<2.0',
+        jinja2: '>=2.10.1,<3.0',
+        werkzeug: '>=0.15,<2.0',
       },
     },
     blurb: 'Lightweight WSGI web application framework.',
@@ -187,19 +212,22 @@ const packages: RegistryPackage[] = [
     display: 'pandas',
     versions: ['2.2.3', '2.0.3', '1.5.3'],
     deps: {
+      // numpy bounds are per-python in reality (1.22.4 / 1.23.2 / 1.26.0 for
+      // pandas 2.2.x); most-permissive bound used — see fidelity policy above.
       '2.2.3': {
-        numpy: '>=1.23.2',
+        numpy: '>=1.22.4',
         python_dateutil: '>=2.8.2',
         pytz: '>=2020.1',
         tzdata: '>=2022.7',
       },
       '2.0.3': {
-        numpy: '>=1.21.0',
+        numpy: '>=1.20.3',
         python_dateutil: '>=2.8.2',
         pytz: '>=2020.1',
+        tzdata: '>=2022.1',
       },
       '1.5.3': {
-        numpy: '>=1.21.0',
+        numpy: '>=1.20.3',
         python_dateutil: '>=2.8.1',
         pytz: '>=2020.1',
       },
@@ -244,25 +272,21 @@ const packages: RegistryPackage[] = [
   {
     name: 'rich',
     display: 'rich',
+    // rich has never depended on click. typing-extensions is python_version
+    // -conditional in every rich release, so it is dropped (see policy above).
     versions: ['13.9.4', '13.7.1', '12.6.0'],
     deps: {
       '13.9.4': {
-        click: '>=7.2',
-        markdown_it_py: '>=2.2',
-        pygments: '>=2.13',
-        typing_extensions: '>=4.0',
+        markdown_it_py: '>=2.2.0',
+        pygments: '>=2.13.0,<3.0.0',
       },
       '13.7.1': {
-        click: '>=7.2',
-        markdown_it_py: '>=2.2',
-        pygments: '>=2.13',
-        typing_extensions: '>=4.0',
+        markdown_it_py: '>=2.2.0',
+        pygments: '>=2.13.0,<3.0.0',
       },
       '12.6.0': {
-        click: '>=7.2',
-        commonmark: '>=0.9,<1.0',
-        pygments: '>=2.6',
-        typing_extensions: '>=4.0',
+        commonmark: '>=0.9.0,<0.10.0',
+        pygments: '>=2.6.0,<3.0.0',
       },
     },
   },
@@ -271,7 +295,7 @@ const packages: RegistryPackage[] = [
     display: 'markdown-it-py',
     versions: ['3.0.0', '2.2.0'],
     deps: {
-      '3.0.0': { mdurl: '>=0.1,<1' },
+      '3.0.0': { mdurl: '~=0.1' },
       '2.2.0': { mdurl: '~=0.1' },
     },
   },
@@ -350,9 +374,12 @@ const packages: RegistryPackage[] = [
     name: 'libgdal',
     display: 'libgdal',
     versions: ['3.8.5', '3.6.4'],
+    // Real conda-forge libgdal pulls a deep C-library tree (geos, proj,
+    // hdf5, ...); collapsed to no deps for the simulator — pedagogical
+    // simplification, see fidelity policy at the top of this file.
     deps: {
-      '3.8.5': { 'libstdcxx-ng': '>=12' },
-      '3.6.4': { 'libstdcxx-ng': '>=12' },
+      '3.8.5': {},
+      '3.6.4': {},
     },
     condaOnly: true,
   },
@@ -373,8 +400,8 @@ const packages: RegistryPackage[] = [
     versions: ['8.3.3', '7.4.4'],
     deps: {
       '8.3.3': {
-        iniconfig: '>=1',
-        packaging: '>=20',
+        iniconfig: '*',
+        packaging: '*',
         pluggy: '>=1.5,<2',
       },
       '7.4.4': {
@@ -491,22 +518,33 @@ export function matchVersion(available: readonly string[], spec: string): string
 }
 
 /**
- * Parse a requirement string into name + optional spec.
+ * Parse a requirement string into name + optional spec + PEP 508 extras.
  *
- * Examples: `requests`, `requests==2.32.3`, `flask>=2.3,<3`.
- * Multi-constraints are AND-ed; only the leftmost is used for registry lookup
- * after merging into a single effective pin (newest still wins among matches).
+ * Examples: `requests`, `requests==2.32.3`, `flask>=2.3,<3`, `requests[socks]`.
+ * Multi-constraints are AND-ed (split into atomic specs by the caller via
+ * splitSpecs when they arrive as one comma string from the registry).
  */
 export function parseRequirement(
   raw: string,
-): { name: string; specs: string[] } {
+): { name: string; specs: string[]; extras: string[] } {
   const cleaned = raw.trim().replace(/\s+/g, '');
-  const nameMatch = /^([A-Za-z0-9][A-Za-z0-9._-]*)/.exec(cleaned);
+  // PEP 508 extras: name[extra1,extra2]
+  let base = cleaned;
+  const extras: string[] = [];
+  const exMatch = /^([A-Za-z0-9][A-Za-z0-9._-]*)\[([^\]]*)\]/.exec(cleaned);
+  if (exMatch) {
+    base = exMatch[1];
+    for (const ex of exMatch[2].split(',')) {
+      const t = ex.trim().toLowerCase();
+      if (t) extras.push(t);
+    }
+  }
+  const nameMatch = /^([A-Za-z0-9][A-Za-z0-9._-]*)/.exec(base);
   if (!nameMatch) {
-    return { name: normalizeName(cleaned), specs: [] };
+    return { name: normalizeName(base), specs: [], extras };
   }
   const name = normalizeName(nameMatch[1]);
-  const rest = cleaned.slice(nameMatch[1].length);
+  const rest = base.slice(nameMatch[1].length);
   const specs: string[] = [];
   const re = /([=<>!~]+)([0-9][0-9a-zA-Z._-]*)/g;
   let m: RegExpExecArray | null;
@@ -516,7 +554,7 @@ export function parseRequirement(
     if (op === '=') op = '==';
     specs.push(op + m[2]);
   }
-  return { name, specs };
+  return { name, specs, extras };
 }
 
 /** Merge multiple constraints; return a single version that satisfies all. */
@@ -528,7 +566,7 @@ export function resolveVersion(
   if (!pkg) return null;
   let candidates = [...pkg.versions];
   for (const spec of constraints) {
-    candidates = candidates.filter((v) => matchVersionStrict([v], spec) === v);
+    candidates = candidates.filter((v) => matchVersion([v], spec) === v);
   }
   return candidates[0] ?? null;
 }
@@ -536,46 +574,23 @@ export function resolveVersion(
 export function versionSatisfies(ver: string, spec: string): boolean {
   const s = spec.trim();
   if (!s || s === '*') return true;
-  return matchVersionStrict([ver], s) === ver;
+  return matchVersion([ver], s) === ver;
 }
 
-function matchVersionStrict(available: readonly string[], spec: string): string | null {
-  const s = spec.trim();
-  if (!s || s === '*' || s.toLowerCase() === 'latest') return available[0] ?? null;
-
-  const cmp = (a: string, b: string): number => {
-    const pa = a.split('.').map((x) => parseInt(x, 10) || 0);
-    const pb = b.split('.').map((x) => parseInt(x, 10) || 0);
-    const n = Math.max(pa.length, pb.length);
-    for (let i = 0; i < n; i++) {
-      const da = pa[i] ?? 0;
-      const db = pb[i] ?? 0;
-      if (da !== db) return da - db;
-    }
-    return 0;
-  };
-
-  for (const ver of available) {
-    let ok = false;
-    if (s.startsWith('==')) ok = ver === s.slice(2).trim();
-    else if (s.startsWith('>=')) ok = cmp(ver, s.slice(2).trim()) >= 0;
-    else if (s.startsWith('<=')) ok = cmp(ver, s.slice(2).trim()) <= 0;
-    else if (s.startsWith('!=')) ok = ver !== s.slice(2).trim();
-    else if (s.startsWith('>')) ok = cmp(ver, s.slice(1).trim()) > 0;
-    else if (s.startsWith('<')) ok = cmp(ver, s.slice(1).trim()) < 0;
-    else if (s.startsWith('~=')) {
-      const base = s.slice(2).trim();
-      const parts = base.split('.');
-      if (parts.length < 2) ok = ver.startsWith(base);
-      else {
-        const prefix = parts.slice(0, -1).join('.');
-        ok = ver === base || (ver.startsWith(prefix + '.') && cmp(ver, base) >= 0);
-      }
-    } else ok = ver === s;
-    if (ok) return ver;
-  }
-  return null;
+/**
+ * Split a PEP 508 specifier set into individual specs.
+ *
+ * Registry dep specs are comma-separated sets like `>=1.21.1,<1.27`; before
+ * WP-A they were accumulated as one opaque string and only the first operator
+ * was ever evaluated (upper bounds silently ignored). Split here so every
+ * consumer sees atomic specs.
+ */
+export function splitSpecs(spec: string): string[] {
+  return spec
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
 }
 
-// Re-export strict matcher as the public API used by resolver.
-export { matchVersionStrict as matchVersionExact };
+// Public alias — resolver and tests refer to the matcher as matchVersionExact.
+export { matchVersion as matchVersionExact };

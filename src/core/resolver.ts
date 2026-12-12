@@ -4,6 +4,14 @@
  * Strategy: multi-pass greedy resolution with constraint accumulation.
  * Newest version that satisfies all collected constraints wins. Conflicts
  * surface as ResolutionError so the command layer can print a useful message.
+ *
+ * Fidelity notes (WP-A):
+ * - Comma-separated registry specs (`>=1.21.1,<1.27`) are split into atomic
+ *   specs before accumulation, so upper bounds are enforced.
+ * - Already-installed packages participate like real pip: their dependency
+ *   requirements constrain the transaction, so a pin that contradicts an
+ *   installed stack fails with a conflict instead of silently corrupting the
+ *   environment. Conflicts name the constraint's origin for teaching value.
  */
 
 import {
@@ -11,16 +19,19 @@ import {
   matchVersionExact,
   normalizeName,
   parseRequirement,
+  splitSpecs,
 } from './registry';
 import type { InstalledPackage, SourceTool } from './types';
 
 export interface ResolutionRequest {
-  /** Requirements the user typed, e.g. `requests==2.32.3`. */
+  /** Requirements the user typed, e.g. `requests==2.32.3`, `requests[socks]`. */
   roots: string[];
   /** Packages already installed (name -> version). */
   existing: Record<string, InstalledPackage>;
   /** Tool performing the install — condaOnly packages need conda. */
   tool: SourceTool;
+  /** Constraints-file requirements (`pip install -c`): ceilings, never roots. */
+  constraints?: string[];
 }
 
 export interface ResolvedPackage {
@@ -48,6 +59,12 @@ export interface ResolutionFailure {
 
 export type ResolutionResult = ResolutionSuccess | ResolutionFailure;
 
+/** One version constraint plus where it came from (for conflict messages). */
+interface Constraint {
+  spec: string;
+  from?: string;
+}
+
 /**
  * Resolve a set of requirements into a concrete install set.
  *
@@ -71,13 +88,29 @@ export function resolve(request: ResolutionRequest): ResolutionResult {
     return { ok: false, message: 'nothing to install' };
   }
 
-  // constraints[name] = list of version specs
-  const constraints = new Map<string, string[]>();
+  const constraints = new Map<string, Constraint[]>();
+  const addConstraint = (name: string, spec: string, from?: string): void => {
+    const list = constraints.get(name) ?? [];
+    list.push({ spec, from });
+    constraints.set(name, list);
+  };
+
   const requested = new Set<string>();
   const pulledBy = new Map<string, string[]>();
+  const queue: string[] = [];
+  const seen = new Set<string>();
+
+  // Constraints-file requirements: ceilings only — they never become roots.
+  for (const c of request.constraints ?? []) {
+    const { name, specs } = parseRequirement(c);
+    if (!getPackage(name)) {
+      return { ok: false, message: `Constraints file references unknown package: ${c}` };
+    }
+    for (const spec of specs) addConstraint(name, spec, 'constraints file');
+  }
 
   for (const root of roots) {
-    const { name, specs } = parseRequirement(root);
+    const { name, specs, extras } = parseRequirement(root);
     if (!getPackage(name)) {
       return { ok: false, message: `Could not find a version that satisfies ${root}` };
     }
@@ -88,15 +121,64 @@ export function resolve(request: ResolutionRequest): ResolutionResult {
       };
     }
     requested.add(name);
-    const list = constraints.get(name) ?? [];
-    list.push(...specs);
-    constraints.set(name, list);
+    seen.add(name);
+    queue.push(name);
+    for (const spec of specs) addConstraint(name, spec, 'requested');
+
+    // PEP 508 extras: each extra's deps join the resolution as constraints.
+    const rootPkg = getPackage(name)!;
+    for (const ex of extras) {
+      const exDeps = rootPkg.extras?.[ex];
+      if (!exDeps) {
+        const avail = rootPkg.extras ? Object.keys(rootPkg.extras).join(', ') : 'none';
+        return {
+          ok: false,
+          message: `${name} has no extra '${ex}'. Available extras: ${avail}.`,
+        };
+      }
+      for (const [depName, spec] of Object.entries(exDeps)) {
+        const n = normalizeName(depName);
+        if (!getPackage(n)) {
+          return {
+            ok: false,
+            message: `Extra '${ex}' of ${name} requires unknown package ${n}`,
+          };
+        }
+        if (getPackage(n)?.condaOnly && tool !== 'conda') {
+          return {
+            ok: false,
+            message: `${n} is not available on PyPI (conda-only).`,
+          };
+        }
+        for (const atomic of splitSpecs(spec)) {
+          addConstraint(n, atomic, `extra '${ex}' of ${name}`);
+        }
+        const parents = pulledBy.get(n) ?? [];
+        if (!parents.includes(name)) parents.push(name);
+        pulledBy.set(n, parents);
+        if (!seen.has(n)) {
+          seen.add(n);
+          queue.push(n);
+        }
+      }
+    }
   }
 
-  // BFS through dependencies
-  const queue = [...requested];
-  const seen = new Set<string>(requested);
+  // Installed packages constrain the transaction like real pip: if flask 3.0.3
+  // is installed, jinja2>=3.1.2 is a live constraint on any new resolution.
+  for (const [name, inst] of Object.entries(existing)) {
+    const pkg = getPackage(name);
+    if (!pkg) continue;
+    const depMap = pkg.deps[inst.version] ?? {};
+    for (const [depName, spec] of Object.entries(depMap)) {
+      const n = normalizeName(depName);
+      for (const atomic of splitSpecs(spec)) {
+        addConstraint(n, atomic, `required by installed ${name} ${inst.version}`);
+      }
+    }
+  }
 
+  // BFS through dependencies (queue/seen seeded above with roots + extras).
   while (queue.length > 0) {
     const current = queue.shift()!;
     const pkg = getPackage(current);
@@ -107,18 +189,15 @@ export function resolve(request: ResolutionRequest): ResolutionResult {
     // Pick provisional version under current constraints
     const version = pickVersion(current, constraints.get(current) ?? []);
     if (!version) {
-      return {
-        ok: false,
-        message: `Resolution conflict on ${current}: constraints [${(constraints.get(current) ?? []).join(', ')}] match no version`,
-      };
+      return { ok: false, message: conflictMessage(current, constraints.get(current) ?? []) };
     }
 
     const depMap = pkg.deps[version] ?? {};
     for (const [depName, spec] of Object.entries(depMap)) {
       const n = normalizeName(depName);
-      const list = constraints.get(n) ?? [];
-      list.push(spec);
-      constraints.set(n, list);
+      for (const atomic of splitSpecs(spec)) {
+        addConstraint(n, atomic, `required by ${current} ${version}`);
+      }
       const parents = pulledBy.get(n) ?? [];
       if (!parents.includes(current)) parents.push(current);
       pulledBy.set(n, parents);
@@ -141,12 +220,10 @@ export function resolve(request: ResolutionRequest): ResolutionResult {
   const upgraded: Array<{ name: string; from: string; to: string }> = [];
 
   for (const name of seen) {
-    const version = pickVersion(name, constraints.get(name) ?? []);
+    const cons = constraints.get(name) ?? [];
+    const version = pickVersion(name, cons);
     if (!version) {
-      return {
-        ok: false,
-        message: `Cannot install ${name}: conflicting constraints [${(constraints.get(name) ?? []).join(', ')}]`,
-      };
+      return { ok: false, message: conflictMessage(name, cons) };
     }
     const pkg = getPackage(name)!;
     const depMap = pkg.deps[version] ?? {};
@@ -178,19 +255,31 @@ export function resolve(request: ResolutionRequest): ResolutionResult {
   return { ok: true, packages, kept, upgraded };
 }
 
-function pickVersion(name: string, constraints: string[]): string | null {
+function pickVersion(name: string, cons: Constraint[]): string | null {
   const pkg = getPackage(name);
   if (!pkg) return null;
-  if (constraints.length === 0) {
+  if (cons.length === 0) {
     return pkg.versions[0] ?? null;
   }
   // Keep versions that satisfy every constraint
   let candidates = [...pkg.versions];
-  for (const spec of constraints) {
+  for (const { spec } of cons) {
     if (!spec) continue;
     candidates = candidates.filter((v) => matchVersionExact([v], spec) === v);
   }
   return candidates[0] ?? null;
+}
+
+/** Conflict message with provenance, so learners see WHICH constraint bites. */
+function conflictMessage(name: string, cons: Constraint[]): string {
+  const listed = cons
+    .map((c) => (c.from ? `${c.spec} (${c.from})` : c.spec))
+    .join(', ');
+  return (
+    `Cannot install ${name}: conflicting constraints — ${listed}. ` +
+    `No available version satisfies all of them. ` +
+    `Relax a pin, or use a separate environment for the conflicting stack.`
+  );
 }
 
 /** Topological-ish dependency edges for graph drawing. */

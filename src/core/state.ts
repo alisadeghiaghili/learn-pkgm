@@ -27,6 +27,7 @@ export function createEmptyState(): ProjectState {
     files: {},
     cwd: '/project',
     commandCount: 0,
+    history: [],
   };
 }
 
@@ -105,10 +106,14 @@ export function applyResolved(
   return next;
 }
 
+/**
+ * Remove exactly the named package — like real `pip uninstall`, transitive
+ * dependencies are left behind (orphan cleanup is a separate concern and is
+ * NOT simulated; the WP-B pip-04 lesson teaches the orphan reality).
+ */
 export function uninstallPackage(
   state: ProjectState,
   name: string,
-  opts: { withDeps?: boolean } = {},
 ): { state: ProjectState; removed: string[] } {
   const next = cloneState(state);
   const env = getActiveEnv(next);
@@ -119,59 +124,7 @@ export function uninstallPackage(
     delete env.packages[n];
     removed.push(n);
   }
-  if (opts.withDeps) {
-    // cascade: remove orphans that are no longer needed by requested pkgs
-    const keep = new Set<string>();
-    const walk = (pkgName: string): void => {
-      if (keep.has(pkgName)) return;
-      keep.add(pkgName);
-      const p = env.packages[pkgName];
-      if (!p) return;
-      for (const dep of p.pulledBy) walk(dep);
-      // also keep deps of kept packages
-    };
-    for (const p of Object.values(env.packages)) {
-      if (p.requested) walk(p.name);
-    }
-    for (const p of Object.values(env.packages)) {
-      if (!keep.has(p.name)) {
-        // keep if something remaining depends on it
-        // simplified: drop if not requested and not a dep of a kept requested pkg
-      }
-    }
-    // simpler cascade: drop non-requested packages whose only pullers are gone
-    for (const [pn, p] of Object.entries({ ...env.packages })) {
-      if (p.requested) continue;
-      const stillNeeded = Object.values(env.packages).some((other) => {
-        if (other.name === pn) return false;
-        const regDeps = other.pulledBy.includes(pn);
-        return regDeps || other.name !== pn;
-      });
-      // Keep transitive deps of remaining requested packages
-      const neededByRemaining = Object.values(env.packages).some((other) =>
-        other.pulledBy.includes(pn) || (other.requested && isDepOf(other.name, pn)),
-      );
-      if (!neededByRemaining && !p.requested) {
-        // Only remove if not needed as dependency of anything left
-        const stillDep = Object.values(env.packages).some((other) =>
-          isDepOf(other.name, pn),
-        );
-        if (!stillDep) {
-          delete env.packages[pn];
-          removed.push(pn);
-        }
-      }
-      void stillNeeded;
-    }
-  }
   return { state: next, removed };
-}
-
-function isDepOf(parent: string, child: string): boolean {
-  // registry lookup would be better; use pulledBy as approximation when present
-  void parent;
-  void child;
-  return false;
 }
 
 export function listInstalled(env: Environment): InstalledPackage[] {

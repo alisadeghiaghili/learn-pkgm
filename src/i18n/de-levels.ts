@@ -1,0 +1,296 @@
+import type { LevelCopy } from './types';
+
+/**
+ * German level copies (WP-G). English in levels.ts is the single source of
+ * truth; these override name/instructions/hint per level id. Commands stay
+ * untranslated (they are code); prose is translated.
+ */
+export const deLevels: Record<string, LevelCopy> = {
+  'pip-01': {
+    name: 'Hallo, venv',
+    instructions:
+      'Python allein reicht nicht — installiere in eine isolierte Umgebung.\n\n' +
+      '1. Erstelle ein virtualenv namens `.venv`\n' +
+      '2. Aktiviere es\n\n' +
+      'Befehle: `python -m venv .venv` und dann `activate .venv`',
+    hint: 'python -m venv .venv  ·  activate .venv',
+  },
+  'pip-02': {
+    name: 'Erste Installation',
+    instructions:
+      'Installiere die HTTP-Bibliothek `requests` in `.venv`.\n\n' +
+      'Schau auf den Graphen: requests zieht certifi, charset-normalizer, idna und urllib3 mit herein.\n\n' +
+      'Befehl: `pip install requests`',
+    hint: 'pip install requests',
+  },
+  'pip-03': {
+    name: 'Version pinnen',
+    instructions:
+      'Reproduzierbarkeit beginnt mit Pins. Installiere Flask **exakt** 2.3.3.\n\n' +
+      'Befehl: `pip install flask==2.3.3`',
+    hint: 'pip install flask==2.3.3',
+  },
+  'pip-04': {
+    name: 'Deinstallation — und die orphan-Wahrheit',
+    instructions:
+      '`pip uninstall rich` entfernt rich — und SONST NICHTS. Seine Abhängigkeiten bleiben als verwaiste Pakete (orphans) zurück.\n\n' +
+      'Das ist echtes pip-Verhalten — und der Grund, warum alte Umgebungen vermodern: Nach einem Jahr Installationen gehören die Hälfte der site-packages niemandem.\n\n' +
+      '1. Deinstalliere `rich`\n' +
+      '2. Räume die orphans NICHT auf — sieh zu, wie die Ziel-Checkliste sich füllt\n\n' +
+      'Befehl: `pip uninstall rich`',
+    hint: 'pip uninstall rich',
+  },
+  'pip-05': {
+    name: 'Metadaten lesen',
+    instructions:
+      'Dein Teamleiter fragt: Was zieht flask eigentlich mit herein, und ist die Umgebung konsistent?\n\n' +
+      '1. `pip show flask` — Requires / Required-by erzählen die Geschichte\n' +
+      '2. Prüfe gegen den Abhängigkeits-DAG in der Viz\n' +
+      '3. `pip check` — bestätige, dass nichts kaputt ist\n\n' +
+      'Das Ziel prüft, dass du beide Befehle wirklich ausgeführt hast (die Engine merkt sich deinen Befehlsverlauf).',
+    hint: 'pip show flask  ·  pip check',
+  },
+  'pip-06': {
+    name: 'Umgebungen wechseln',
+    instructions:
+      '`prod` läuft mit requests 2.31.0 — Finger weg. Das neue Feature geht nach `dev`.\n\n' +
+      '1. Aktiviere `dev` (beobachte den Prompt)\n' +
+      '2. Installiere `rich==13.9.4` dort\n\n' +
+      'In die falsche Umgebung zu installieren ist der klassische Tag-eins-Fehler — das Ziel prüft BEIDE Umgebungen.',
+    hint: 'activate dev  ·  pip install rich==13.9.4',
+  },
+  'deps-01': {
+    name: 'Transitiver Baum',
+    instructions:
+      'Installiere `pandas==2.2.3`. Der Graph zeigt den kompletten Abhängigkeits-DAG:\n' +
+      'pandas → numpy, python-dateutil, pytz, tzdata (und six über dateutil).\n\n' +
+      'Das Ziel verlangt nur pandas@2.2.3 — der Rest muss transitiv erscheinen.',
+    hint: 'pip install pandas==2.2.3',
+  },
+  'deps-02': {
+    name: 'requirements.txt rein und raus',
+    instructions:
+      'Dein Teamkollege hat dir eine requirements.txt mit den Ziel-Pins gegeben:\n' +
+      '  requests==2.32.3\n' +
+      '  rich==13.9.4\n\n' +
+      '1. Installiere aus SEINER Datei: `pip install -r requirements.txt`\n' +
+      '2. Schreibe DEINE eigene requirements.txt: `pip freeze`\n\n' +
+      'freeze muss diese zwei Pins listen (plus alles, was sie mitgebracht haben).',
+    hint: 'pip install -r requirements.txt  ·  pip freeze  (schreibt requirements.txt)',
+  },
+  'deps-03': {
+    name: 'Legacy-Stack',
+    instructions:
+      'Legacy-Projekte pinnen alte Stacks. Installiere `requests==2.25.1` und sieh zu, wie der Resolver die ALTE Abhängigkeitsära zieht:\n' +
+      'urllib3 <1.27, idna <3 und chardet statt charset-normalizer.\n\n' +
+      'Gleicher Paketname, komplett anderer Baum — der DAG unten zeigt, warum "auf meinem Rechner funktioniert" passiert.\n\n' +
+      '(Eine echte Konflikt-Übung folgt weiter in der Serie — diese Stufe geht ums Lesen des Baums.)',
+    hint: 'pip install requests==2.25.1',
+  },
+  'deps-04': {
+    name: 'Freeze-Treue',
+    instructions:
+      'Installiere numpy und pytest, dann friere die Umgebung mit freeze in requirements.txt ein.\n' +
+      'freeze muss JEDES installierte Paket pinnen, nicht nur die zwei angefragten.',
+    hint: 'pip install numpy pytest  ·  pip freeze',
+  },
+  'deps-05': {
+    name: 'Versionsbereiche',
+    instructions:
+      'Ein Pin sagt "genau diese". Ein Bereich sagt "Diese Ära".\n\n' +
+      'Installiere das neueste flask in [2.0, 3.0):\n' +
+      '  pip install "flask>=2.0,<3.0"\n\n' +
+      'In einer echten Shell musst du Bereiche quoten (`>`/`<` sind Shell-Redirektion). Der Resolver wählt 2.3.3 — die neueste Version INNERHALB BEIDER Grenzen.',
+    hint: 'pip install "flask>=2.0,<3.0"',
+  },
+  'deps-06': {
+    name: 'Konflikt-Übung',
+    instructions:
+      'flask 3.0.3 ist installiert. Eine legacy requirements.txt deines Teamkollegen pinnt `jinja2==2.11.3`.\n\n' +
+      '1. Probier es: `pip install jinja2==2.11.3` — lies den Fehler. Er nennt flask und die genaue Bedingung, die dich blockiert.\n' +
+      '2. Installiere ein jinja2, das zum INSTALLIERTEN flask passt — kein Pin nötig; lass den Resolver innerhalb der Bedingungen wählen.\n\n' +
+      'Konflikte sind die Lektion: Die Fehlermeldung ist die Dokumentation.',
+    hint: 'pip install jinja2==2.11.3  (schau zu, wie es scheitert)  ·  pip install jinja2',
+  },
+  'deps-07': {
+    name: 'Diagnostizieren und reparieren',
+    instructions:
+      'Jemand hat jinja2 unter flask 3.0.3 von der Hand downgegradet. Die Umgebung ist kaputt, aber nichts stürzt ab — stille Verrottung.\n\n' +
+      '1. `pip check` — meldet die kaputte Bedingung in pips eigenen Worten\n' +
+      '2. Repariere: installiere das jinja2, das flask wirklich braucht\n' +
+      '3. `pip check` nochmal — es muss sauber zurückkommen\n\n' +
+      'Das Ziel prüft den reparierten Zustand UND dass du pip check zweimal ausgeführt hast.',
+    hint: 'pip check  ·  pip install jinja2==3.1.4  ·  pip check',
+  },
+  'conda-01': {
+    name: 'conda-Umgebung erstellen',
+    instructions:
+      'Conda verwaltet Umgebungen UND Pakete — auch nicht-Python-Bibliotheken.\n\n' +
+      'Erstelle Umgebung `geo` mit Python 3.11:\n' +
+      '  conda create -n geo python=3.11',
+    hint: 'conda create -n geo python=3.11',
+  },
+  'conda-02': {
+    name: 'Nicht-Python-Stack',
+    instructions:
+      'Installiere GDAL — ein klassisches conda-only-Paket. pip kann es nicht installieren.\n\n' +
+      'Aktive Umgebung: `geo`\n' +
+      '  conda install gdal',
+    hint: 'conda install gdal  (probier zuerst pip install gdal — es sollte ablehnen)',
+  },
+  'conda-03': {
+    name: 'environment.yml exportieren',
+    instructions:
+      'Teile deine Umgebung mit dem Team. Exportiere sie nach environment.yml.\n\n' +
+      '  conda env export\n\n' +
+      'Das schreibt environment.yml und markiert die Umgebung als locked.',
+    hint: 'conda env export',
+  },
+  'conda-04': {
+    name: 'Aus yml neu aufbauen',
+    instructions:
+      'Ein Teamkollege hat dir environment.yml geschickt. Erstelle seine Umgebung neu.\n\n' +
+      '  conda env create -f environment.yml\n\n' +
+      'Dann aktiviere die neue Umgebung.',
+    hint: 'conda env create -f environment.yml',
+  },
+  'conda-05': {
+    name: 'Aus conda entfernen',
+    instructions:
+      'Das geo-Projekt ist fertig — entferne gdal aus der Umgebung.\n\n' +
+      '  conda remove gdal\n\n' +
+      'Hinweis: Wie pip entfernt dieser Simulator nur, was du beim Namen nennst — libgdal bleibt als orphan. (Der echte conda-Solver räumt oft nicht mehr benötigte Abhängigkeiten mit auf; die Gewohnheit, danach `conda list` zu prüfen, ist das Wichtige.)',
+    hint: 'conda remove gdal',
+  },
+  'conda-06': {
+    name: 'pip in conda mischen',
+    instructions:
+      'GDAL kommt von conda-forge, aber die App braucht auch pandas. pip KANN in eine conda-Umgebung installieren:\n' +
+      '  pip install pandas==2.2.3\n\n' +
+      'Es funktioniert — aber pip-installierte Pakete sind für den conda-Solver unsichtbar. Faustregel: erst conda-forge; pip nur für das, was conda-forge fehlt.',
+    hint: 'pip install pandas==2.2.3',
+  },
+  'uv-01': {
+    name: 'uv venv',
+    instructions:
+      'uv ist das schnelle moderne Toolkit. Starte mit einem virtualenv:\n\n' +
+      '  uv venv\n\n' +
+      'Das erstellt `.venv` (uv-Typ) und aktiviert es im Simulator.',
+    hint: 'uv venv',
+  },
+  'uv-02': {
+    name: 'uv pip install',
+    instructions:
+      'Ohne Projekt: behandle uv als blitzschnellen pip:\n\n' +
+      '  uv pip install requests',
+    hint: 'uv pip install requests',
+  },
+  'uv-03': {
+    name: 'Projekt + uv add',
+    instructions:
+      'Der Projektmodus ist uvs Stärke. Bootstrape und füge eine Abhängigkeit hinzu:\n\n' +
+      '  uv init\n' +
+      '  uv add flask\n\n' +
+      'Sieh zu, wie pyproject.toml und uv.lock entstehen.',
+    hint: 'uv init  ·  uv add flask',
+  },
+  'uv-04': {
+    name: 'lock & sync',
+    instructions:
+      'Trenne Auflösung von Installation:\n\n' +
+      '1. `uv lock` — auflösen und uv.lock schreiben\n' +
+      '2. `uv sync` — exakt installieren, was locked ist\n\n' +
+      'Beide müssen laufen. Das Ziel prüft Lock-Datei und locked-Zustand.',
+    hint: 'uv lock  ·  uv sync',
+  },
+  'uv-05': {
+    name: 'uv remove',
+    instructions:
+      'Das Produkt hat rich gestrichen. Im uv-Projektmodus:\n' +
+      '  uv remove rich\n\n' +
+      'uv aktualisiert pyproject.toml, deinstalliert das Paket und INVALIDIERT uv.lock (es verschwindet — das nächste `uv lock` oder `uv sync` erzeugt es neu). Schau ins Ledger.',
+    hint: 'uv remove rich',
+  },
+  'x-01': {
+    name: 'Werkzeug wählen',
+    instructions:
+      'Du brauchst GDAL (conda-only) UND einen gelockten Python-App-Stack.\n\n' +
+      'Plan:\n' +
+      '1. conda-Umgebung `geo` mit gdal\n' +
+      '2. separates uv-Projekt mit gelocktem requests\n\n' +
+      'Fertig, wenn beide Umgebungen da sind und das uv-Projekt gelockt ist.',
+    hint: 'conda create -n geo python=3.11  ·  conda install gdal\nuv add requests',
+  },
+  'x-02': {
+    name: 'freeze vs lock',
+    instructions:
+      'Gleicher Stack (requests + rich), zwei Philosophien.\n\n' +
+      'A) pip-Welt: installieren + `pip freeze` → requirements.txt — ein EXPORT dessen, was du hast.\n' +
+      'B) uv-Welt: `uv init` + `uv add requests rich` → pyproject.toml + uv.lock — ein Resolver-OUTPUT, das du überall mit `uv sync` abspielen kannst.\n\n' +
+      'Mach beides und vergleiche dann die beiden Dateien im Ledger: freeze listet flache Pins; uv.lock trägt den gesamten aufgelösten Graphen.',
+    hint: 'pip install requests==2.32.3 rich==13.9.4  ·  pip freeze\nuv init  ·  uv add requests rich',
+  },
+  'adv-01': {
+    name: 'Extras',
+    instructions:
+      'Optionale Abhängigkeitsgruppen deklariert der Paketautor (PEP 508).\n' +
+      '`requests[socks]` installiert requests PLUS SOCKS-Proxy-Support (PySocks):\n\n' +
+      '  pip install "requests[socks]"\n\n' +
+      'Das Ziel prüft, dass PySocks als Abhängigkeit von requests angekommen ist — quot die Klammer in einer echten Shell.',
+    hint: 'pip install "requests[socks]"',
+  },
+  'adv-02': {
+    name: 'Editable-Installationen',
+    instructions:
+      'Du entwickelst eine Bibliothek (sieh pyproject.toml im Ledger). `pip install -e .` installiert DEIN Projekt im editable-Modus:\n\n' +
+      '  pip install -e .\n\n' +
+      'Quelländerungen wirken ohne Neuinstallation — und die Abhängigkeiten des Projekts werden auch installiert. So funktioniert lokale Entwicklung.',
+    hint: 'pip install -e .',
+  },
+  'adv-03': {
+    name: 'Constraints-Dateien',
+    instructions:
+      'Eine Constraints-Datei setzt die DECKE einer Abhängigkeit, ohne selbst etwas zu installieren.\n\n' +
+      '  pip install -c constraints.txt rich\n\n' +
+      'constraints.txt sagt `rich<13.0` → das neueste rich unter 13 (12.6.0) wird installiert, mit seiner legacy commonmark-Abhängigkeit. Constraints ≠ requirements: Es wird nur installiert, was rich mitbringt.',
+    hint: 'pip install -c constraints.txt rich',
+  },
+  'adv-04': {
+    name: 'pipx: isolierte CLI-Tools',
+    instructions:
+      'CLI-Tools sollen deine Projektumgebungen nicht verunreinigen. pipx gibt jedem Tool ein eigenes venv:\n\n' +
+      '  pipx install rich\n\n' +
+      'Das Tool landet in einer isolierten Umgebung (`tool-rich`) — deine Projektumgebungen bleiben sauber. Das Ziel duldet keine zusätzlichen Umgebungen (strictCleanup).',
+    hint: 'pipx install rich',
+  },
+  'adv-05': {
+    name: 'Python-Versionen',
+    instructions:
+      'Moderne Toolchains verwalten auch Python-Versionen:\n\n' +
+      '  uv venv --python 3.11\n\n' +
+      'erstellt eine uv-Umgebung mit festgelegtem CPython 3.11 (uv kann fehlende Interpreter sogar mit `uv python install 3.11` holen; pyenv macht dasselbe für normale venvs). Das Ziel prüft die Python-Version der Umgebung.',
+    hint: 'uv venv --python 3.11',
+  },
+  'adv-06': {
+    name: 'Reproduzierbarkeits-Capstone',
+    instructions:
+      'Deine dev-Umgebung ist drift: requests 2.31.0 + rich 13.7.1 — niemand erinnert sich, warum. Der Server muss EXAKT die Pins deines Teamkollegen laufen lassen (seine requirements.txt).\n\n' +
+      'Rekonstruiere eine saubere `prod`-Umgebung NUR aus dem Artifact — fasse dev NICHT an:\n' +
+      '1. python -m venv prod\n' +
+      '2. activate prod\n' +
+      '3. pip install -r requirements.txt\n' +
+      '4. pip freeze (schreib prod\'s eigene requirements.txt)\n\n' +
+      'Das Ziel prüft, dass prod den Pins entspricht UND dev unberührt bleibt. Drift wird durch Neuaufbau aus dem Artifact behoben, nicht durch Herumfummeln an der alten Umgebung.',
+    hint: 'python -m venv prod  ·  activate prod  ·  pip install -r requirements.txt  ·  pip freeze',
+  },
+  'adv-07': {
+    name: 'Drei Ökosysteme, ein Rechner',
+    instructions:
+      'Capstone-Entscheidung — ein Rechner, drei Jobs, drei Tools:\n\n' +
+      '1. GDAL (conda-only Geospatial) → conda-Umgebung `geo`\n' +
+      '2. Gelockerter Python-Web-Stack (requests + rich) → uv-Projekt\n' +
+      '3. Ein isoliertes CLI-Tool (rich als Demo) → pipx\n\n' +
+      'Jedes Tool für seinen Job. Das Ziel prüft alle drei Umgebungen vom RICHTIGEN TYP plus die uv-Projektdateien — und duldet keine zusätzlichen Umgebungen.',
+    hint: 'conda create -n geo python=3.11  ·  conda install gdal\nuv add requests rich\npipx install rich',
+  },
+};

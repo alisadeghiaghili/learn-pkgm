@@ -25,7 +25,13 @@ import {
   setFiles,
   uninstallPackage,
 } from '../core/state';
-import { getPackage, normalizeName, parseRequirement } from '../core/registry';
+import {
+  getPackage,
+  normalizeName,
+  parseRequirement,
+  splitSpecs,
+  versionSatisfies,
+} from '../core/registry';
 import { resolve } from '../core/resolver';
 
 export interface ExecOutcome {
@@ -63,6 +69,9 @@ function needActive(): CommandResult {
 export function execute(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
   const nextBase = cloneState(state);
   nextBase.commandCount += 1;
+  // Record the raw line for goal asserts (introspection levels check that
+  // e.g. `pip check` / `pip show` were actually run).
+  nextBase.history.push(cmd.raw);
 
   switch (cmd.tool) {
     case 'pip':
@@ -86,12 +95,17 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
     case 'install':
     case 'i': {
       if (!env) return { state, result: needActive() };
-      if (env.kind === 'conda') {
-        // still allowed — conda envs can use pip — but teaching tip
+      // pip install -e . — editable (development-mode) local project
+      if (cmd.flags['e'] === true) {
+        return installEditable(state);
       }
       const reqs = [...cmd.args];
       const rFlag = (cmd.flags['requirement'] ?? cmd.flags['r']) as string | undefined;
       if (typeof rFlag === 'string') {
+        // The filename after -r also lands in args (parser keeps non-flag
+        // tokens) — it is a file reference, not a requirement.
+        const fi = reqs.indexOf(rFlag);
+        if (fi >= 0) reqs.splice(fi, 1);
         const lines = state.files.requirementsTxt ?? state.files.requirementsIn;
         if (!lines) {
           return {
@@ -101,10 +115,23 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
         }
         reqs.push(...lines.filter((l) => l && !l.startsWith('#')));
       }
+      // pip install -c constraints.txt <pkgs> — ceilings, not roots
+      const cFlag = (cmd.flags['constraint'] ?? cmd.flags['c']) as string | undefined;
+      let constraints: string[] | undefined;
+      if (typeof cFlag === 'string') {
+        // Same parser quirk as -r: the filename also lands in args.
+        const ci = reqs.indexOf(cFlag);
+        if (ci >= 0) reqs.splice(ci, 1);
+        const clines = state.files.constraintsTxt;
+        if (!clines) {
+          return { state, result: fail([`Could not open constraints file ${cFlag}`]) };
+        }
+        constraints = clines.filter((l) => l && !l.startsWith('#') && !l.startsWith('-'));
+      }
       if (reqs.length === 0) {
         return { state, result: fail(['ERROR: You must give at least one requirement to install']) };
       }
-      return installInto(state, env, reqs, tool);
+      return installInto(state, env, reqs, tool, { constraints });
     }
     case 'uninstall':
     case 'remove': {
@@ -112,12 +139,12 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       if (cmd.args.length === 0) {
         return { state, result: fail(['ERROR: You must give at least one requirement to uninstall']) };
       }
+      // Real `pip uninstall` removes only the named package — transitive
+      // deps are left behind (orphans are a teaching point, not a bug).
       const removed: string[] = [];
       let s = state;
       for (const name of cmd.args) {
-        const out = uninstallPackage(s, name, {
-          withDeps: cmd.flags['cascade'] === true,
-        });
+        const out = uninstallPackage(s, name);
         s = out.state;
         removed.push(...out.removed);
       }
@@ -176,8 +203,38 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
         ]),
       };
     }
-    case 'check':
-      return { state, result: ok(['No broken requirements found.']) };
+    case 'check': {
+      // Real `pip check`: verify every installed package's dependency
+      // constraints are satisfied by what is actually installed.
+      if (!env) return { state, result: needActive() };
+      const problems: string[] = [];
+      for (const p of listInstalled(env)) {
+        const reg = getPackage(p.name);
+        if (!reg) continue;
+        const depMap = reg.deps[p.version] ?? {};
+        for (const [depName, spec] of Object.entries(depMap)) {
+          const n = normalizeName(depName);
+          const dep = env.packages[n];
+          if (!dep) {
+            problems.push(`${p.name} ${p.version} requires ${n}, but it is not installed.`);
+            continue;
+          }
+          const specs = splitSpecs(spec);
+          if (!specs.every((sp) => versionSatisfies(dep.version, sp))) {
+            problems.push(
+              `${p.name} ${p.version} requires ${n}${spec}, but you have ${n} ${dep.version}.`,
+            );
+          }
+        }
+      }
+      if (problems.length === 0) {
+        return { state, result: ok(['No broken requirements found.']) };
+      }
+      return {
+        state,
+        result: fail([...problems, `${problems.length} broken requirement(s) found.`]),
+      };
+    }
     case 'help':
       return { state, result: ok(pipHelp()) };
     default:
@@ -215,13 +272,6 @@ function execConda(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           python = a.slice('python='.length);
         } else if (a !== name && a !== '-n') {
           pkgs.push(a);
-        }
-      }
-      // flags that look like packages
-      for (const [k, v] of Object.entries(cmd.flags)) {
-        if (k === 'name' || k === 'n' || k === 'file' || k === 'f') continue;
-        if (typeof v === 'string' && (k === 'python' || v.startsWith('python'))) {
-          // handled
         }
       }
       const pyFlag = cmd.flags['python'] ?? cmd.flags['p'];
@@ -435,22 +485,22 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
 
   switch (cmd.action) {
     case 'venv': {
-      const name = cmd.args.find((a) => !a.startsWith('-')) ?? '.venv';
+      // `uv venv --python 3.11`: parseFlags consumes the value for the flag
+      // but it still appears in args — exclude flag values so the env is not
+      // named "3.11".
+      const flagValues = new Set<string>();
+      for (const key of ['python', 'p']) {
+        const v = cmd.flags[key];
+        if (typeof v === 'string') flagValues.add(v);
+      }
+      const name =
+        cmd.args.find((a) => !a.startsWith('-') && !flagValues.has(a)) ?? '.venv';
       if (findEnv(state, name)) {
         return { state, result: fail([`error: virtualenv already exists at ${name}`]) };
       }
       let py = '3.12';
       const pyFlag = (cmd.flags['python'] ?? cmd.flags['p']) as string | undefined;
-      if (typeof pyFlag === 'string') py = pyFlag;
-      for (const a of cmd.args) {
-        if (a.startsWith('python')) {
-          // uv venv --python 3.11 handled via flags; also accept python3.11 as positional? skip
-        }
-      }
-      // --python 3.11 as separate flag value
-      if (cmd.flags['python'] && typeof cmd.flags['python'] === 'string') {
-        py = cmd.flags['python'] as string;
-      }
+      if (typeof pyFlag === 'string' && /^\d+\.\d+$/.test(pyFlag)) py = pyFlag;
       const env = makeEnv({ name, kind: 'uv', python: py });
       const s = cloneState(state);
       s.envs.push(env);
@@ -458,7 +508,7 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       return {
         state: s,
         result: ok([
-          `Using CPython 3.12`,
+          `Using CPython ${py}`,
           `Creating virtual environment at: ${name}`,
           `Activate with: source ${name}/bin/activate`,
         ]),
@@ -752,17 +802,59 @@ function resolveAllDeps(
   return resolve({ roots: deps, existing: {}, tool });
 }
 
+/** `pip install -e .` — install the local project editable + its deps. */
+function installEditable(state: ProjectState): ExecOutcome {
+  const proj = state.files.pyprojectToml;
+  if (!proj) {
+    return {
+      state,
+      result: fail([
+        'ERROR: No pyproject.toml (or setup.py) found in the project root.',
+        'Editable installs need a project — bootstrap one with `uv init`.',
+      ]),
+    };
+  }
+  const name = normalizeName(proj.name);
+  let s = cloneState(state);
+  const e = getActiveEnv(s)!;
+  e.packages[name] = {
+    name,
+    version: '0.1.0',
+    requested: true,
+    source: 'pip',
+    pulledBy: [],
+    editable: true,
+  };
+  const lines = [
+    `Obtaining file://${state.cwd}`,
+    '  Installing build dependencies: done',
+    '  Checking if build backend supports build_editable: done',
+    '  Preparing editable metadata (pyproject.toml): done',
+    `  Building editable for ${proj.name} (pyproject.toml): finished with status "done"`,
+    `Successfully installed ${proj.name}-0.1.0`,
+    '(editable: source changes take effect without reinstalling)',
+  ];
+  if (proj.dependencies.length > 0) {
+    const out = installInto(s, e, proj.dependencies, 'pip');
+    if (!out.result.ok) return out;
+    s = out.state;
+    lines.push(...out.result.lines);
+  }
+  return { state: s, result: ok(lines) };
+}
+
 function installInto(
   state: ProjectState,
   env: Environment,
   reqs: string[],
   tool: SourceTool,
-  opts: { condaStyle?: boolean; uvStyle?: boolean } = {},
+  opts: { condaStyle?: boolean; uvStyle?: boolean; constraints?: string[] } = {},
 ): ExecOutcome {
   const result = resolve({
     roots: reqs,
     existing: env.packages,
     tool,
+    constraints: opts.constraints,
   });
   if (!result.ok) {
     return {
@@ -859,6 +951,74 @@ function execShell(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
     case 'ls':
     case 'list': {
       return { state, result: ok(formatEnvList(state)) };
+    }
+    case 'pipx': {
+      // pipx: each CLI tool gets its own isolated venv (tool-<pkg> envs).
+      const sub = (cmd.args[0] ?? '').toLowerCase();
+      if (sub === 'install') {
+        const rawName = cmd.args[1];
+        if (!rawName) {
+          return { state, result: fail(['pipx: need a package name — e.g. pipx install rich']) };
+        }
+        const pkgName = normalizeName(rawName);
+        const reg = getPackage(pkgName);
+        if (!reg) {
+          return { state, result: fail([`pipx: package not found in the index: ${rawName}`]) };
+        }
+        if (reg.condaOnly) {
+          return {
+            state,
+            result: fail([`pipx: ${pkgName} is conda-only — not a pip-installable tool.`]),
+          };
+        }
+        const envName = `tool-${pkgName}`;
+        if (findEnv(state, envName)) {
+          return {
+            state,
+            result: ok([`package ${pkgName} is already installed (isolated venv ${envName})`]),
+          };
+        }
+        const version = reg.versions[0];
+        const s = cloneState(state);
+        const e = makeEnv({ name: envName, kind: 'venv', python: '3.12' });
+        s.envs.push(e);
+        e.packages[pkgName] = {
+          name: pkgName,
+          version,
+          requested: true,
+          source: 'pip',
+          pulledBy: [],
+        };
+        return {
+          state: s,
+          result: ok([
+            `pipx: creating virtualenv ${envName} ...`,
+            `pipx: installing '${pkgName}' ...`,
+            `pipx: done! Package ${pkgName} (version ${version}) installed in venv ${envName}.`,
+            '  isolated — your project environments are untouched',
+          ]),
+        };
+      }
+      if (sub === 'list' || sub === '') {
+        const tools = state.envs.filter((e) => e.name.startsWith('tool-'));
+        if (tools.length === 0) {
+          return { state, result: ok(['pipx: no tools installed yet — try: pipx install rich']) };
+        }
+        return {
+          state,
+          result: ok([
+            'pipx: installed tools',
+            ...tools.map(
+              (t) =>
+                `  ${t.name.slice('tool-'.length)} — isolated venv ${t.name} (${Object.keys(t.packages).length} packages)`,
+            ),
+          ]),
+        };
+      }
+      return {
+        state,
+        result: fail([`Unknown pipx subcommand: ${sub}. Try: pipx install PKG · pipx list`]),
+      };
     }
     case 'echo': {
       return { state, result: ok([cmd.args.join(' ')]) };

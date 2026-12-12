@@ -1,0 +1,40 @@
+import type { Catalog } from './types';
+
+export const en: Catalog = {
+  dir: 'ltr',
+  // English is the base language: level prose lives in levels.ts and is never
+  // overridden here (no duplication → no drift).
+  levels: {},
+  ui: {
+    sandbox: 'sandbox',
+    levels: 'levels',
+    lesson: 'lesson',
+    goal: 'goal',
+    hint: 'hint',
+    solution: 'solution',
+    undo: 'undo',
+    reset: 'reset',
+    sandboxBtn: 'sandbox',
+    help: 'help',
+    language: 'Language',
+    menuLabel: 'Menu',
+    support: 'Support',
+    githubTitle: 'GitHub repository',
+    supportTitle: 'Support this project',
+    visitorsTitle: 'Unique visitors',
+    par: 'par',
+    railLevels: 'levels',
+    railLevel: 'level',
+    railHelp: 'help',
+    goalChecklist: 'goal checklist',
+    solved: 'solved',
+    inProgress: 'in progress',
+    ready: 'ready',
+    statEnv: 'env',
+    statCmds: 'cmds',
+    welcome1: 'LearnPkgM — package & environment golf',
+    welcome2: 'sandbox mode · type `help` · `levels` to start learning',
+    welcomeTry: 'Try: pip install flask==3.0.3',
+    noLevelLesson: 'No level active — start one from the levels list first.',
+  },
+};

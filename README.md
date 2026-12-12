@@ -43,11 +43,21 @@ npm run build    # static bundle in dist/
 
 ## Level series
 
-1. **pip basics** — venv, install, pin, uninstall
-2. **pip deps** — transitive trees, requirements.txt, conflicts, freeze
-3. **conda** — create, non-Python stacks (GDAL), environment.yml
-4. **uv** — venv, project mode, lock & sync
+1. **pip basics** — venv, install, pin, uninstall (and the orphan truth), metadata, env switching
+2. **pip deps** — transitive trees, requirements.txt in/out, legacy stacks, freeze, range specifiers, real conflicts, diagnosis
+3. **conda** — create, non-Python stacks (GDAL), environment.yml, removal, pip mixing
+4. **uv** — venv, project mode, lock & sync, remove
 5. **cross-tool** — when to pick which; freeze vs lock
+6. **advanced** — extras, editable installs, constraints files, pipx, python versions, reproducibility capstone
+
+33 levels, difficulty 1–5, every level's goal machine-verified (solutions replay in
+`tests/`, and no level is solvable without doing its lesson — see `tests/goal-quality.test.ts`).
+
+## Languages
+
+UI chrome and all level prose: **English / فارسی / Deutsch**, switchable from the
+toolbar; Persian renders RTL. English is the single source of truth for level text,
+with per-locale overrides (`src/i18n/*-levels.ts`) guarded by a parity test.
 
 ## Architecture
 

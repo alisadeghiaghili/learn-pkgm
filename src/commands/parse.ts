@@ -35,6 +35,7 @@ const TOOL_NAMES: Record<string, ToolKind | 'shell'> = {
   list: 'shell',
   sandbox: 'shell',
   echo: 'shell',
+  pipx: 'shell',
   '#': 'shell',
 };
 
@@ -178,13 +179,15 @@ function parseFlags(tokens: string[]): Record<string, string | boolean> {
         }
       }
     } else {
-      // short flags: -n name, -r file, -f
+      // short flags: -n name, -r file, -f, -c constraint, -p python
       const key = t.slice(1);
       const next = tokens[i + 1];
-      if (key === 'n' || key === 'r' || key === 'f' || key === 'p') {
+      if (key === 'n' || key === 'r' || key === 'f' || key === 'p' || key === 'c') {
         if (next && !next.startsWith('-')) {
           flags[key] = next;
-          flags[{ n: 'name', r: 'requirement', f: 'file', p: 'python' }[key]!] = next;
+          flags[
+            { n: 'name', r: 'requirement', f: 'file', p: 'python', c: 'constraint' }[key]!
+          ] = next;
           i++;
         }
       } else {

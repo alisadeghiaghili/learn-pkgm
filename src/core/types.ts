@@ -26,6 +26,11 @@ export interface RegistryPackage {
    * `pip install` of these fails; `conda install` works.
    */
   readonly condaOnly?: boolean;
+  /**
+   * PEP 508 extras: extra name -> dependency constraints it pulls in
+   * (e.g. requests[socks] -> pysocks). Only curated, real extras are shipped.
+   */
+  readonly extras?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Brief one-liner used in help / tooltips. */
   readonly blurb?: string;
 }
@@ -40,6 +45,8 @@ export interface InstalledPackage {
   source: SourceTool;
   /** Direct dependency names that pulled this in (empty if requested). */
   pulledBy: string[];
+  /** True for `pip install -e .` editable (development-mode) installs. */
+  editable?: boolean;
 }
 
 export interface ProjectFiles {
@@ -56,6 +63,8 @@ export interface ProjectFiles {
     packages: Array<{ name: string; version: string }>;
   };
   requirementsIn?: string[];
+  /** Constraints file for `pip install -c` (ceilings, not roots). */
+  constraintsTxt?: string[];
 }
 
 export interface Environment {
@@ -77,12 +86,16 @@ export interface ProjectState {
   cwd: string;
   /** Soft history for undo (managed by the command loop, not the engine). */
   commandCount: number;
+  /** Raw lines of every engine command executed in this state (for goal asserts). */
+  history: string[];
 }
 
 export interface GoalPackage {
   name: string;
   version?: string;
   requested?: boolean;
+  /** When true, the package must NOT be installed (negative check). */
+  absent?: boolean;
 }
 
 export interface GoalEnv {
@@ -108,7 +121,7 @@ export interface LevelGoal {
 
 export interface LevelDefinition {
   id: string;
-  series: 'pip-basics' | 'pip-deps' | 'conda' | 'uv' | 'cross-tool';
+  series: 'pip-basics' | 'pip-deps' | 'conda' | 'uv' | 'cross-tool' | 'advanced';
   name: string;
   /** Markdown-ish plain text shown in the level rail. */
   instructions: string;
@@ -126,6 +139,8 @@ export interface LevelDefinition {
   goal: LevelGoal;
   /** Optional optimal command count for "golf". */
   par?: number;
+  /** Difficulty 1–5 (WP-D): explicit ramp, shown in the level rail. */
+  difficulty: number;
   hint?: string;
   solution?: string[];
 }

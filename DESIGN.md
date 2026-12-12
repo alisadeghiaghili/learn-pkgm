@@ -72,3 +72,16 @@ State compare (like LGB TreeCompare) against a goal blob: env names, kinds,
 python versions, package sets (name@version, requested flags), project files,
 optionally active env and lock state. Extra envs/packages usually allowed unless
 the level says `strictCleanup`.
+
+## Delivery notes (post-audit, 2026-12-12)
+
+- **Fonts:** the Google Fonts `<link>` was removed — it is blocked/slow for the
+  primary (Iranian) audience. The CSS stacks still prefer IBM Plex when it is
+  installed locally, then fall back to system UI/mono fonts without layout jump.
+- **Signature moments:** env cards and package chips animate in
+  (`card-in` / `chip-drop`, `prefers-reduced-motion` aware). Per-package bounce
+  for the *newest* package only would require engine-side diffing of installs —
+  deliberately not built; the global drop-in is the honest compromise.
+- **Sandbox:** starts empty (a pre-created `.venv` contradicted level pip-01).
+- **Toolbar:** house style shared with learn-dvc / learn-sql (brand · level
+  title · lang menu · nav drawer · visitor counter · GitHub · support).

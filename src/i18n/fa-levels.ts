@@ -1,0 +1,296 @@
+import type { LevelCopy } from './types';
+
+/**
+ * Persian level copies (WP-G). English in levels.ts is the single source of
+ * truth; these override name/instructions/hint per level id. Commands stay
+ * untranslated (they are code); prose is translated.
+ */
+export const faLevels: Record<string, LevelCopy> = {
+  'pip-01': {
+    name: 'سلام، venv',
+    instructions:
+      'پایتون به‌تنهایی کافی نیست — در یک محیط ایزوله نصب کنید.\n\n' +
+      '1. یک virtualenv به نام `.venv` بسازید\n' +
+      '2. آن را فعال کنید\n\n' +
+      'دستورها: `python -m venv .venv` و سپس `activate .venv`',
+    hint: 'python -m venv .venv  ·  activate .venv',
+  },
+  'pip-02': {
+    name: 'نصب اول',
+    instructions:
+      'کتابخانه HTTP ‏`requests` را در `.venv` نصب کنید.\n\n' +
+      'به گراف نگاه کنید: requests پکیج‌های certifi، charset-normalizer، idna و urllib3 را با خود می‌آورد.\n\n' +
+      'دستور: `pip install requests`',
+    hint: 'pip install requests',
+  },
+  'pip-03': {
+    name: 'پین کردن نسخه',
+    instructions:
+      'بازتولیدپذیری با پین شروع می‌شود. Flask را **دقیقاً** نسخه 2.3.3 نصب کنید.\n\n' +
+      'دستور: `pip install flask==2.3.3`',
+    hint: 'pip install flask==2.3.3',
+  },
+  'pip-04': {
+    name: 'حذف — و حقیقت یتیم‌ها',
+    instructions:
+      '`pip uninstall rich` فقط rich را حذف می‌کند — و هیچ چیز دیگری را نه. وابستگی‌هایش به‌عنوان یتیم (orphan) باقی می‌مانند.\n\n' +
+      'این رفتار واقعی pip است و دلیل پوسیدگی محیط‌های قدیمی: بعد از یک سال نصب، نیمی از site-packages متعلق به هیچ‌کس نیستند.\n\n' +
+      '1. ‏`rich` را حذف کنید\n' +
+      '2. یتیم‌ها را پاک نکنید — پر شدن چک‌لیست هدف را تماشا کنید\n\n' +
+      'دستور: `pip uninstall rich`',
+    hint: 'pip uninstall rich',
+  },
+  'pip-05': {
+    name: 'خواندن متادیتا',
+    instructions:
+      'سرگروه تیم می‌پرسد: flask واقعاً چه چیزهایی با خود می‌آورد و آیا محیط خودسازگار است؟\n\n' +
+      '1. ‏`pip show flask` — فیلدهای Requires / Required-by داستان را می‌گویند\n' +
+      '2. با DAG وابستگی در بخش viz بررسی کنید\n' +
+      '3. ‏`pip check` — تأیید کنید چیز شکسته‌ای وجود ندارد\n\n' +
+      'هدف بررسی می‌کند که واقعاً هر دو دستور را اجرا کرده‌اید (موتور تاریخچه دستورات شما را به خاطر می‌سپارد).',
+    hint: 'pip show flask  ·  pip check',
+  },
+  'pip-06': {
+    name: 'جابجایی بین محیط‌ها',
+    instructions:
+      '`prod` نسخه requests 2.31.0 را اجرا می‌کند — دست نزنید. قابلیت جدید به `dev` می‌رود.\n\n' +
+      '1. ‏`dev` را فعال کنید (تغییر prompt را ببینید)\n' +
+      '2. ‏`rich==13.9.4` را آنجا نصب کنید\n\n' +
+      'نصب در محیط اشتباه، خطای کلاسیک روز اول است — هدف هر دو محیط را بررسی می‌کند.',
+    hint: 'activate dev  ·  pip install rich==13.9.4',
+  },
+  'deps-01': {
+    name: 'درخت وابستگی‌ها',
+    instructions:
+      '`pandas==2.2.3` را نصب کنید. گراف، کل DAG وابستگی را نشان می‌دهد:\n' +
+      'pandas → numpy، python-dateutil، pytz، tzdata (و six از طریق dateutil).\n\n' +
+      'هدف فقط pandas@2.2.3 را می‌خواهد — بقیه باید به‌صورت transitive ظاهر شوند.',
+    hint: 'pip install pandas==2.2.3',
+  },
+  'deps-02': {
+    name: 'requirements.txt ورودی و خروجی',
+    instructions:
+      'هم‌تیمی‌تان requirements.txt با پین‌های هدف را به شما داده است:\n' +
+      '  requests==2.32.3\n' +
+      '  rich==13.9.4\n\n' +
+      '1. از فایل او نصب کنید: `pip install -r requirements.txt`\n' +
+      '2. requirements.txt خودتان را بنویسید: `pip freeze`\n\n' +
+      'freeze باید آن دو پین را فهرست کند (به‌علاوه هر چیز دیگری که با خود آورده‌اند).',
+    hint: 'pip install -r requirements.txt  ·  pip freeze  (requirements.txt را می‌نویسد)',
+  },
+  'deps-03': {
+    name: 'استک قدیمی',
+    instructions:
+      'پروژه‌های قدیمی استک‌های قدیمی را پین می‌کنند. ‏`requests==2.25.1` را نصب کنید و تماشا کنید رزولور، دوره قدیمی وابستگی‌هایش را می‌آورد:\n' +
+      'urllib3 <1.27، idna <3 و chardet به‌جای charset-normalizer.\n\n' +
+      'نام پکیج یکی است، درخت کاملاً متفاوت — DAG پایین نشان می‌دهد چرا «روی سیستم من کار می‌کند» اتفاق می‌افتد.\n\n' +
+      '(تمرین تضاد واقعی در ادامه سری می‌آید — این لول درباره خواندن درخت است.)',
+    hint: 'pip install requests==2.25.1',
+  },
+  'deps-04': {
+    name: 'وفاداری freeze',
+    instructions:
+      'numpy و pytest را نصب کنید، سپس محیط را با freeze در requirements.txt منجمد کنید.\n' +
+      'freeze باید هر پکیج نصب‌شده را پین کند، نه فقط دو تای درخواستی.',
+    hint: 'pip install numpy pytest  ·  pip freeze',
+  },
+  'deps-05': {
+    name: 'بازه‌های نسخه',
+    instructions:
+      'پین می‌گوید «دقیقاً این». بازه می‌گوید «این دوره».\n\n' +
+      'جدیدترین flask در بازه [2.0, 3.0) را نصب کنید:\n' +
+      '  pip install "flask>=2.0,<3.0"\n\n' +
+      'در شل واقعی باید بازه را نقل‌قول کنید (`>`/`<` هدایت شل هستند). رزولور نسخه 2.3.3 را برمی‌گزیند — جدیدترین نسخه داخل هر دو کران.',
+    hint: 'pip install "flask>=2.0,<3.0"',
+  },
+  'deps-06': {
+    name: 'تمرین تضاد',
+    instructions:
+      'flask 3.0.3 نصب است. requirements.txt قدیمی هم‌تیمی‌تان `jinja2==2.11.3` را پین کرده.\n\n' +
+      '1. امتحانش کنید: `pip install jinja2==2.11.3` — خطا را بخوانید. نام flask و دقیقاً همان constrainی که جلوی شما را گرفته را ذکر می‌کند.\n' +
+      '2. jinja2 سازگار با flask نصب‌شده را نصب کنید — پین لازم نیست؛ بگذارید رزولور داخل constrainها انتخاب کند.\n\n' +
+      'تضادها درس اصلی‌اند: پیام خطا، مستندات است.',
+    hint: 'pip install jinja2==2.11.3  (تماشا کنید که شکست می‌خورد)  ·  pip install jinja2',
+  },
+  'deps-07': {
+    name: 'تشخیص و تعمیر',
+    instructions:
+      'کسی زیر flask 3.0.3 نسخه jinja2 را دستی downgrade کرده. محیط شکسته است ولی هنوز چیزی crash نمی‌کند — پوسیدگی خاموش.\n\n' +
+      '1. ‏`pip check` — نیازمندی شکسته را به زبان خود pip گزارش می‌کند\n' +
+      '2. تعمیرش کنید: jinja2 ای را نصب کنید که flask واقعاً می‌خواهد\n' +
+      '3. ‏`pip check` دوباره — باید تمیز برگردد\n\n' +
+      'هدف هم حالت تعمیرشده را بررسی می‌کند هم اینکه pip check را دو بار اجرا کرده‌اید.',
+    hint: 'pip check  ·  pip install jinja2==3.1.4  ·  pip check',
+  },
+  'conda-01': {
+    name: 'ساخت محیط conda',
+    instructions:
+      'Conda هم محیط‌ها را مدیریت می‌کند و هم پکیج‌ها را — از جمله کتابخانه‌های غیرپایتونی.\n\n' +
+      'محیط `geo` با پایتون 3.11 بسازید:\n' +
+      '  conda create -n geo python=3.11',
+    hint: 'conda create -n geo python=3.11',
+  },
+  'conda-02': {
+    name: 'استک غیرپایتونی',
+    instructions:
+      'GDAL را نصب کنید — یک پکیج کلاسیک فقط-conda. pip نمی‌تواند آن را نصب کند.\n\n' +
+      'محیط فعال: `geo`\n' +
+      '  conda install gdal',
+    hint: 'conda install gdal  (اول pip install gdal را امتحان کنید — باید رد کند)',
+  },
+  'conda-03': {
+    name: 'خروجی environment.yml',
+    instructions:
+      'محیطتان را با تیم به اشتراک بگذارید. آن را به environment.yml خروجی بگیرید.\n\n' +
+      '  conda env export\n\n' +
+      'این دستور environment.yml را می‌نویسد و محیط را قفل‌شده علامت می‌زند.',
+    hint: 'conda env export',
+  },
+  'conda-04': {
+    name: 'بازسازی از yml',
+    instructions:
+      'هم‌تیمی‌تان environment.yml را فرستاده. محیط او را بازسازی کنید.\n\n' +
+      '  conda env create -f environment.yml\n\n' +
+      'سپس محیط جدید را فعال کنید.',
+    hint: 'conda env create -f environment.yml',
+  },
+  'conda-05': {
+    name: 'حذف از conda',
+    instructions:
+      'پروژه geo تمام شده — gdal را از محیط حذف کنید.\n\n' +
+      '  conda remove gdal\n\n' +
+      'توجه: مثل pip، این شبیه‌ساز فقط چیزی را که نامش را می‌برید حذف می‌کند — libgdal به‌عنوان یتیم می‌ماند. (رزولور conda واقعی اغلب وابستگی‌های بی‌استفاده را هم پاک می‌کند؛ عادتِ بررسی `conda list` بعد از حذف مهم است.)',
+    hint: 'conda remove gdal',
+  },
+  'conda-06': {
+    name: 'ترکیب pip با conda',
+    instructions:
+      'GDAL از conda-forge می‌آید، ولی اپ به pandas هم نیاز دارد. pip می‌تواند داخل محیط conda نصب کند:\n' +
+      '  pip install pandas==2.2.3\n\n' +
+      'کار می‌کند — ولی پکیج‌های نصب‌شده با pip برای رزولور conda نامرئی‌اند. قاعده سرانگشتی: اول conda-forge؛ pip فقط برای چیزی که conda-forge ندارد.',
+    hint: 'pip install pandas==2.2.3',
+  },
+  'uv-01': {
+    name: 'uv venv',
+    instructions:
+      'uv جعبه‌ابزار مدرن و سریع است. با یک virtualenv شروع کنید:\n\n' +
+      '  uv venv\n\n' +
+      'این دستور `.venv` (نوع uv) می‌سازد و در شبیه‌ساز فعالش می‌کند.',
+    hint: 'uv venv',
+  },
+  'uv-02': {
+    name: 'uv pip install',
+    instructions:
+      'بدون پروژه، uv را مثل یک pip فوق‌سریع به کار ببرید:\n\n' +
+      '  uv pip install requests',
+    hint: 'uv pip install requests',
+  },
+  'uv-03': {
+    name: 'پروژه + uv add',
+    instructions:
+      'حالت پروژه، نقطه درخشش uv است. بوت‌استرپ کنید و یک وابستگی اضافه کنید:\n\n' +
+      '  uv init\n' +
+      '  uv add flask\n\n' +
+      'تماشا کنید pyproject.toml و uv.lock ظاهر می‌شوند.',
+    hint: 'uv init  ·  uv add flask',
+  },
+  'uv-04': {
+    name: 'قفل و همگام‌سازی',
+    instructions:
+      'رزولوشن را از نصب جدا کنید:\n\n' +
+      '1. ‏`uv lock` — رزولوشن کند و uv.lock را بنویسد\n' +
+      '2. ‏`uv sync` — دقیقاً چیز قفل‌شده را نصب کند\n\n' +
+      'هر دو باید اجرا شوند. هدف، فایل lock و حالت قفل‌شده را بررسی می‌کند.',
+    hint: 'uv lock  ·  uv sync',
+  },
+  'uv-05': {
+    name: 'uv remove',
+    instructions:
+      'محصول، rich را حذف کرده. در حالت پروژه uv:\n' +
+      '  uv remove rich\n\n' +
+      'uv فایل pyproject.toml را به‌روز می‌کند، پکیج را حذف می‌کند و uv.lock را بی‌اعتبار می‌کند (نابود می‌شود — دستور بعدی `uv lock` یا `uv sync` دوباره می‌سازدش). به ledger نگاه کنید.',
+    hint: 'uv remove rich',
+  },
+  'x-01': {
+    name: 'انتخاب ابزار',
+    instructions:
+      'به GDAL (فقط-conda) *و* یک استک اپلیکیشن پایتونی قفل‌شده نیاز دارید.\n\n' +
+      'نقشه:\n' +
+      '1. محیط conda ‏`geo` با gdal\n' +
+      '2. پروژه uv جداگانه با requests قفل‌شده\n\n' +
+      'تمام کنید وقتی که هر دو محیط حاضرند و پروژه uv قفل است.',
+    hint: 'conda create -n geo python=3.11  ·  conda install gdal\nuv add requests',
+  },
+  'x-02': {
+    name: 'freeze در برابر lock',
+    instructions:
+      'استک یکی (requests + rich)، دو فلسفه.\n\n' +
+      'A) دنیای pip: نصب + `pip freeze` → requirements.txt — یک خروجی (EXPORT) از چیزهایی که دارید.\n' +
+      'B) دنیای uv: `uv init` + `uv add requests rich` → pyproject.toml + uv.lock — خروجی رزولوری که هرجا با `uv sync` قابل بازپخش است.\n\n' +
+      'هر دو را انجام دهید، بعد دو فایل را در ledger مقایسه کنید: freeze پین‌های تخت فهرست می‌کند؛ uv.lock کل گراف رزولوشن‌شده را حمل می‌کند.',
+    hint: 'pip install requests==2.32.3 rich==13.9.4  ·  pip freeze\nuv init  ·  uv add requests rich',
+  },
+  'adv-01': {
+    name: 'Extras',
+    instructions:
+      'گروه‌های وابستگی اختیاری را نویسنده پکیج اعلام می‌کند (PEP 508).\n' +
+      '`requests[socks]` علاوه بر requests، پشتیبانی پروکسی SOCKS (PySocks) را نصب می‌کند:\n\n' +
+      '  pip install "requests[socks]"\n\n' +
+      'هدف بررسی می‌کند PySocks به‌عنوان وابستگی requests رسیده باشد — در شل واقعی کروشه را نقل‌قول کنید.',
+    hint: 'pip install "requests[socks]"',
+  },
+  'adv-02': {
+    name: 'نصب editable',
+    instructions:
+      'شما در حال توسعه یک کتابخانه‌اید (pyproject.toml در ledger). ‏`pip install -e .` پروژه شما را در حالت editable نصب می‌کند:\n\n' +
+      '  pip install -e .\n\n' +
+      'تغییرات سورس بدون نصب مجدد اثر می‌کنند — و وابستگی‌های پروژه هم نصب می‌شوند. این همان روش توسعه محلی است.',
+    hint: 'pip install -e .',
+  },
+  'adv-03': {
+    name: 'فایل‌های constraints',
+    instructions:
+      'فایل constraints سقفِ یک وابستگی را تعیین می‌کند بدون اینکه چیزی نصب کند.\n\n' +
+      '  pip install -c constraints.txt rich\n\n' +
+      'constraints.txt می‌گوید `rich<13.0` → جدیدترین rich زیر 13 (یعنی 12.6.0) نصب می‌شود، با وابستگی قدیمی commonmark. constraints ≠ requirements: فقط چیزی که rich با خود می‌آورد نصب می‌شود.',
+    hint: 'pip install -c constraints.txt rich',
+  },
+  'adv-04': {
+    name: 'pipx: ابزارهای ایزوله',
+    instructions:
+      'ابزارهای CLI نباید محیط‌های پروژه‌تان را آلوده کنند. pipx به هر ابزار venv اختصاصی خودش را می‌دهد:\n\n' +
+      '  pipx install rich\n\n' +
+      'ابزار در یک محیط ایزوله (`tool-rich`) می‌نشیند — محیط‌های پروژه‌تان تمیز می‌مانند. هدف اجازه محیط اضافه نمی‌دهد (strictCleanup).',
+    hint: 'pipx install rich',
+  },
+  'adv-05': {
+    name: 'نسخه‌های پایتون',
+    instructions:
+      'ابزارهای مدرن نسخه‌های پایتون را هم مدیریت می‌کنند:\n\n' +
+      '  uv venv --python 3.11\n\n' +
+      'یک محیط uv با CPython 3.11 پین‌شده می‌سازد (uv حتی می‌تواند با `uv python install 3.11` مفسرهای غایب را دانلود کند؛ pyenv همین کار را برای venv معمولی می‌کند). هدف، نسخه پایتون محیط را بررسی می‌کند.',
+    hint: 'uv venv --python 3.11',
+  },
+  'adv-06': {
+    name: 'کپستون بازتولیدپذیری',
+    instructions:
+      'محیط dev شما drift کرده: requests 2.31.0 + rich 13.7.1 — هیچ‌کس دلیلش را به خاطر نمی‌آورد. سرور باید دقیقاً پین‌های هم‌تیمی (requirements.txt ارسالی او) را اجرا کند.\n\n' +
+      'یک محیط `prod` تمیز فقط از روی artifact بازسازی کنید — به dev دست نزنید:\n' +
+      '1. python -m venv prod\n' +
+      '2. activate prod\n' +
+      '3. pip install -r requirements.txt\n' +
+      '4. pip freeze (requirements.txt خودش را برای prod بنویسید)\n\n' +
+      'هدف بررسی می‌کند prod با پین‌ها مطابقت دارد و dev دست‌نخورده مانده. drift با بازسازی از artifact تعمیر می‌شود، نه با دستکاری محیط قدیمی.',
+    hint: 'python -m venv prod  ·  activate prod  ·  pip install -r requirements.txt  ·  pip freeze',
+  },
+  'adv-07': {
+    name: 'سه اکوسیستم، یک ماشین',
+    instructions:
+      'کپستون تصمیم — یک ماشین، سه کار، سه ابزار:\n\n' +
+      '1. GDAL (ژئوسپیشیال فقط-conda) → محیط conda ‏`geo`\n' +
+      '2. استک وب پایتونی قفل‌شده (requests + rich) → پروژه uv\n' +
+      '3. یک ابزار CLI ایزوله (rich به‌عنوان دمو) → pipx\n\n' +
+      'هر ابزار برای کار خودش. هدف هر سه محیط را با نوع درست به‌علاوه فایل‌های پروژه uv بررسی می‌کند — و محیط اضافه را نمی‌پذیرد.',
+    hint: 'conda create -n geo python=3.11  ·  conda install gdal\nuv add requests rich\npipx install rich',
+  },
+};

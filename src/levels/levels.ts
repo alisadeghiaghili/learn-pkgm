@@ -11,6 +11,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'pip-01',
     series: 'pip-basics',
+    difficulty: 1,
     name: 'Hello, venv',
     instructions:
       'Python alone is not enough — install into an isolated environment.\n\n' +
@@ -36,6 +37,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'pip-02',
     series: 'pip-basics',
+    difficulty: 1,
     name: 'First install',
     instructions:
       'Install the `requests` HTTP library into `.venv`.\n\n' +
@@ -64,6 +66,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'pip-03',
     series: 'pip-basics',
+    difficulty: 2,
     name: 'Pin a version',
     instructions:
       'Reproducibility starts with pins. Install Flask **exactly** 2.3.3.\n\n' +
@@ -92,9 +95,13 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'pip-04',
     series: 'pip-basics',
-    name: 'Uninstall',
+    difficulty: 2,
+    name: 'Uninstall — and the orphan truth',
     instructions:
-      'The env has rich + its heavy deps. Remove `rich` cleanly.\n\n' +
+      '`pip uninstall rich` removes rich — and NOTHING else. Its dependencies stay behind as orphans.\n\n' +
+      'That is real pip behavior, and it is why old envs rot: after a year of installs, half of site-packages belong to nobody.\n\n' +
+      '1. Uninstall `rich`\n' +
+      '2. Do NOT clean the orphans — watch the goal checklist fill\n\n' +
       'Command: `pip uninstall rich`',
     start: {
       envs: [
@@ -108,7 +115,6 @@ export const LEVELS: LevelDefinition[] = [
             { name: 'markdown-it-py', version: '3.0.0', requested: false },
             { name: 'mdurl', version: '0.1.2', requested: false },
             { name: 'pygments', version: '2.18.0', requested: false },
-            { name: 'typing-extensions', version: '4.12.2', requested: false },
           ],
         },
       ],
@@ -120,7 +126,14 @@ export const LEVELS: LevelDefinition[] = [
           name: '.venv',
           kind: 'venv',
           python: '3.12',
-          packages: [{ name: 'click', version: '8.1.7', requested: true }],
+          packages: [
+            { name: 'rich', absent: true },
+            { name: 'click', version: '8.1.7', requested: true },
+            // Orphans stay: real pip leaves transitive deps behind.
+            { name: 'markdown-it-py', version: '3.0.0' },
+            { name: 'mdurl', version: '0.1.2' },
+            { name: 'pygments', version: '2.18.0' },
+          ],
         },
       ],
     },
@@ -128,11 +141,109 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'pip uninstall rich',
     solution: ['pip uninstall rich'],
   },
+  {
+    id: 'pip-05',
+    series: 'pip-basics',
+    difficulty: 2,
+    name: 'Read the metadata',
+    instructions:
+      'Your team lead asks: what does flask actually pull in, and is the env self-consistent?\n\n' +
+      '1. `pip show flask` — Requires / Required-by tell the story\n' +
+      '2. Verify against the dependency DAG in the viz\n' +
+      '3. `pip check` — confirm nothing is broken\n\n' +
+      'The goal verifies you actually ran both commands (the engine remembers your command history).',
+    start: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'flask', version: '3.0.3', requested: true },
+            { name: 'blinker', version: '1.8.2', requested: false },
+            { name: 'click', version: '8.1.7', requested: false },
+            { name: 'itsdangerous', version: '2.2.0', requested: false },
+            { name: 'jinja2', version: '3.1.4', requested: false },
+            { name: 'markupsafe', version: '2.1.5', requested: false },
+            { name: 'werkzeug', version: '3.0.4', requested: false },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'flask', version: '3.0.3', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) =>
+          s.history.some(
+            (h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'pip show flask',
+          ),
+        (s) => s.history.some((h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'pip check'),
+      ],
+    },
+    par: 2,
+    hint: 'pip show flask  ·  pip check',
+    solution: ['pip show flask', 'pip check'],
+  },
+  {
+    id: 'pip-06',
+    series: 'pip-basics',
+    difficulty: 3,
+    name: 'Switch envs',
+    instructions:
+      '`prod` runs requests 2.31.0 — hands off. The new feature goes into `dev`.\n\n' +
+      '1. Activate `dev` (watch the prompt change)\n' +
+      '2. Install `rich==13.9.4` there\n\n' +
+      'Installing into the wrong env is the classic day-one mistake — the goal checks BOTH envs.',
+    start: {
+      envs: [
+        { name: 'dev', kind: 'venv', python: '3.12' },
+        {
+          name: 'prod',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'requests', version: '2.31.0', requested: true }],
+        },
+      ],
+      activeEnv: 'prod',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'dev',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'rich', version: '13.9.4', requested: true }],
+        },
+        {
+          name: 'prod',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'rich', absent: true },
+          ],
+        },
+      ],
+      activeEnv: 'dev',
+    },
+    par: 2,
+    hint: 'activate dev  ·  pip install rich==13.9.4',
+    solution: ['activate dev', 'pip install rich==13.9.4'],
+  },
 
   // ─── pip deps ─────────────────────────────────────────────────
   {
     id: 'deps-01',
     series: 'pip-deps',
+    difficulty: 2,
     name: 'Transitive tree',
     instructions:
       'Install `pandas==2.2.3`. The graph will show the full dependency DAG:\n' +
@@ -159,17 +270,22 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'deps-02',
     series: 'pip-deps',
-    name: 'requirements.txt',
+    difficulty: 2,
+    name: 'requirements.txt in and out',
     instructions:
-      'Write the pins your teammate needs into requirements.txt, then install with `-r`.\n\n' +
-      'Target pins:\n' +
+      'Your teammate handed you a requirements.txt with the target pins:\n' +
       '  requests==2.32.3\n' +
       '  rich==13.9.4\n\n' +
-      'Use: `pip install requests==2.32.3 rich==13.9.4` then `pip freeze > requirements.txt`\n' +
-      '     (or install then freeze — freeze must list those two pins)',
+      '1. Install from THEIR file: `pip install -r requirements.txt`\n' +
+      '2. Write YOUR OWN requirements.txt: `pip freeze`\n\n' +
+      'freeze must list those two pins (plus everything they pulled in).',
     start: {
       envs: [{ name: 'app', kind: 'venv', python: '3.12' }],
       activeEnv: 'app',
+      files: {
+        // The teammate's file — pip install -r reads it.
+        requirementsIn: ['requests==2.32.3', 'rich==13.9.4'],
+      },
     },
     goal: {
       envs: [
@@ -188,20 +304,22 @@ export const LEVELS: LevelDefinition[] = [
       },
     },
     par: 2,
-    hint: 'pip install requests==2.32.3 rich==13.9.4  ·  pip freeze  (writes requirements.txt)',
+    hint: 'pip install -r requirements.txt  ·  pip freeze  (writes requirements.txt)',
     solution: [
-      'pip install requests==2.32.3 rich==13.9.4',
+      'pip install -r requirements.txt',
       'pip freeze',
     ],
   },
   {
     id: 'deps-03',
     series: 'pip-deps',
-    name: 'Conflict drill',
+    difficulty: 3,
+    name: 'Legacy stack',
     instructions:
-      'Old requests 2.25.1 needs urllib3<1.27 and idna<3.\n' +
-      'Try installing the old stack first, then the new one — understand conflicts.\n\n' +
-      'Goal: end with requests==2.25.1 installed (legacy stack).',
+      'Legacy projects pin old stacks. Install `requests==2.25.1` and watch the resolver pull its OLD dependency era:\n' +
+      'urllib3 <1.27, idna <3, and chardet instead of charset-normalizer.\n\n' +
+      'Same package name, completely different tree — the DAG below shows why "it works on my machine" happens.\n\n' +
+      '(A real conflict drill comes in the deps series proper — this level is about reading the tree.)',
     start: {
       envs: [{ name: 'legacy', kind: 'venv', python: '3.9' }],
       activeEnv: 'legacy',
@@ -212,7 +330,13 @@ export const LEVELS: LevelDefinition[] = [
           name: 'legacy',
           kind: 'venv',
           python: '3.9',
-          packages: [{ name: 'requests', version: '2.25.1', requested: true }],
+          packages: [
+            { name: 'requests', version: '2.25.1', requested: true },
+            { name: 'urllib3', version: '1.26.18' },
+            { name: 'idna', version: '2.10' },
+            { name: 'chardet', version: '4.0.0' },
+            { name: 'certifi' },
+          ],
         },
       ],
     },
@@ -223,6 +347,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'deps-04',
     series: 'pip-deps',
+    difficulty: 3,
     name: 'Freeze fidelity',
     instructions:
       'Install numpy and pytest, then freeze the env to requirements.txt.\n' +
@@ -257,11 +382,125 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'pip install numpy pytest  ·  pip freeze',
     solution: ['pip install numpy pytest', 'pip freeze'],
   },
+  {
+    id: 'deps-05',
+    series: 'pip-deps',
+    difficulty: 3,
+    name: 'Range specifiers',
+    instructions:
+      'A pin says "exactly this". A range says "this era".\n\n' +
+      'Install the newest flask in [2.0, 3.0):\n' +
+      '  pip install "flask>=2.0,<3.0"\n\n' +
+      'In a real shell you must quote ranges (`>`/`<` are shell redirection). The resolver picks 2.3.3 — the newest version inside BOTH bounds.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'flask', version: '2.3.3', requested: true }],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'pip install "flask>=2.0,<3.0"',
+    solution: ['pip install "flask>=2.0,<3.0"'],
+  },
+  {
+    id: 'deps-06',
+    series: 'pip-deps',
+    difficulty: 4,
+    name: 'Conflict drill',
+    instructions:
+      "flask 3.0.3 is installed. A teammate's legacy requirements.txt pins `jinja2==2.11.3`.\n\n" +
+      '1. Try it: `pip install jinja2==2.11.3` — read the error. It names flask and the exact constraint blocking you.\n' +
+      '2. Install a jinja2 compatible with the INSTALLED flask — no pin needed; let the resolver pick inside the constraints.\n\n' +
+      'Conflicts are the lesson: the error message is the documentation.',
+    start: {
+      envs: [
+        {
+          name: 'web',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'flask', version: '3.0.3', requested: true }],
+        },
+      ],
+      activeEnv: 'web',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'web',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'flask', version: '3.0.3', requested: true },
+            { name: 'jinja2', version: '3.1.4' },
+          ],
+        },
+      ],
+    },
+    par: 2,
+    hint: 'pip install jinja2==2.11.3  (watch it fail)  ·  pip install jinja2',
+    solution: ['pip install jinja2==2.11.3', 'pip install jinja2'],
+  },
+  {
+    id: 'deps-07',
+    series: 'pip-deps',
+    difficulty: 4,
+    name: 'Diagnose and fix',
+    instructions:
+      "Someone hand-downgraded jinja2 under flask 3.0.3. The env is broken but nothing crashes yet — silent rot.\n\n" +
+      '1. `pip check` — reports the broken requirement in pip\'s own words\n' +
+      '2. Repair it: install the jinja2 flask actually requires\n' +
+      '3. `pip check` again — it must come back clean\n\n' +
+      'The goal verifies the fixed state AND that you ran pip check twice.',
+    start: {
+      envs: [
+        {
+          name: 'shop',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'flask', version: '3.0.3', requested: true },
+            { name: 'jinja2', version: '3.0.3', requested: true },
+          ],
+        },
+      ],
+      activeEnv: 'shop',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'shop',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'flask', version: '3.0.3', requested: true },
+            { name: 'jinja2', version: '3.1.4' },
+          ],
+        },
+      ],
+      asserts: [
+        (s) =>
+          s.history.filter((h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'pip check')
+            .length >= 2,
+      ],
+    },
+    par: 3,
+    hint: 'pip check  ·  pip install jinja2==3.1.4  ·  pip check',
+    solution: ['pip check', 'pip install jinja2==3.1.4', 'pip check'],
+  },
 
   // ─── conda ────────────────────────────────────────────────────
   {
     id: 'conda-01',
     series: 'conda',
+    difficulty: 1,
     name: 'Create a conda env',
     instructions:
       'Conda manages environments *and* packages — including non-Python libs.\n\n' +
@@ -279,6 +518,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'conda-02',
     series: 'conda',
+    difficulty: 2,
     name: 'Non-Python stack',
     instructions:
       'Install GDAL — a classic conda-only package. pip cannot install it.\n\n' +
@@ -305,6 +545,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'conda-03',
     series: 'conda',
+    difficulty: 3,
     name: 'Export environment.yml',
     instructions:
       'Share your env with the team. Export it to environment.yml.\n\n' +
@@ -349,6 +590,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'conda-04',
     series: 'conda',
+    difficulty: 3,
     name: 'Rebuild from yml',
     instructions:
       'A teammate sent you environment.yml. Recreate their env.\n\n' +
@@ -382,11 +624,92 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'conda env create -f environment.yml',
     solution: ['conda env create -f environment.yml'],
   },
+  {
+    id: 'conda-05',
+    series: 'conda',
+    difficulty: 2,
+    name: 'Remove from conda',
+    instructions:
+      'The geo project is done — remove gdal from the env.\n\n' +
+      '  conda remove gdal\n\n' +
+      "Note: like pip, this simulator removes only what you name — libgdal stays as an orphan. (Real conda's solver often prunes now-unneeded deps; the habit of checking `conda list` afterwards is what matters.)",
+    start: {
+      envs: [
+        {
+          name: 'geo',
+          kind: 'conda',
+          python: '3.11',
+          packages: [
+            { name: 'gdal', version: '3.8.5', requested: true },
+            { name: 'libgdal', version: '3.8.5', requested: false },
+          ],
+        },
+      ],
+      activeEnv: 'geo',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'geo',
+          kind: 'conda',
+          python: '3.11',
+          packages: [
+            { name: 'gdal', absent: true },
+            { name: 'libgdal', version: '3.8.5' },
+          ],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'conda remove gdal',
+    solution: ['conda remove gdal'],
+  },
+  {
+    id: 'conda-06',
+    series: 'conda',
+    difficulty: 4,
+    name: 'Mixing pip inside conda',
+    instructions:
+      'GDAL comes from conda-forge, but the app also needs pandas. pip CAN install into a conda env:\n' +
+      '  pip install pandas==2.2.3\n\n' +
+      "It works — but pip-installed packages are invisible to conda's solver. Rule of thumb: conda-forge first; pip only for what conda-forge lacks.",
+    start: {
+      envs: [
+        {
+          name: 'geo',
+          kind: 'conda',
+          python: '3.11',
+          packages: [
+            { name: 'gdal', version: '3.8.5', requested: true },
+            { name: 'libgdal', version: '3.8.5', requested: false },
+          ],
+        },
+      ],
+      activeEnv: 'geo',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'geo',
+          kind: 'conda',
+          python: '3.11',
+          packages: [
+            { name: 'gdal', version: '3.8.5', requested: true },
+            { name: 'pandas', version: '2.2.3', requested: true },
+          ],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'pip install pandas==2.2.3',
+    solution: ['pip install pandas==2.2.3'],
+  },
 
   // ─── uv ───────────────────────────────────────────────────────
   {
     id: 'uv-01',
     series: 'uv',
+    difficulty: 1,
     name: 'uv venv',
     instructions:
       'uv is the fast modern toolkit. Start with a virtualenv:\n\n' +
@@ -404,6 +727,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'uv-02',
     series: 'uv',
+    difficulty: 1,
     name: 'uv pip install',
     instructions:
       'Without a project, treat uv as a blazing pip:\n\n' +
@@ -429,6 +753,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'uv-03',
     series: 'uv',
+    difficulty: 3,
     name: 'Project + uv add',
     instructions:
       'Project mode is where uv shines. Bootstrap and add a dependency:\n\n' +
@@ -458,6 +783,7 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'uv-04',
     series: 'uv',
+    difficulty: 3,
     name: 'lock & sync',
     instructions:
       'Separate resolution from install:\n\n' +
@@ -504,11 +830,64 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'uv lock  ·  uv sync',
     solution: ['uv lock', 'uv sync'],
   },
+  {
+    id: 'uv-05',
+    series: 'uv',
+    difficulty: 3,
+    name: 'uv remove',
+    instructions:
+      'The product dropped rich. In uv project mode:\n' +
+      '  uv remove rich\n\n' +
+      'uv updates pyproject.toml, uninstalls the package, and INVALIDATES uv.lock (it disappears — the next `uv lock` or `uv sync` regenerates it). Watch the ledger.',
+    start: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { name: 'app', dependencies: ['requests', 'rich'] },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'rich', version: '13.9.4' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', absent: true },
+          ],
+        },
+      ],
+      files: {
+        pyprojectToml: { dependencies: ['requests'] },
+      },
+    },
+    par: 1,
+    hint: 'uv remove rich',
+    solution: ['uv remove rich'],
+  },
 
   // ─── cross-tool ───────────────────────────────────────────────
   {
     id: 'x-01',
     series: 'cross-tool',
+    difficulty: 4,
     name: 'Choose the tool',
     instructions:
       'You need GDAL (conda-only) *and* a locked Python app stack.\n\n' +
@@ -538,7 +917,7 @@ export const LEVELS: LevelDefinition[] = [
         uvLock: { packages: [{ name: 'requests', version: '2.32.3' }] },
       },
     },
-    par: 4,
+    par: 3,
     hint:
       'conda create -n geo python=3.11  ·  conda install gdal\n' +
       'uv add requests',
@@ -551,12 +930,13 @@ export const LEVELS: LevelDefinition[] = [
   {
     id: 'x-02',
     series: 'cross-tool',
+    difficulty: 4,
     name: 'freeze vs lock',
     instructions:
-      'Same packages, two philosophies.\n\n' +
-      'A) pip freeze → requirements.txt (export of what you have)\n' +
-      'B) uv lock → uv.lock (resolver output, installable via sync)\n\n' +
-      'Do both on the same stack: requests + rich.',
+      'Same stack (requests + rich), two philosophies.\n\n' +
+      'A) pip world: install + `pip freeze` → requirements.txt — an EXPORT of what you have.\n' +
+      'B) uv world: `uv init` + `uv add requests rich` → pyproject.toml + uv.lock — a resolver OUTPUT you can replay anywhere with `uv sync`.\n\n' +
+      'Do both, then compare the two files in the ledger: freeze lists flat pins; uv.lock carries the full resolved graph.',
     start: {
       envs: [{ name: 'app', kind: 'venv', python: '3.12' }],
       activeEnv: 'app',
@@ -572,17 +952,306 @@ export const LEVELS: LevelDefinition[] = [
             { name: 'rich', version: '13.9.4', requested: true },
           ],
         },
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+          locked: true,
+        },
       ],
       files: {
         requirementsTxt: ['requests==2.32.3', 'rich==13.9.4'],
+        pyprojectToml: { dependencies: ['requests', 'rich'] },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'rich', version: '13.9.4' },
+          ],
+        },
       },
-      asserts: [
-        (s) => Array.isArray(s.files.requirementsTxt) && s.files.requirementsTxt.length >= 2,
+    },
+    par: 4,
+    hint:
+      'pip install requests==2.32.3 rich==13.9.4  ·  pip freeze\n' +
+      'uv init  ·  uv add requests rich',
+    solution: [
+      'pip install requests==2.32.3 rich==13.9.4',
+      'pip freeze',
+      'uv init',
+      'uv add requests rich',
+    ],
+  },
+
+  // ─── advanced ─────────────────────────────────────────────────
+  {
+    id: 'adv-01',
+    series: 'advanced',
+    difficulty: 4,
+    name: 'Extras',
+    instructions:
+      'Optional dependency groups are declared by the package author (PEP 508).\n' +
+      '`requests[socks]` installs requests PLUS SOCKS proxy support (PySocks):\n\n' +
+      '  pip install "requests[socks]"\n\n' +
+      'The goal checks PySocks arrived as a dependency of requests — quote the bracket in a real shell.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'pysocks', version: '1.7.1' },
+          ],
+        },
       ],
     },
-    par: 2,
-    hint: 'pip install requests rich  ·  pip freeze',
-    solution: ['pip install requests==2.32.3 rich==13.9.4', 'pip freeze'],
+    par: 1,
+    hint: 'pip install "requests[socks]"',
+    solution: ['pip install "requests[socks]"'],
+  },
+  {
+    id: 'adv-02',
+    series: 'advanced',
+    difficulty: 4,
+    name: 'Editable installs',
+    instructions:
+      "You're developing a library (see pyproject.toml in the ledger). `pip install -e .` installs YOUR project in editable mode:\n\n" +
+      '  pip install -e .\n\n' +
+      'Source changes take effect without reinstalling — and the project\'s dependencies get installed too. This is how local development works.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { name: 'mylib', dependencies: ['rich'] },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'mylib', version: '0.1.0', requested: true },
+            { name: 'rich', version: '13.9.4' },
+          ],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'pip install -e .',
+    solution: ['pip install -e .'],
+  },
+  {
+    id: 'adv-03',
+    series: 'advanced',
+    difficulty: 5,
+    name: 'Constraints files',
+    instructions:
+      'A constraints file sets the CEILING of a dependency without installing anything itself.\n\n' +
+      '  pip install -c constraints.txt rich\n\n' +
+      'constraints.txt says `rich<13.0` → the newest rich below 13 (12.6.0) is installed, with its legacy commonmark dependency. Constraints ≠ requirements: only what rich pulls in gets installed.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+      files: {
+        constraintsTxt: ['rich<13.0'],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'rich', version: '12.6.0', requested: true },
+            { name: 'commonmark', version: '0.9.1' },
+          ],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'pip install -c constraints.txt rich',
+    solution: ['pip install -c constraints.txt rich'],
+  },
+  {
+    id: 'adv-04',
+    series: 'advanced',
+    difficulty: 4,
+    name: 'pipx: isolated CLI tools',
+    instructions:
+      'CLI tools should not pollute your project envs. pipx gives each tool its OWN venv:\n\n' +
+      '  pipx install rich\n\n' +
+      'The tool lands in an isolated env (`tool-rich`) — your project environments stay clean. The goal allows no extra envs (strictCleanup).',
+    start: { envs: [], activeEnv: null },
+    goal: {
+      envs: [
+        {
+          name: 'tool-rich',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'rich', version: '13.9.4', requested: true }],
+        },
+      ],
+      strictCleanup: true,
+    },
+    par: 1,
+    hint: 'pipx install rich',
+    solution: ['pipx install rich'],
+  },
+  {
+    id: 'adv-05',
+    series: 'advanced',
+    difficulty: 3,
+    name: 'Python versions',
+    instructions:
+      'Modern toolchains manage Python versions too:\n\n' +
+      '  uv venv --python 3.11\n\n' +
+      'creates a uv env pinned to CPython 3.11 (uv can even fetch missing interpreters with `uv python install 3.11`; pyenv does the same for plain venvs). The goal checks the env\'s Python version.',
+    start: { envs: [], activeEnv: null },
+    goal: {
+      envs: [{ name: '.venv', kind: 'uv', python: '3.11', packages: [] }],
+      activeEnv: '.venv',
+    },
+    par: 1,
+    hint: 'uv venv --python 3.11',
+    solution: ['uv venv --python 3.11'],
+  },
+  {
+    id: 'adv-06',
+    series: 'advanced',
+    difficulty: 5,
+    name: 'Reproducibility capstone',
+    instructions:
+      "Your dev env drifted: requests 2.31.0 + rich 13.7.1 — nobody remembers why. The server must run EXACTLY the teammate's pins (the requirements.txt they sent).\n\n" +
+      'Rebuild a clean `prod` env from the artifact ALONE — do NOT touch dev:\n' +
+      '1. python -m venv prod\n' +
+      '2. activate prod\n' +
+      '3. pip install -r requirements.txt\n' +
+      '4. pip freeze (write prod\'s own requirements.txt)\n\n' +
+      'The goal checks prod matches the pins AND dev is untouched. Drift is fixed by rebuilding from the artifact — not by fiddling with the old env.',
+    start: {
+      envs: [
+        {
+          name: 'dev',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'rich', version: '13.7.1', requested: true },
+          ],
+        },
+      ],
+      activeEnv: 'dev',
+      files: {
+        requirementsIn: ['requests==2.32.3', 'rich==13.9.4'],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: 'dev',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'rich', version: '13.7.1', requested: true },
+          ],
+        },
+        {
+          name: 'prod',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+        },
+      ],
+      activeEnv: 'prod',
+      files: {
+        requirementsTxt: ['requests==2.32.3', 'rich==13.9.4'],
+      },
+    },
+    par: 4,
+    hint:
+      'python -m venv prod  ·  activate prod  ·  pip install -r requirements.txt  ·  pip freeze',
+    solution: [
+      'python -m venv prod',
+      'activate prod',
+      'pip install -r requirements.txt',
+      'pip freeze',
+    ],
+  },
+  {
+    id: 'adv-07',
+    series: 'advanced',
+    difficulty: 5,
+    name: 'Three ecosystems, one machine',
+    instructions:
+      'Capstone decision — one machine, three jobs, three tools:\n\n' +
+      '1. GDAL (conda-only geospatial) → conda env `geo`\n' +
+      '2. Locked Python web stack (requests + rich) → uv project\n' +
+      '3. An isolated CLI tool (rich as the demo) → pipx\n\n' +
+      'Each tool for its job. The goal checks all three envs of the RIGHT KIND plus the uv project files — and allows no extra envs.',
+    start: { envs: [], activeEnv: null },
+    goal: {
+      envs: [
+        {
+          name: 'geo',
+          kind: 'conda',
+          python: '3.11',
+          packages: [{ name: 'gdal', version: '3.8.5', requested: true }],
+        },
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+          locked: true,
+        },
+        {
+          name: 'tool-rich',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'rich', version: '13.9.4', requested: true }],
+        },
+      ],
+      files: {
+        pyprojectToml: { dependencies: ['requests', 'rich'] },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'rich', version: '13.9.4' },
+          ],
+        },
+      },
+      strictCleanup: true,
+    },
+    par: 4,
+    hint:
+      'conda create -n geo python=3.11  ·  conda install gdal\n' +
+      'uv add requests rich\n' +
+      'pipx install rich',
+    solution: [
+      'conda create -n geo python=3.11',
+      'conda install gdal',
+      'uv add requests rich',
+      'pipx install rich',
+    ],
   },
 ];
 
@@ -590,27 +1259,32 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
   {
     id: 'pip-basics',
     title: 'pip basics',
-    blurb: 'venv, install, pin, uninstall',
+    blurb: 'venv, install, pin, uninstall, introspection, env switching',
   },
   {
     id: 'pip-deps',
     title: 'pip deps',
-    blurb: 'transitive trees, freeze, conflicts',
+    blurb: 'transitive trees, freeze, ranges, real conflicts, diagnosis',
   },
   {
     id: 'conda',
     title: 'conda',
-    blurb: 'envs, non-Python stacks, environment.yml',
+    blurb: 'envs, non-Python stacks, environment.yml, removal, pip mixing',
   },
   {
     id: 'uv',
     title: 'uv',
-    blurb: 'venv, project mode, lock & sync',
+    blurb: 'venv, project mode, lock & sync, remove',
   },
   {
     id: 'cross-tool',
     title: 'cross-tool',
     blurb: 'when to pick which; freeze vs lock',
+  },
+  {
+    id: 'advanced',
+    title: 'advanced',
+    blurb: 'extras, editable installs, constraints, pipx, reproducibility',
   },
 ];
 

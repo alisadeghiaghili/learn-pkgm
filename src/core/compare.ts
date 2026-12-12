@@ -6,7 +6,7 @@
  * one-off rules (e.g. "locked file must exist").
  */
 
-import type { LevelGoal, ProjectState, GoalEnv } from './types';
+import type { LevelGoal, ProjectState, GoalEnv, GoalPackage } from './types';
 import { findEnv, getActiveEnv } from './state';
 import { normalizeName } from './registry';
 
@@ -67,13 +67,6 @@ export function compareGoal(state: ProjectState, goal: LevelGoal): CompareResult
       });
     }
 
-    if (goal.strictCleanup) {
-      const extra = Object.keys(env.packages).filter(
-        (n) => !goalEnv.packages.some((g) => normalizeName(g.name) === n),
-      );
-      // allow transitive deps that goal didn't list? strictCleanup is about envs.
-      void extra;
-    }
   }
 
   if (goal.strictCleanup) {
@@ -119,13 +112,22 @@ export function compareGoal(state: ProjectState, goal: LevelGoal): CompareResult
 
 function comparePackage(
   installed: Record<string, { version: string; requested: boolean }>,
-  gp: GoalEnv['packages'][number],
+  gp: GoalPackage,
   goalEnv: GoalEnv,
 ): CompareResult['checks'] {
   const name = normalizeName(gp.name);
   const inst = installed[name];
   const checks: CompareResult['checks'] = [];
   const label = `${goalEnv.name}: ${gp.name}${gp.version ? `==${gp.version}` : ''}`;
+
+  if (gp.absent) {
+    checks.push({
+      label: `${goalEnv.name}: ${gp.name} removed`,
+      ok: !inst,
+      detail: inst ? `still installed at ${inst.version}` : undefined,
+    });
+    return checks;
+  }
 
   if (!inst) {
     checks.push({ label, ok: false, detail: 'not installed' });

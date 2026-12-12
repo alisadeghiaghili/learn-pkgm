@@ -1,6 +1,8 @@
 /**
- * LearnPkgM application shell: terminal + SVG viz + level rail.
- * Mirrors LGB's sandbox/levels loop without a framework.
+ * LearnPkgM application shell: house-style toolbar + terminal + SVG viz + level rail.
+ * Mirrors the learn-dvc / learn-sql suite pattern (WP-C):
+ * brand · level title · language menu · hamburger nav drawer · visitor counter ·
+ * GitHub · support. Engine wiring is unchanged.
  */
 
 import type { LevelDefinition, ProjectState } from '../core/types';
@@ -10,6 +12,17 @@ import { execute } from '../commands/exec';
 import { parseCommand, splitCommands } from '../commands/parse';
 import { LEVELS, SERIES, getLevel } from '../levels/levels';
 import { renderGraph } from '../viz/graph';
+import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor } from '../i18n';
+import { getVisitorCount } from './visitor-counter';
+
+const GH_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
+const SUPPORT_URL = 'https://www.buymeacoffee.com/alisadeghil';
+const SESSION_KEY = 'learn-pkgm-session';
+const ONBOARDED_KEY = 'learn-pkgm-onboarded';
+
+// GitHub mark — identical path to learn-dvc / learn-sql toolbars.
+const GH_MARK =
+  '<svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true" width="18" height="18"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
 
 interface HistoryEntry {
   state: ProjectState;
@@ -24,41 +37,85 @@ export class App {
   private level: LevelDefinition | null = null;
   private solvedIds = new Set<string>(loadSolved());
   private showHelp = false;
+  private sessionRestored = false;
 
   constructor(private root: HTMLElement) {
-    this.state = stateFromStart({
-      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
-      activeEnv: '.venv',
-    });
+    // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
+    this.state = stateFromStart({ envs: [], activeEnv: null });
+    applyDocumentLocale();
+    this.mount();
+  }
+
+  /** (Re)build the DOM. Called once at start and again on language switch. */
+  private mount(): void {
     this.root.innerHTML = this.shellHtml();
     this.bind();
+    if (!this.sessionRestored) {
+      this.sessionRestored = true;
+      this.restoreSession();
+    }
     this.refresh();
-    this.println('LearnPkgM — package & environment golf', 'meta');
-    this.println('sandbox mode · type `help` · `levels` to start learning', 'meta');
+    const u = ui();
+    this.println(u.welcome1, 'meta');
+    this.println(u.welcome2, 'meta');
     this.println('', 'out');
-    this.println('Try: pip install flask==3.0.3', 'out');
+    this.println(u.welcomeTry, 'out');
     this.focusInput();
+    this.loadVisitorStat();
+    this.maybeShowOnboarding();
   }
 
   private shellHtml(): string {
+    const u = ui();
+    const current = getLocale();
+    const langItems = LOCALES.map(
+      (loc) =>
+        `<button type="button" class="lang-option${current === loc ? ' on' : ''}" data-lang="${loc}" role="menuitem" aria-checked="${current === loc}">${loc.toUpperCase()}</button>`,
+    ).join('');
     return `
-      <header class="hud">
+      <header class="toolbar">
         <div class="brand">learn<span>·</span>pkgm</div>
-        <div class="mode-pill" id="mode-pill">SANDBOX</div>
-        <div class="hud-actions">
-          <button type="button" data-cmd="undo">undo</button>
-          <button type="button" data-cmd="reset">reset</button>
-          <button type="button" data-cmd="goal">goal</button>
-          <button type="button" data-cmd="levels">levels</button>
-          <button type="button" data-cmd="help">help</button>
+        <div class="level-title" id="level-title">${escapeHtml(u.sandbox)}</div>
+        <div class="level-meta" id="level-meta"></div>
+        <div class="toolbar-actions">
+          <div class="lang-menu">
+            <button type="button" class="lang-btn" data-action="lang-toggle" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(u.language)}">
+              <span data-lang-label>${current.toUpperCase()}</span>
+              <span class="lang-caret" aria-hidden="true"></span>
+            </button>
+            <div class="lang-dropdown" id="lang-dropdown" role="menu" hidden>
+              ${langItems}
+            </div>
+          </div>
+          <button type="button" class="nav-toggle" data-action="nav-toggle" aria-label="${escapeHtml(u.menuLabel)}" aria-expanded="false" aria-controls="nav-drawer">
+            <span class="nav-bars" aria-hidden="true"></span>
+          </button>
+          <div class="nav-drawer" id="nav-drawer" hidden>
+            <button type="button" data-action="levels">${escapeHtml(u.levels)}</button>
+            <button type="button" data-action="lesson" id="btn-lesson">${escapeHtml(u.lesson)}</button>
+            <button type="button" data-action="goal" id="btn-goal">${escapeHtml(u.goal)}</button>
+            <button type="button" data-action="hint">${escapeHtml(u.hint)}</button>
+            <button type="button" data-action="solution">${escapeHtml(u.solution)}</button>
+            <button type="button" data-action="undo">${escapeHtml(u.undo)}</button>
+            <button type="button" data-action="reset">${escapeHtml(u.reset)}</button>
+            <button type="button" data-action="sandbox" class="ghost">${escapeHtml(u.sandboxBtn)}</button>
+            <button type="button" class="help-btn" data-action="help" title="${escapeHtml(u.help)}" aria-label="${escapeHtml(u.help)}">?</button>
+          </div>
+          <span class="tb-stat visitors" id="visitor-stat" title="${escapeHtml(u.visitorsTitle)}" hidden>
+            <svg class="visitor-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0-2.21-2.69-4-6-4s-6 1.79-6 4v1h12v-1zm-1.07 0H3.07C3.56 11.83 5.48 11 6 11s4.44.83 4.93 2z"/></svg>
+            <span class="visitor-count" id="visitor-count"></span>
+          </span>
+          <a class="tb-link gh" href="${GH_URL}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(u.githubTitle)}" aria-label="${escapeHtml(u.githubTitle)}">${GH_MARK}</a>
+          <a class="tb-link support" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(u.supportTitle)}">${escapeHtml(u.support)}</a>
         </div>
       </header>
       <div class="body">
-        <section class="panel terminal">
+        <section class="panel terminal" dir="ltr">
+          <div class="panel-header"><span class="dot"></span> terminal</div>
           <div class="term-scroll" id="term-scroll"></div>
           <div class="term-input-row">
             <span class="term-prompt" id="prompt">$</span>
-            <input class="term-input" id="term-input" spellcheck="false" autocomplete="off" placeholder="pip install requests" />
+            <input class="term-input" id="term-input" spellcheck="false" autocomplete="off" placeholder="pip install requests" dir="ltr" aria-label="Terminal — type a packaging command" />
           </div>
         </section>
         <section class="panel">
@@ -66,16 +123,32 @@ export class App {
           <div class="panel-body viz-scroll" id="viz"></div>
         </section>
         <section class="panel">
-          <div class="panel-header"><span class="dot"></span> <span id="rail-title">levels</span></div>
+          <div class="panel-header"><span class="dot"></span> <span id="rail-title">${escapeHtml(u.railLevels)}</span></div>
           <div class="panel-body" id="rail"></div>
         </section>
       </div>
       <footer class="status">
-        <span id="stat-env">env: —</span>
-        <span id="stat-cmds">cmds: 0</span>
-        <span id="stat-par">par: —</span>
-        <span id="stat-status">ready</span>
+        <span id="stat-env">${escapeHtml(u.statEnv)}: —</span>
+        <span id="stat-cmds">${escapeHtml(u.statCmds)}: 0</span>
+        <span id="stat-par">${escapeHtml(u.par)}: —</span>
+        <span id="stat-status">${escapeHtml(u.ready)}</span>
       </footer>
+      <div class="onboarding" id="onboarding" hidden>
+        <div class="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+          <h2 id="onb-title">Welcome to LearnPkgM</h2>
+          <p class="onb-lead">A simulator where package management is visible. Nothing here can break your real machine.</p>
+          <div class="onb-grid">
+            <div class="onb-item"><b>pip &amp; PyPI</b><p>pip installs Python packages from PyPI, the public registry. Pins, ranges and dependency graphs are its native language.</p></div>
+            <div class="onb-item"><b>venv</b><p>A virtualenv isolates one project's packages from every other project's. Activate it, and pip installs land there — nowhere else.</p></div>
+            <div class="onb-item"><b>conda</b><p>conda manages environments AND non-Python binaries (GDAL, CUDA…). It solves across languages; pip only sees Python.</p></div>
+            <div class="onb-item"><b>uv</b><p>The modern toolkit: a blazing pip-compatible installer, plus project mode with pyproject.toml and a real lockfile.</p></div>
+          </div>
+          <div class="onb-actions">
+            <button type="button" class="onb-start" data-onb="start">Start with level pip-01</button>
+            <button type="button" class="onb-skip" data-onb="skip">Explore the sandbox</button>
+          </div>
+        </div>
+      </div>
     `;
   }
 
@@ -101,14 +174,194 @@ export class App {
           this.historyIdx = this.history.length;
           input.value = '';
         }
+      } else if (e.key === 'Escape') {
+        this.closeLang();
+        this.closeNav();
       }
     });
 
-    this.root.querySelectorAll<HTMLButtonElement>('[data-cmd]').forEach((btn) => {
+    // Toolbar actions (nav drawer + lang + help)
+    this.root.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        void this.runLine(btn.dataset.cmd ?? '');
+        const action = btn.dataset.action;
+        if (action === 'nav-toggle') {
+          this.toggleNav();
+          return;
+        }
+        if (action === 'lang-toggle') {
+          this.toggleLang();
+          return;
+        }
+        this.closeNav();
+        this.closeLang();
+        this.toolbarAction(action ?? '');
+        this.refresh();
+        this.focusInput();
       });
     });
+
+    // Language options
+    this.root.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const loc = btn.dataset.lang as 'en' | 'fa' | 'de' | undefined;
+        if (loc && loc !== getLocale()) {
+          setLocale(loc);
+          this.closeLang();
+          this.mount();
+          this.println(`Language: ${loc.toUpperCase()}`, 'meta');
+        }
+      });
+    });
+
+    // Close popovers on outside click
+    document.addEventListener('click', (e) => {
+      const t = e.target as Node;
+      if (!this.root.contains(t)) {
+        this.closeLang();
+        this.closeNav();
+      }
+    });
+
+    // Onboarding overlay (first run)
+    this.root.querySelectorAll<HTMLButtonElement>('[data-onb]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        try {
+          localStorage.setItem(ONBOARDED_KEY, '1');
+        } catch {
+          /* ignore */
+        }
+        this.$('onboarding').hidden = true;
+        if (btn.dataset.onb === 'start') {
+          const lv = getLevel('pip-01');
+          if (lv) this.startLevel(lv);
+        } else {
+          this.focusInput();
+        }
+      });
+    });
+
+    this.bindRail();
+  }
+
+  private maybeShowOnboarding(): void {
+    let seen = false;
+    try {
+      seen = localStorage.getItem(ONBOARDED_KEY) === '1';
+    } catch {
+      /* ignore */
+    }
+    if (seen) return;
+    this.$('onboarding').hidden = false;
+  }
+
+  private toolbarAction(action: string): void {
+    switch (action) {
+      case 'levels':
+        this.handleMeta('levels');
+        break;
+      case 'lesson':
+        this.replayLesson();
+        break;
+      case 'goal':
+        this.showGoal();
+        break;
+      case 'hint':
+        this.handleMeta('hint');
+        break;
+      case 'solution':
+        this.handleMeta('solution');
+        break;
+      case 'undo':
+        this.handleMeta('undo');
+        break;
+      case 'reset':
+        this.handleMeta('reset');
+        break;
+      case 'sandbox':
+        this.handleMeta('sandbox');
+        break;
+      case 'help':
+        this.handleMeta('help');
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** Localized level prose with EN fallback (WP-G). */
+  private lvCopy(lv: LevelDefinition): { name: string; instructions: string; hint?: string } {
+    const c = levelCopyFor(lv.id);
+    return {
+      name: c?.name ?? lv.name,
+      instructions: c?.instructions ?? lv.instructions,
+      hint: c?.hint ?? lv.hint,
+    };
+  }
+
+  private replayLesson(): void {
+    if (!this.level) {
+      this.println(ui().noLevelLesson, 'meta');
+      return;
+    }
+    const lv = this.level;
+    const copy = this.lvCopy(lv);
+    this.println(`— level ${lv.id}: ${copy.name} —`, 'meta');
+    this.println('', 'out');
+    for (const line of copy.instructions.split('\n')) {
+      this.println(line, 'out');
+    }
+  }
+
+  private toggleNav(): void {
+    const drawer = this.$('nav-drawer');
+    const btn = this.root.querySelector<HTMLButtonElement>('[data-action="nav-toggle"]');
+    const open = drawer.hidden;
+    drawer.hidden = !open;
+    drawer.classList.toggle('is-open', open);
+    btn?.setAttribute('aria-expanded', String(open));
+  }
+
+  private closeNav(): void {
+    const drawer = this.$('nav-drawer');
+    if (!drawer) return;
+    drawer.hidden = true;
+    drawer.classList.remove('is-open');
+    this.root
+      .querySelector<HTMLButtonElement>('[data-action="nav-toggle"]')
+      ?.setAttribute('aria-expanded', 'false');
+  }
+
+  private toggleLang(): void {
+    const dd = this.$('lang-dropdown');
+    const btn = this.root.querySelector<HTMLButtonElement>('[data-action="lang-toggle"]');
+    const open = dd.hidden;
+    dd.hidden = !open;
+    dd.classList.toggle('is-open', open);
+    btn?.setAttribute('aria-expanded', String(open));
+  }
+
+  private closeLang(): void {
+    const dd = this.$('lang-dropdown');
+    if (!dd) return;
+    dd.hidden = true;
+    dd.classList.remove('is-open');
+    this.root
+      .querySelector<HTMLButtonElement>('[data-action="lang-toggle"]')
+      ?.setAttribute('aria-expanded', 'false');
+  }
+
+  private async loadVisitorStat(): Promise<void> {
+    const stat = this.$('visitor-stat');
+    const countEl = this.$('visitor-count');
+    try {
+      const count = await getVisitorCount();
+      if (count !== null && this.root.contains(stat)) {
+        countEl.textContent = String(count);
+        stat.hidden = false;
+      }
+    } catch {
+      /* counter is decorative — never block the app */
+    }
   }
 
   private focusInput(): void {
@@ -140,6 +393,7 @@ export class App {
     const meta = this.handleMeta(trimmed);
     if (meta === 'handled') {
       this.refresh();
+      this.focusInput();
       return;
     }
 
@@ -158,12 +412,16 @@ export class App {
     }
     this.refresh();
     this.checkWin();
+    this.persistSession();
+    this.focusInput();
   }
 
   private handleMeta(line: string): 'handled' | 'pass' {
     const lower = line.toLowerCase();
 
     if (lower === 'help' || lower === '?') {
+      // Show the command reference in the rail as well as the terminal.
+      this.showHelp = true;
       this.println('LearnPkgM commands', 'meta');
       this.println('', 'out');
       this.println('  levels          open the level browser', 'out');
@@ -178,7 +436,7 @@ export class App {
       this.println('', 'out');
       this.println('  python -m venv NAME     create venv', 'out');
       this.println('  activate NAME           switch env', 'out');
-      this.println('  pip install|list|freeze|show|uninstall', 'out');
+      this.println('  pip install|list|freeze|show|uninstall|check', 'out');
       this.println('  conda create|install|remove|list|env ...', 'out');
       this.println('  uv venv|pip|init|add|remove|lock|sync|run', 'out');
       return 'handled';
@@ -268,23 +526,69 @@ export class App {
     this.level = lv;
     this.undoStack = [];
     this.state = stateFromStart(lv.start);
-    this.println(`— level ${lv.id}: ${lv.name} —`, 'meta');
+    const copy = this.lvCopy(lv);
+    this.println(`— level ${lv.id}: ${copy.name} —`, 'meta');
     this.println('', 'out');
-    for (const line of lv.instructions.split('\n')) {
+    for (const line of copy.instructions.split('\n')) {
       this.println(line, 'out');
     }
     this.println('', 'out');
     this.println('Type `goal` for checklist · `hint` if stuck · `solution` to peek', 'meta');
     this.refresh();
+    this.persistSession();
+    this.focusInput();
   }
 
   private resetSandbox(): void {
     this.undoStack = [];
-    this.state = stateFromStart({
-      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
-      activeEnv: '.venv',
-    });
+    this.state = stateFromStart({ envs: [], activeEnv: null });
+    this.persistSession();
     this.refresh();
+  }
+
+  /** In-progress persistence (WP-F): level id + full state across reloads. */
+  private persistSession(): void {
+    try {
+      if (this.level) {
+        localStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({ levelId: this.level.id, state: this.state }),
+        );
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+      }
+    } catch {
+      /* private mode / quota */
+    }
+  }
+
+  private restoreSession(): void {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { levelId?: string; state?: ProjectState };
+      const lv = parsed.levelId ? getLevel(parsed.levelId) : undefined;
+      const st = parsed.state;
+      if (!lv || !st || !Array.isArray(st.envs) || typeof st.files !== 'object' || st === null) {
+        return;
+      }
+      if (!Array.isArray(st.history)) st.history = [];
+      this.level = lv;
+      this.state = st;
+      this.undoStack = [];
+      this.println(`session restored — level ${lv.id}`, 'meta');
+    } catch {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  private nextUnsolvedLevel(): LevelDefinition | null {
+    const ordered = SERIES.flatMap((s) => LEVELS.filter((l) => l.series === s.id));
+    return ordered.find((l) => !this.solvedIds.has(l.id)) ?? null;
   }
 
   private showGoal(): void {
@@ -309,14 +613,22 @@ export class App {
     this.solvedIds.add(this.level.id);
     saveSolved(this.solvedIds);
     this.println('', 'out');
-    this.println('★ Level solved!', 'ok');
+    this.println(`★ ${ui().solved} — ${this.lvCopy(this.level).name}`, 'ok');
     const cmds = this.state.commandCount;
     const par = this.level.par;
     if (par) {
-      const score = cmds <= par ? 'under par' : `${cmds} commands (par ${par})`;
+      const score = cmds <= par ? 'under par' : `${cmds} commands (${ui().par} ${par})`;
       this.println(`  ${score}`, 'ok');
     }
-    this.println('  `levels` for the next challenge', 'meta');
+    const next = this.nextUnsolvedLevel();
+    this.println(
+      next
+        ? `  next: level ${next.id} — ${this.lvCopy(next).name} (or press the next button)`
+        : '  🎉 all levels solved',
+      'meta',
+    );
+    // Re-render so the solved banner + next-level button reflect the new state.
+    this.refresh();
   }
 
   private refresh(): void {
@@ -328,50 +640,63 @@ export class App {
     const prompt = active ? `(${active.name}) $` : '$';
     this.$('prompt').textContent = prompt;
 
-    // mode pill
-    const pill = this.$('mode-pill');
+    const u = ui();
+
+    // toolbar level title + par meta
     if (this.level) {
-      pill.textContent = this.level.id.toUpperCase();
-      pill.classList.add('level');
-      this.$('rail-title').textContent = 'level';
+      this.$('level-title').textContent = this.lvCopy(this.level).name;
+      this.$('level-meta').textContent = this.level.par
+        ? `${u.par}: ${this.level.par}`
+        : '';
+      const lessonBtn = this.root.querySelector('#btn-lesson');
+      const goalBtn = this.root.querySelector('#btn-goal');
+      lessonBtn?.removeAttribute('disabled');
+      goalBtn?.removeAttribute('disabled');
     } else {
-      pill.textContent = 'SANDBOX';
-      pill.classList.remove('level');
-      this.$('rail-title').textContent = this.showHelp ? 'help' : 'levels';
+      this.$('level-title').textContent = u.sandbox;
+      this.$('level-meta').textContent = '';
+      this.root.querySelector('#btn-lesson')?.setAttribute('disabled', '');
+      this.root.querySelector('#btn-goal')?.setAttribute('disabled', '');
     }
 
     // status
-    this.$('stat-env').textContent = `env: ${active ? `${active.name} (${active.kind})` : '—'}`;
-    this.$('stat-cmds').textContent = `cmds: ${this.state.commandCount}`;
+    this.$('stat-env').textContent = `${u.statEnv}: ${active ? `${active.name} (${active.kind})` : '—'}`;
+    this.$('stat-cmds').textContent = `${u.statCmds}: ${this.state.commandCount}`;
     this.$('stat-par').textContent = this.level?.par
-      ? `par: ${this.level.par}`
-      : 'par: —';
+      ? `${u.par}: ${this.level.par}`
+      : `${u.par}: —`;
     this.$('stat-status').textContent = this.level
       ? compareGoal(this.state, this.level.goal).solved
-        ? 'solved'
-        : 'in progress'
-      : 'ready';
+        ? u.solved
+        : u.inProgress
+      : u.ready;
 
     this.renderRail();
   }
 
   private renderRail(force?: 'levels' | 'help'): void {
     const rail = this.$('rail');
+    const u = ui();
     if (this.level) {
       rail.innerHTML = this.levelRailHtml();
       this.bindRail();
+      this.$('rail-title').textContent = u.railLevel;
       return;
     }
     if (force === 'help' || (this.showHelp && force !== 'levels')) {
       rail.innerHTML = this.helpRailHtml();
+      this.$('rail-title').textContent = u.railHelp;
       return;
     }
     rail.innerHTML = this.levelsRailHtml();
     this.bindRail();
+    this.$('rail-title').textContent = u.railLevels;
   }
 
   private levelRailHtml(): string {
     const lv = this.level!;
+    const u = ui();
+    const copy = this.lvCopy(lv);
     const result = compareGoal(this.state, lv.goal);
     const solved = result.solved;
     const items = result.checks
@@ -383,26 +708,38 @@ export class App {
       })
       .join('');
 
+    const next = solved ? this.nextUnsolvedLevel() : null;
+    const nextHtml = solved
+      ? next
+        ? `<button type="button" class="next-btn" data-next-level="${next.id}">next: ${escapeHtml(next.name)} →</button>`
+        : ' 🎉 all levels solved'
+      : '';
     return `
-      ${solved ? `<div class="solved-banner">★ solved — ${escapeHtml(lv.name)}</div>` : ''}
-      <h2 class="level-title">${escapeHtml(lv.name)}</h2>
-      <div class="level-instructions">${escapeHtml(lv.instructions)}</div>
-      <div class="panel-header" style="padding-left:0;border:none">goal checklist</div>
+      ${solved ? `<div class="solved-banner">★ ${escapeHtml(u.solved)} — ${escapeHtml(copy.name)}${nextHtml}</div>` : ''}
+      <h2 class="level-title-rail">${escapeHtml(copy.name)}</h2>
+      <div class="level-instructions">${escapeHtml(copy.instructions)}</div>
+      <div class="panel-header" style="padding-left:0;border:none">${escapeHtml(u.goalChecklist)}</div>
       <ul class="goal-list">${items}</ul>
-      ${lv.hint ? `<div class="hint-box">hint\n${escapeHtml(lv.hint)}</div>` : ''}
+      ${copy.hint ? `<div class="hint-box">${escapeHtml(u.hint)}\n${escapeHtml(copy.hint)}</div>` : ''}
     `;
   }
 
   private levelsRailHtml(): string {
+    const solvedCount = LEVELS.filter((l) => this.solvedIds.has(l.id)).length;
+    const pct = LEVELS.length ? Math.round((solvedCount / LEVELS.length) * 100) : 0;
+    const progress = `<div class="rail-progress">
+      <span>progress ${solvedCount}/${LEVELS.length}</span>
+      <div class="rail-bar" role="progressbar" aria-valuenow="${solvedCount}" aria-valuemin="0" aria-valuemax="${LEVELS.length}"><div class="rail-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
     const blocks = SERIES.map((s) => {
       const levels = LEVELS.filter((l) => l.series === s.id);
       const btns = levels
         .map((l) => {
           const done = this.solvedIds.has(l.id) ? 'done' : '';
-          const par = l.par ? `par ${l.par}` : '';
+          const meta = `d${l.difficulty}${l.par ? ` · par ${l.par}` : ''}`;
           return `<button type="button" class="level-btn ${done}" data-level="${l.id}">
-            <span>${done ? '✓ ' : ''}${escapeHtml(l.name)}</span>
-            <span class="par">${par}</span>
+            <span>${done ? '✓ ' : ''}${escapeHtml(levelCopyFor(l.id)?.name ?? l.name)}</span>
+            <span class="par">${meta}</span>
           </button>`;
         })
         .join('');
@@ -413,7 +750,7 @@ export class App {
       </div>`;
     }).join('');
 
-    return `<div class="series-list">${blocks}</div>`;
+    return `<div class="series-list">${progress}${blocks}</div>`;
   }
 
   private helpRailHtml(): string {
@@ -424,7 +761,7 @@ export class App {
       pip install pkg[==ver]<br/>
       pip install -r requirements.txt<br/>
       pip uninstall pkg<br/>
-      pip list · freeze · show<br/><br/>
+      pip list · freeze · show · check<br/><br/>
       <b>conda</b><br/>
       conda create -n NAME python=3.11<br/>
       conda install pkg<br/>
@@ -433,7 +770,7 @@ export class App {
       conda env export<br/>
       conda env create -f environment.yml<br/><br/>
       <b>uv</b><br/>
-      uv venv [NAME]<br/>
+      uv venv [NAME] [--python X.Y]<br/>
       uv pip install pkg<br/>
       uv init · uv add pkg<br/>
       uv lock · uv sync · uv run<br/><br/>
@@ -447,6 +784,12 @@ export class App {
     this.root.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const lv = getLevel(btn.dataset.level ?? '');
+        if (lv) this.startLevel(lv);
+      });
+    });
+    this.root.querySelectorAll<HTMLButtonElement>('[data-next-level]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lv = getLevel(btn.dataset.nextLevel ?? '');
         if (lv) this.startLevel(lv);
       });
     });

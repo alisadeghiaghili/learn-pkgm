@@ -1,0 +1,219 @@
+// @vitest-environment jsdom
+/**
+ * WP-C shell smoke: the house-style toolbar mounts, toolbar actions keep
+ * terminal focus, level start works from the rail, locale switching
+ * re-renders the chrome (fa → RTL).
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/ui/app';
+import { setLocale } from '../src/i18n';
+
+function mountApp(): HTMLElement {
+  document.body.innerHTML = '<div id="app"></div>';
+  localStorage.clear();
+  // The i18n module keeps locale state in memory; clear it between tests so a
+  // prior fa/de switch cannot leak into the next test.
+  setLocale('en');
+  const root = document.querySelector('#app') as HTMLElement;
+  new App(root);
+  return root;
+}
+
+beforeEach(() => {
+  // Keep the visitor counter off the network in tests.
+  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+});
+
+describe('App shell — house-style toolbar', () => {
+  it('mounts toolbar, nav drawer actions, language menu, and links', () => {
+    const root = mountApp();
+    expect(root.querySelector('.toolbar')).toBeTruthy();
+    expect(root.querySelector('.brand')?.textContent).toContain('pkgm');
+    expect(root.querySelector('#level-title')?.textContent).toBe('sandbox');
+
+    for (const action of [
+      'levels',
+      'lesson',
+      'goal',
+      'hint',
+      'solution',
+      'undo',
+      'reset',
+      'sandbox',
+      'help',
+    ]) {
+      expect(root.querySelector(`[data-action="${action}"]`), `action ${action}`).toBeTruthy();
+    }
+
+    expect(root.querySelectorAll('[data-lang]')).toHaveLength(3);
+    expect(root.querySelector('a.tb-link.gh')?.getAttribute('href')).toBe(
+      'https://github.com/alisadeghiaghili/learn-pkgm',
+    );
+    expect(root.querySelector('a.tb-link.support')?.getAttribute('href')).toBe(
+      'https://www.buymeacoffee.com/alisadeghil',
+    );
+  });
+
+  it('lesson and goal buttons are disabled in sandbox, enabled in a level', () => {
+    const root = mountApp();
+    expect(root.querySelector('#btn-lesson')?.hasAttribute('disabled')).toBe(true);
+    expect(root.querySelector('#btn-goal')?.hasAttribute('disabled')).toBe(true);
+
+    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    expect(root.querySelector('#btn-lesson')?.hasAttribute('disabled')).toBe(false);
+    expect(root.querySelector('#btn-goal')?.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('keeps terminal focus after a toolbar action (U1 regression)', () => {
+    const root = mountApp();
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+    input.blur();
+    expect(document.activeElement).not.toBe(input);
+
+    (root.querySelector('[data-action="levels"]') as HTMLElement).click();
+    expect(document.activeElement).toBe(input);
+
+    (root.querySelector('[data-action="undo"]') as HTMLElement).click();
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('starting a level from the rail updates the title and focuses input', () => {
+    const root = mountApp();
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+    input.blur();
+
+    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    expect(root.querySelector('#level-title')?.textContent).toBe('Hello, venv');
+    expect(root.querySelector('#level-meta')?.textContent).toContain('par');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('solves pip-01 through the terminal and shows the solved state', () => {
+    const root = mountApp();
+    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+
+    input.value = 'python -m venv .venv';
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    input.value = 'activate .venv';
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+    expect(root.querySelector('#stat-status')?.textContent).toBe('solved');
+    expect(root.querySelector('.solved-banner')).toBeTruthy();
+    expect(localStorage.getItem('learn-pkgm-solved')).toContain('pip-01');
+  });
+
+  it('switches locale to fa: chrome re-renders in Persian and dir flips to rtl', () => {
+    const root = mountApp();
+    (root.querySelector('[data-lang="fa"]') as HTMLButtonElement).click();
+
+    expect(localStorage.getItem('learn-pkgm-locale')).toBe('fa');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(root.querySelector('#level-title')?.textContent).toBe('سندباکس');
+    expect(root.querySelector('[data-action="levels"]')?.textContent).toBe('لول‌ها');
+    expect(root.querySelector('a.tb-link.support')?.textContent).toBe('حمایت');
+  });
+
+  it('switching back to en restores ltr chrome', () => {
+    const root = mountApp();
+    (root.querySelector('[data-lang="fa"]') as HTMLButtonElement).click();
+    (root.querySelector('[data-lang="en"]') as HTMLButtonElement).click();
+
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(root.querySelector('#level-title')?.textContent).toBe('sandbox');
+  });
+});
+
+describe('App shell — WP-F UX', () => {
+  it('sandbox starts empty (no pre-created .venv)', () => {
+    const root = mountApp();
+    expect(root.querySelector('#stat-env')?.textContent).toContain('—');
+    const svg = root.querySelector('#viz svg');
+    expect(svg?.getAttribute('aria-label')).toBeTruthy();
+    expect(svg?.getAttribute('role')).toBe('img');
+  });
+
+  it('shows onboarding on first run and hides after skip', () => {
+    const root = mountApp();
+    expect(root.querySelector('#onboarding')?.hasAttribute('hidden')).toBe(false);
+    (root.querySelector('[data-onb="skip"]') as HTMLButtonElement).click();
+    expect(root.querySelector('#onboarding')?.hasAttribute('hidden')).toBe(true);
+    expect(localStorage.getItem('learn-pkgm-onboarded')).toBe('1');
+  });
+
+  it('onboarding does not reappear after being seen', () => {
+    const root = mountApp();
+    (root.querySelector('[data-onb="skip"]') as HTMLButtonElement).click();
+    // manual remount (mountApp() would clear the onboarded flag)
+    document.body.innerHTML = '<div id="app"></div>';
+    const root2 = document.querySelector('#app') as HTMLElement;
+    new App(root2);
+    expect(root2.querySelector('#onboarding')?.hasAttribute('hidden')).toBe(true);
+  });
+
+  it('onboarding start button launches pip-01', () => {
+    const root = mountApp();
+    (root.querySelector('[data-onb="start"]') as HTMLButtonElement).click();
+    expect(root.querySelector('#level-title')?.textContent).toBe('Hello, venv');
+  });
+
+  it('solving shows a next-level button that starts the next level', () => {
+    const root = mountApp();
+    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+    for (const cmd of ['python -m venv .venv', 'activate .venv']) {
+      input.value = cmd;
+      input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
+    const nextBtn = root.querySelector('[data-next-level]') as HTMLButtonElement;
+    expect(nextBtn).toBeTruthy();
+    expect(nextBtn.dataset.nextLevel).toBe('pip-02');
+    nextBtn.click();
+    expect(root.querySelector('#level-title')?.textContent).toBe('First install');
+  });
+
+  it('persists the in-progress level and restores it after reload', () => {
+    const root = mountApp();
+    (root.querySelector('[data-level="pip-02"]') as HTMLButtonElement).click();
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+    input.value = 'pip install requests';
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(localStorage.getItem('learn-pkgm-session')).toContain('pip-02');
+
+    // "Reload": fresh App, same localStorage
+    document.body.innerHTML = '<div id="app"></div>';
+    const root2 = document.querySelector('#app') as HTMLElement;
+    new App(root2);
+    expect(root2.querySelector('#level-title')?.textContent).toBe('First install');
+    expect(root2.querySelector('#stat-status')?.textContent).toBe('solved');
+  });
+
+  it('levels rail shows series progress', () => {
+    const root = mountApp();
+    expect(root.querySelector('.rail-progress')?.textContent).toContain('progress');
+    expect(root.querySelector('.rail-bar-fill')).toBeTruthy();
+  });
+
+  it('fa mode renders Persian level prose end to end (WP-G)', () => {
+    const root = mountApp();
+    (root.querySelector('[data-lang="fa"]') as HTMLButtonElement).click();
+    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    expect(root.querySelector('#level-title')?.textContent).toBe('سلام، venv');
+    expect(root.querySelector('.level-instructions')?.textContent).toContain('پایتون');
+    expect(root.querySelector('.hint-box')?.textContent).toContain('python -m venv .venv');
+  });
+
+  it('de mode renders German level prose', () => {
+    const root = mountApp();
+    (root.querySelector('[data-lang="de"]') as HTMLButtonElement).click();
+    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    expect(root.querySelector('#level-title')?.textContent).toBe('Hallo, venv');
+    expect(root.querySelector('.level-instructions')?.textContent).toContain('isolierte Umgebung');
+  });
+
+  it('en mode renders the EN base prose (levels.ts is the source of truth)', () => {
+    const root = mountApp();
+    (root.querySelector('[data-level="adv-07"]') as HTMLButtonElement).click();
+    expect(root.querySelector('#level-title')?.textContent).toBe('Three ecosystems, one machine');
+  });
+});
