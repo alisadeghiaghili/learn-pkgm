@@ -3,8 +3,8 @@
 import type { Catalog, Locale } from './types';
 import { LOCALES } from './types';
 export { LOCALES };
-export type { Locale, Catalog, LevelCopy, UiCopy } from './types';
-import type { UiCopy, LevelCopy } from './types';
+export type { Locale, Catalog, LevelCopy, SeriesCopy, UiCopy } from './types';
+import type { UiCopy, LevelCopy, SeriesCopy } from './types';
 import { en } from './en';
 import { de } from './de';
 import { fa } from './fa';
@@ -64,6 +64,14 @@ export function getDir(): 'ltr' | 'rtl' {
  */
 export function levelCopyFor(id: string): LevelCopy | undefined {
   return catalogs[current].levels[id];
+}
+
+/**
+ * Localized series title/blurb for the levels modal, or undefined to fall
+ * back to the EN base fields in levels.ts.
+ */
+export function seriesCopyFor(id: string): SeriesCopy | undefined {
+  return catalogs[current].series?.[id];
 }
 
 /** Sync <html lang> and <html dir> with the active locale. */

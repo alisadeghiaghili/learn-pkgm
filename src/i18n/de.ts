@@ -40,5 +40,49 @@ export const de: Catalog = {
     welcome2: 'Sandbox-Modus · tippe `help` · `levels` zum Starten',
     welcomeTry: 'Probier es: pip install flask==3.0.3',
     noLevelLesson: 'Kein Level aktiv — starte zuerst eines aus der Level-Liste.',
+    allLevelsTitle: 'Lehrplan & Level-Übersicht',
+    pickChallenge: 'Wähle eine Challenge. Gelöste Level bleiben in diesem Browser gespeichert.',
+    howToRead: 'SO LIEST DU EINE LEVEL-ZEILE',
+    difficultyTerm: 'Schwierigkeit',
+    difficultyDesc: '— 1 bis 5 Punkte; mehr gefüllt = schwerer (mehrere Werkzeuge & Konzepte kombiniert).',
+    idealTerm: 'Ideale Befehlsanzahl',
+    idealDesc: '— Länge der sauberen Lösung (Golf-Ziel, kein hartes Limit).',
+    solvedTerm: 'Gelöst',
+    solvedDesc: '— du hast es geschafft; die Zahl ist deine beste Befehlsanzahl.',
+    solvedLabel: 'gelöst',
+    difficultyOf: 'Schwierigkeit {n} von 5',
+    close: 'Schließen',
+    browseLevels: 'Level durchsuchen',
+    progressKept: '{solved} von {total} Leveln gelöst · Fortschritt im Browser gespeichert',
+  },
+  series: {
+    'pip-basics': {
+      title: 'pip-Grundlagen',
+      blurb: 'venv, Install, Pinnen, Deinstallieren, Inspektion, Umgebungswahl',
+    },
+    'pip-deps': {
+      title: 'pip-Abhängigkeiten',
+      blurb: 'transitive Bäume, freeze, Bereichsangaben, echte Konflikte, Diagnose',
+    },
+    conda: {
+      title: 'conda',
+      blurb: 'Umgebungen, Nicht-Python-Stacks, environment.yml, Entfernen, pip-Mischung',
+    },
+    uv: {
+      title: 'uv',
+      blurb: 'venv, Projektmodus, lock & sync, Entfernen',
+    },
+    'cross-tool': {
+      title: 'werkzeugübergreifend',
+      blurb: 'welches Werkzeug wann; freeze vs. lock',
+    },
+    advanced: {
+      title: 'fortgeschritten',
+      blurb: 'extras, editable installs, constraints, pipx, Reproduzierbarkeit',
+    },
+    security: {
+      title: 'Sicherheit',
+      blurb: 'hashes, tampering, typosquatting',
+    },
   },
 };

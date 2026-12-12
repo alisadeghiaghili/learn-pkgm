@@ -40,5 +40,49 @@ export const fa: Catalog = {
     welcome2: 'حالت سندباکس · `help` را بنویسید · `levels` برای شروع یادگیری',
     welcomeTry: 'امتحان کنید: pip install flask==3.0.3',
     noLevelLesson: 'هیچ لولی فعال نیست — اول از فهرست لول‌ها یکی را شروع کنید.',
+    allLevelsTitle: 'نقشه راه و فهرست لول‌ها',
+    pickChallenge: 'یک لول را انتخاب کن. پیشرفت تو در حافظه مرورگر ذخیره می‌شود.',
+    howToRead: 'راهنمای نشانه‌ها و نمادها',
+    difficultyTerm: 'درجه سختی',
+    difficultyDesc: '— مقیاس ۱ تا ۵؛ نقطه‌های پرتر یعنی ابزار و مفاهیم بیشتری ترکیب شده.',
+    idealTerm: 'تعداد بهینه دستور',
+    idealDesc: '— طول راه‌حل تمیز (هدف بهینه، نه محدودیت سخت).',
+    solvedTerm: 'وضعیت حل',
+    solvedDesc: '— لول تکمیل شده؛ عدد، بهترین رکورد تو در تعداد دستور است.',
+    solvedLabel: 'حل شد',
+    difficultyOf: 'درجه سختی: {n} از ۵',
+    close: 'بستن',
+    browseLevels: 'مشاهده فهرست لول‌ها',
+    progressKept: '{solved} از {total} لول حل شد · پیشرفت در مرورگر ذخیره می‌شود',
+  },
+  series: {
+    'pip-basics': {
+      title: 'پایه‌های pip',
+      blurb: 'venv، نصب، پین کردن، حذف، بازرسی و جابه‌جایی محیط',
+    },
+    'pip-deps': {
+      title: 'وابستگی‌های pip',
+      blurb: 'درخت‌های وابستگی، freeze، بازه‌های نسخه، تضادهای واقعی و عیب‌یابی',
+    },
+    conda: {
+      title: 'conda',
+      blurb: 'محیط‌ها، پکیج‌های غیرپایتونی، environment.yml، حذف و ترکیب با pip',
+    },
+    uv: {
+      title: 'uv',
+      blurb: 'venv، حالت پروژه، lock و sync، حذف',
+    },
+    'cross-tool': {
+      title: 'میان‌ابزاری',
+      blurb: 'کدام ابزار را انتخاب کنیم؛ freeze در برابر lock',
+    },
+    advanced: {
+      title: 'پیشرفته',
+      blurb: 'extras، نصب editable، constraints، pipx و بازتولیدپذیری',
+    },
+    security: {
+      title: 'امنیت',
+      blurb: 'هش‌ها، دستکاری و typosquatting',
+    },
   },
 };

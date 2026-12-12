@@ -47,6 +47,27 @@ export interface UiCopy {
   welcome2: string;
   welcomeTry: string;
   noLevelLesson: string;
+  // levels modal (learn-sql LevelsModal parity)
+  allLevelsTitle: string;
+  pickChallenge: string;
+  howToRead: string;
+  difficultyTerm: string;
+  difficultyDesc: string;
+  idealTerm: string;
+  idealDesc: string;
+  solvedTerm: string;
+  solvedDesc: string;
+  solvedLabel: string;
+  difficultyOf: string;
+  close: string;
+  browseLevels: string;
+  progressKept: string;
+}
+
+/** Localized series title/blurb override for the levels modal. */
+export interface SeriesCopy {
+  title: string;
+  blurb: string;
 }
 
 /**
@@ -65,4 +86,6 @@ export interface Catalog {
   ui: UiCopy;
   /** Locale level copies; missing ids fall back to the EN base fields. */
   levels: Record<string, LevelCopy>;
+  /** Locale series copies; missing ids fall back to the EN base fields. */
+  series?: Record<string, SeriesCopy>;
 }

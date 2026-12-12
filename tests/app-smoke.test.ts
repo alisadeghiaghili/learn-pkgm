@@ -7,6 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/ui/app';
 import { setLocale } from '../src/i18n';
+import { LEVELS } from '../src/levels/levels';
 
 function mountApp(): HTMLElement {
   document.body.innerHTML = '<div id="app"></div>';
@@ -17,6 +18,15 @@ function mountApp(): HTMLElement {
   const root = document.querySelector('#app') as HTMLElement;
   new App(root);
   return root;
+}
+
+/** Levels now live in the learn-sql-style modal: open it, click the row. */
+function startLevelFromModal(root: HTMLElement, id: string): void {
+  (root.querySelector('[data-open-levels]') as HTMLButtonElement).click();
+  const row = root.querySelector(`#levels-backdrop [data-level="${id}"]`) as HTMLButtonElement;
+  expect(row, `level row ${id} in modal`).toBeTruthy();
+  row.click();
+  expect(root.querySelector('#levels-backdrop')).toBeNull();
 }
 
 beforeEach(() => {
@@ -78,7 +88,7 @@ describe('App shell — house-style toolbar', () => {
     expect(sandboxBtn?.hasAttribute('disabled')).toBe(true);
     expect(sandboxBtn?.classList.contains('is-active')).toBe(true);
 
-    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    startLevelFromModal(root, 'pip-01');
     expect(root.querySelector('#btn-lesson')?.hasAttribute('disabled')).toBe(false);
     expect(root.querySelector('#btn-goal')?.hasAttribute('disabled')).toBe(false);
     expect(root.querySelector('#btn-hint')?.hasAttribute('disabled')).toBe(false);
@@ -113,12 +123,12 @@ describe('App shell — house-style toolbar', () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it('starting a level from the rail updates the title and focuses input', () => {
+  it('starting a level from the modal updates the title and focuses input', () => {
     const root = mountApp();
     const input = root.querySelector('#term-input') as HTMLInputElement;
     input.blur();
 
-    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    startLevelFromModal(root, 'pip-01');
     expect(root.querySelector('#level-title')?.textContent).toBe('Hello, venv');
     expect(root.querySelector('#level-meta')?.textContent).toContain('par');
     expect(document.activeElement).toBe(input);
@@ -126,7 +136,7 @@ describe('App shell — house-style toolbar', () => {
 
   it('solves pip-01 through the terminal and shows the solved state', () => {
     const root = mountApp();
-    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    startLevelFromModal(root, 'pip-01');
     const input = root.querySelector('#term-input') as HTMLInputElement;
 
     input.value = 'python -m venv .venv';
@@ -137,6 +147,17 @@ describe('App shell — house-style toolbar', () => {
     expect(root.querySelector('#stat-status')?.textContent).toBe('solved');
     expect(root.querySelector('.solved-banner')).toBeTruthy();
     expect(localStorage.getItem('learn-pkgm-solved')).toContain('pip-01');
+
+    // The modal row flips to a solved chip carrying the best command count.
+    // (In a level the rail shows the goal panel, so open via the nav action.)
+    (root.querySelector('[data-action="levels"]') as HTMLButtonElement).click();
+    const chip = root.querySelector(
+      '#levels-backdrop [data-level="pip-01"] .chip.ok',
+    ) as HTMLElement;
+    expect(chip?.textContent).toContain('solved 2');
+    expect(root.querySelector('#levels-backdrop [data-level="pip-01"]')?.className).toContain(
+      'solved',
+    );
   });
 
   it('switches locale to fa: chrome re-renders in Persian and dir flips to rtl', () => {
@@ -195,7 +216,7 @@ describe('App shell — WP-F UX', () => {
 
   it('solving shows a next-level button that starts the next level', () => {
     const root = mountApp();
-    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    startLevelFromModal(root, 'pip-01');
     const input = root.querySelector('#term-input') as HTMLInputElement;
     for (const cmd of ['python -m venv .venv', 'activate .venv']) {
       input.value = cmd;
@@ -210,7 +231,7 @@ describe('App shell — WP-F UX', () => {
 
   it('persists the in-progress level and restores it after reload', () => {
     const root = mountApp();
-    (root.querySelector('[data-level="pip-02"]') as HTMLButtonElement).click();
+    startLevelFromModal(root, 'pip-02');
     const input = root.querySelector('#term-input') as HTMLInputElement;
     input.value = 'pip install requests';
     input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -224,16 +245,50 @@ describe('App shell — WP-F UX', () => {
     expect(root2.querySelector('#stat-status')?.textContent).toBe('solved');
   });
 
-  it('levels rail shows series progress', () => {
+  it('sandbox rail shows progress and a browse-levels button', () => {
     const root = mountApp();
     expect(root.querySelector('.rail-progress')?.textContent).toContain('progress');
     expect(root.querySelector('.rail-bar-fill')).toBeTruthy();
+    expect(root.querySelector('[data-open-levels]')).toBeTruthy();
+  });
+
+  it('levels modal mirrors learn-sql: legend, series blocks, level rows', () => {
+    const root = mountApp();
+    (root.querySelector('[data-open-levels]') as HTMLButtonElement).click();
+
+    const backdrop = root.querySelector('#levels-backdrop');
+    expect(backdrop?.querySelector('.modal.levels-modal')).toBeTruthy();
+    // Legend box: difficulty dots, ideal-command preview, solved chip.
+    const legendItems = root.querySelectorAll('#levels-backdrop .legend-list li');
+    expect(legendItems).toHaveLength(3);
+    expect(root.querySelectorAll('#levels-backdrop .legend-symbol .diff-dot')).toHaveLength(5);
+    expect(root.querySelector('#levels-backdrop .legend-symbol.par-preview')?.textContent).toBe(
+      'ideal 3 cmds',
+    );
+    expect(root.querySelector('#levels-backdrop .legend-symbol .chip.ok')?.textContent).toContain(
+      'solved 3',
+    );
+    // One block per series, one row per level.
+    expect(root.querySelectorAll('#levels-backdrop .series-block')).toHaveLength(7);
+    expect(root.querySelectorAll('#levels-backdrop .level-row')).toHaveLength(LEVELS.length);
+    // Unsolved rows carry difficulty dots with an accessible label.
+    const row = root.querySelector('#levels-backdrop [data-level="pip-01"]');
+    expect(row?.querySelector('.diff-dots-wrap')?.getAttribute('aria-label')).toBe(
+      'Difficulty 1 of 5',
+    );
+    expect(row?.querySelector('.par-note')?.textContent).toBe('ideal 2 cmds');
+    // Close via the header button; Escape also closes.
+    (root.querySelector('#levels-backdrop [data-close-levels]') as HTMLButtonElement).click();
+    expect(root.querySelector('#levels-backdrop')).toBeNull();
+    (root.querySelector('[data-open-levels]') as HTMLButtonElement).click();
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(root.querySelector('#levels-backdrop')).toBeNull();
   });
 
   it('fa mode renders Persian level prose end to end (WP-G)', () => {
     const root = mountApp();
     (root.querySelector('[data-lang="fa"]') as HTMLButtonElement).click();
-    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    startLevelFromModal(root, 'pip-01');
     expect(root.querySelector('#level-title')?.textContent).toBe('سلام، venv');
     expect(root.querySelector('.level-instructions')?.textContent).toContain('پایتون');
     expect(root.querySelector('.hint-box')?.textContent).toContain('python -m venv .venv');
@@ -242,14 +297,14 @@ describe('App shell — WP-F UX', () => {
   it('de mode renders German level prose', () => {
     const root = mountApp();
     (root.querySelector('[data-lang="de"]') as HTMLButtonElement).click();
-    (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
+    startLevelFromModal(root, 'pip-01');
     expect(root.querySelector('#level-title')?.textContent).toBe('Hallo, venv');
     expect(root.querySelector('.level-instructions')?.textContent).toContain('isolierte Umgebung');
   });
 
   it('en mode renders the EN base prose (levels.ts is the source of truth)', () => {
     const root = mountApp();
-    (root.querySelector('[data-level="adv-07"]') as HTMLButtonElement).click();
+    startLevelFromModal(root, 'adv-07');
     expect(root.querySelector('#level-title')?.textContent).toBe('Three ecosystems, one machine');
   });
 });

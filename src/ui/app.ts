@@ -14,7 +14,7 @@ import { execute } from '../commands/exec';
 import { parseCommand, splitCommands } from '../commands/parse';
 import { LEVELS, SERIES, getLevel } from '../levels/levels';
 import { renderGraph } from '../viz/graph';
-import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor } from '../i18n';
+import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor, seriesCopyFor } from '../i18n';
 import { loadVisitorCount, readCachedCount, SEED_COUNT } from './visitor-counter';
 
 const GH_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
@@ -22,6 +22,7 @@ const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
 const COFFEEBEDE_URL = 'https://www.coffeebede.com/alisadeghiaghili';
 const SESSION_KEY = 'learn-pkgm-session';
 const ONBOARDED_KEY = 'learn-pkgm-onboarded';
+const BEST_KEY = 'learn-pkgm-best';
 
 // GitHub mark — identical path to learn-dvc / learn-sql toolbars.
 const GH_MARK =
@@ -39,6 +40,8 @@ export class App {
   private historyIdx = -1;
   private level: LevelDefinition | null = null;
   private solvedIds = new Set<string>(loadSolved());
+  /** Best (lowest) command count per solved level — the levels-modal chip. */
+  private bestCounts: Record<string, number> = loadBest();
   private showHelp = false;
   private sessionRestored = false;
   private globalEventsBound = false;
@@ -260,6 +263,7 @@ export class App {
           this.closeLang();
           this.closeSupport();
           this.closeNav();
+          this.closeLevelsModal();
         }
       });
     }
@@ -526,8 +530,7 @@ export class App {
 
     if (lower === 'levels') {
       this.showHelp = false;
-      this.level = null;
-      this.renderRail('levels');
+      this.openLevelsModal();
       this.println('Level browser opened →', 'meta');
       return 'handled';
     }
@@ -691,6 +694,8 @@ export class App {
     if (!this.level) return;
     const result = compareGoal(this.state, this.level.goal);
     if (!result.solved) return;
+    // Best command count improves on every win, even for already-solved levels.
+    this.recordBest(this.level.id, this.state.commandCount);
     if (this.solvedIds.has(this.level.id)) return;
     this.solvedIds.add(this.level.id);
     saveSolved(this.solvedIds);
@@ -782,7 +787,7 @@ export class App {
       this.$('rail-title').textContent = u.railHelp;
       return;
     }
-    rail.innerHTML = this.levelsRailHtml();
+    rail.innerHTML = this.browseRailHtml();
     this.bindRail();
     this.$('rail-title').textContent = u.railLevels;
   }
@@ -818,33 +823,132 @@ export class App {
     `;
   }
 
-  private levelsRailHtml(): string {
+  /** Sandbox empty state: progress + a button that opens the levels modal. */
+  private browseRailHtml(): string {
+    const u = ui();
     const solvedCount = LEVELS.filter((l) => this.solvedIds.has(l.id)).length;
     const pct = LEVELS.length ? Math.round((solvedCount / LEVELS.length) * 100) : 0;
-    const progress = `<div class="rail-progress">
-      <span>progress ${solvedCount}/${LEVELS.length}</span>
-      <div class="rail-bar" role="progressbar" aria-valuenow="${solvedCount}" aria-valuemin="0" aria-valuemax="${LEVELS.length}"><div class="rail-bar-fill" style="width:${pct}%"></div></div>
+    const kept = u.progressKept
+      .replace('{solved}', String(solvedCount))
+      .replace('{total}', String(LEVELS.length));
+    return `<div class="browse-rail">
+      <p class="pick-challenge-p">${escapeHtml(kept)}</p>
+      <div class="rail-progress">
+        <span>progress ${solvedCount}/${LEVELS.length}</span>
+        <div class="rail-bar" role="progressbar" aria-valuenow="${solvedCount}" aria-valuemin="0" aria-valuemax="${LEVELS.length}"><div class="rail-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <button type="button" class="browse-btn" data-open-levels>${escapeHtml(u.browseLevels)}</button>
     </div>`;
+  }
+
+  // ── Levels modal (learn-sql LevelsModal parity) ─────────────────────────
+
+  private openLevelsModal(): void {
+    this.closeLevelsModal();
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    backdrop.id = 'levels-backdrop';
+    backdrop.setAttribute('role', 'presentation');
+    backdrop.innerHTML = this.levelsModalHtml();
+    this.root.appendChild(backdrop);
+    // Click on the backdrop itself (not the dialog) closes it.
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) this.closeLevelsModal();
+    });
+    backdrop.querySelectorAll<HTMLElement>('[data-close-levels]').forEach((btn) => {
+      btn.addEventListener('click', () => this.closeLevelsModal());
+    });
+    backdrop.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lv = getLevel(btn.dataset.level ?? '');
+        this.closeLevelsModal();
+        if (lv) this.startLevel(lv);
+      });
+    });
+    backdrop
+      .querySelector<HTMLButtonElement>('[data-close-levels]')
+      ?.focus();
+  }
+
+  private closeLevelsModal(): void {
+    this.root.querySelector('#levels-backdrop')?.remove();
+  }
+
+  private recordBest(id: string, cmds: number): void {
+    const prev = this.bestCounts[id];
+    if (prev === undefined || cmds < prev) {
+      this.bestCounts[id] = cmds;
+      saveBest(this.bestCounts);
+    }
+  }
+
+  /** Localized level name, with Latin parentheticals isolated for fa (RTL). */
+  private levelNameHtml(l: LevelDefinition): string {
+    const esc = escapeHtml(levelCopyFor(l.id)?.name ?? l.name);
+    if (getLocale() !== 'fa') return esc;
+    return esc.replace(/\([^()]*[A-Za-z][^()]*\)/g, (m) => `<bdi>${m}</bdi>`);
+  }
+
+  private levelsModalHtml(): string {
+    const u = ui();
     const blocks = SERIES.map((s) => {
-      const levels = LEVELS.filter((l) => l.series === s.id);
-      const btns = levels
+      const sc = seriesCopyFor(s.id);
+      const rows = LEVELS.filter((l) => l.series === s.id)
         .map((l) => {
-          const done = this.solvedIds.has(l.id) ? 'done' : '';
-          const meta = `d${l.difficulty}${l.par ? ` · par ${l.par}` : ''}`;
-          return `<button type="button" class="level-btn ${done}" data-level="${l.id}">
-            <span>${done ? '✓ ' : ''}${escapeHtml(levelCopyFor(l.id)?.name ?? l.name)}</span>
-            <span class="par">${meta}</span>
+          const solved = this.solvedIds.has(l.id);
+          const isCurrent = this.level?.id === l.id;
+          const par = l.par ?? 1;
+          const best = this.bestCounts[l.id];
+          const diffTitle = escapeHtml(u.difficultyOf.replace('{n}', String(l.difficulty)));
+          const right = solved
+            ? `<span class="chip ok">${escapeHtml(u.solvedLabel)} ${best ?? par}</span>`
+            : `<span class="diff-dots-wrap" title="${diffTitle}" aria-label="${diffTitle}">${diffDotsHtml(l.difficulty)}</span>`;
+          return `<button type="button" class="level-row${solved ? ' solved' : ''}${isCurrent ? ' current' : ''}" data-level="${l.id}">
+            <span class="id">${escapeHtml(l.id)}</span>
+            <span class="name">${this.levelNameHtml(l)}</span>
+            <span class="par-note">${escapeHtml(formatIdealCmds(par))}</span>
+            ${right}
           </button>`;
         })
         .join('');
       return `<div class="series-block">
-        <h3>${escapeHtml(s.title)}</h3>
-        <p>${escapeHtml(s.blurb)}</p>
-        ${btns}
+        <h3>${escapeHtml(sc?.title ?? s.title)}</h3>
+        <div class="about">${escapeHtml(sc?.blurb ?? s.blurb)}</div>
+        <div class="level-list">${rows}</div>
       </div>`;
     }).join('');
 
-    return `<div class="series-list">${progress}${blocks}</div>`;
+    return `
+      <div class="modal levels-modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(u.allLevelsTitle)}">
+        <div class="modal-header">
+          <h2>${escapeHtml(u.allLevelsTitle)}</h2>
+          <button type="button" data-close-levels>${escapeHtml(u.close)}</button>
+        </div>
+        <div class="modal-body">
+          <p class="pick-challenge-p">${escapeHtml(u.pickChallenge)}</p>
+          <div class="legend-box">
+            <div class="legend-title">${escapeHtml(u.howToRead)}</div>
+            <ul class="legend-list">
+              <li>
+                <span class="legend-symbol">${diffDotsHtml(3)}</span>
+                <span class="legend-text"><strong>${escapeHtml(u.difficultyTerm)}</strong> ${escapeHtml(u.difficultyDesc)}</span>
+              </li>
+              <li>
+                <span class="legend-symbol par-preview">${escapeHtml(formatIdealCmds(3))}</span>
+                <span class="legend-text"><strong>${escapeHtml(u.idealTerm)}</strong> ${escapeHtml(u.idealDesc)}</span>
+              </li>
+              <li>
+                <span class="legend-symbol"><span class="chip ok">${escapeHtml(u.solvedLabel)} 3</span></span>
+                <span class="legend-text"><strong>${escapeHtml(u.solvedTerm)}</strong> ${escapeHtml(u.solvedDesc)}</span>
+              </li>
+            </ul>
+          </div>
+          ${blocks}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="primary" data-close-levels>${escapeHtml(u.close)}</button>
+        </div>
+      </div>`;
   }
 
   private helpRailHtml(): string {
@@ -875,6 +979,9 @@ export class App {
   }
 
   private bindRail(): void {
+    this.root.querySelectorAll<HTMLButtonElement>('[data-open-levels]').forEach((btn) => {
+      btn.addEventListener('click', () => this.openLevelsModal());
+    });
     this.root.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const lv = getLevel(btn.dataset.level ?? '');
@@ -897,6 +1004,24 @@ function escapeHtml(s: string): string {
     .replace(/>/g, '&gt;');
 }
 
+/** Five equal-size difficulty dots; filled count = difficulty 1–5 (learn-sql). */
+function diffDotsHtml(difficulty: number): string {
+  const n = Math.max(0, Math.min(5, difficulty));
+  const dots = Array.from(
+    { length: 5 },
+    (_, i) => `<i class="diff-dot${i < n ? ' on' : ''}"></i>`,
+  ).join('');
+  return `<span class="diff-dots">${dots}</span>`;
+}
+
+/** Localized ideal-command note (learn-sql formatIdealCmds, commands not queries). */
+function formatIdealCmds(par: number): string {
+  const loc = getLocale();
+  if (loc === 'fa') return `ایده‌آل ${par} دستور`;
+  if (loc === 'de') return `ideal ${par} Befehl${par === 1 ? '' : 'e'}`;
+  return `ideal ${par} cmd${par === 1 ? '' : 's'}`;
+}
+
 function loadSolved(): string[] {
   try {
     const raw = localStorage.getItem('learn-pkgm-solved');
@@ -909,6 +1034,27 @@ function loadSolved(): string[] {
 function saveSolved(ids: Set<string>): void {
   try {
     localStorage.setItem('learn-pkgm-solved', JSON.stringify([...ids]));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+function loadBest(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(BEST_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, number>;
+    }
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+function saveBest(best: Record<string, number>): void {
+  try {
+    localStorage.setItem(BEST_KEY, JSON.stringify(best));
   } catch {
     /* ignore quota */
   }
