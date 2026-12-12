@@ -49,19 +49,55 @@ describe('App shell — house-style toolbar', () => {
     expect(root.querySelector('a.tb-link.gh')?.getAttribute('href')).toBe(
       'https://github.com/alisadeghiaghili/learn-pkgm',
     );
-    expect(root.querySelector('a.tb-link.support')?.getAttribute('href')).toBe(
-      'https://www.buymeacoffee.com/alisadeghil',
+    // Support is a dropdown (learn-sql pattern): Buy Me a Coffee + CoffeeBede.
+    expect(root.querySelector('button.tb-link.support')?.getAttribute('data-action')).toBe(
+      'support-toggle',
     );
+    expect([...root.querySelectorAll('a.support-option')].map((a) => a.getAttribute('href'))).toEqual([
+      'https://www.buymeacoffee.com/alisadeghil',
+      'https://www.coffeebede.com/alisadeghiaghili',
+    ]);
+    // Visitor counter lives in the nav drawer (between sandbox and help) and
+    // seeds at 11 immediately, even with the counter source unreachable.
+    const visitorStat = root.querySelector('#visitor-stat');
+    expect(visitorStat?.closest('#nav-drawer')).toBeTruthy();
+    expect(visitorStat?.hasAttribute('hidden')).toBe(false);
+    expect(root.querySelector('#visitor-count')?.textContent).toBe('11');
   });
 
   it('lesson and goal buttons are disabled in sandbox, enabled in a level', () => {
     const root = mountApp();
     expect(root.querySelector('#btn-lesson')?.hasAttribute('disabled')).toBe(true);
     expect(root.querySelector('#btn-goal')?.hasAttribute('disabled')).toBe(true);
+    // learn-sql semantics: hint/solution/undo are disabled in the sandbox;
+    // the sandbox button is disabled and lit as the "you are here" indicator.
+    expect(root.querySelector('#btn-hint')?.hasAttribute('disabled')).toBe(true);
+    expect(root.querySelector('#btn-solution')?.hasAttribute('disabled')).toBe(true);
+    expect(root.querySelector('#btn-undo')?.hasAttribute('disabled')).toBe(true);
+    const sandboxBtn = root.querySelector('#btn-sandbox');
+    expect(sandboxBtn?.hasAttribute('disabled')).toBe(true);
+    expect(sandboxBtn?.classList.contains('is-active')).toBe(true);
 
     (root.querySelector('[data-level="pip-01"]') as HTMLButtonElement).click();
     expect(root.querySelector('#btn-lesson')?.hasAttribute('disabled')).toBe(false);
     expect(root.querySelector('#btn-goal')?.hasAttribute('disabled')).toBe(false);
+    expect(root.querySelector('#btn-hint')?.hasAttribute('disabled')).toBe(false);
+    expect(root.querySelector('#btn-solution')?.hasAttribute('disabled')).toBe(false);
+    expect(root.querySelector('#btn-sandbox')?.hasAttribute('disabled')).toBe(false);
+    expect(root.querySelector('#btn-sandbox')?.classList.contains('is-active')).toBe(false);
+  });
+
+  it('support button toggles the dropdown (learn-sql menu pattern)', () => {
+    const root = mountApp();
+    const dd = root.querySelector('#support-dropdown') as HTMLElement;
+    const btn = root.querySelector('[data-action="support-toggle"]') as HTMLButtonElement;
+    expect(dd.hidden).toBe(true);
+    btn.click();
+    expect(dd.hidden).toBe(false);
+    expect(dd.classList.contains('is-open')).toBe(true);
+    btn.click();
+    expect(dd.hidden).toBe(true);
+    expect(dd.classList.contains('is-open')).toBe(false);
   });
 
   it('keeps terminal focus after a toolbar action (U1 regression)', () => {
@@ -111,7 +147,7 @@ describe('App shell — house-style toolbar', () => {
     expect(document.documentElement.dir).toBe('rtl');
     expect(root.querySelector('#level-title')?.textContent).toBe('سندباکس');
     expect(root.querySelector('[data-action="levels"]')?.textContent).toBe('لول‌ها');
-    expect(root.querySelector('a.tb-link.support')?.textContent).toBe('حمایت');
+    expect(root.querySelector('.support-btn span')?.textContent).toBe('حمایت');
   });
 
   it('switching back to en restores ltr chrome', () => {

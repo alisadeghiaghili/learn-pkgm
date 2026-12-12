@@ -1,8 +1,10 @@
 /**
  * LearnPkgM application shell: house-style toolbar + terminal + SVG viz + level rail.
  * Mirrors the learn-dvc / learn-sql suite pattern (WP-C):
- * brand · level title · language menu · hamburger nav drawer · visitor counter ·
- * GitHub · support. Engine wiring is unchanged.
+ * brand · level title · language menu · hamburger nav drawer with the nav
+ * buttons, visitor counter (between Sandbox and Help), help, GitHub and the
+ * support dropdown — the same toolbar grouping as learn-sql.
+ * Engine wiring is unchanged.
  */
 
 import type { LevelDefinition, ProjectState } from '../core/types';
@@ -13,10 +15,11 @@ import { parseCommand, splitCommands } from '../commands/parse';
 import { LEVELS, SERIES, getLevel } from '../levels/levels';
 import { renderGraph } from '../viz/graph';
 import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor } from '../i18n';
-import { getVisitorCount } from './visitor-counter';
+import { loadVisitorCount, readCachedCount, SEED_COUNT } from './visitor-counter';
 
 const GH_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
-const SUPPORT_URL = 'https://www.buymeacoffee.com/alisadeghil';
+const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
+const COFFEEBEDE_URL = 'https://www.coffeebede.com/alisadeghiaghili';
 const SESSION_KEY = 'learn-pkgm-session';
 const ONBOARDED_KEY = 'learn-pkgm-onboarded';
 
@@ -38,6 +41,7 @@ export class App {
   private solvedIds = new Set<string>(loadSolved());
   private showHelp = false;
   private sessionRestored = false;
+  private globalEventsBound = false;
 
   constructor(private root: HTMLElement) {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
@@ -94,19 +98,32 @@ export class App {
             <button type="button" data-action="levels">${escapeHtml(u.levels)}</button>
             <button type="button" data-action="lesson" id="btn-lesson">${escapeHtml(u.lesson)}</button>
             <button type="button" data-action="goal" id="btn-goal">${escapeHtml(u.goal)}</button>
-            <button type="button" data-action="hint">${escapeHtml(u.hint)}</button>
-            <button type="button" data-action="solution">${escapeHtml(u.solution)}</button>
-            <button type="button" data-action="undo">${escapeHtml(u.undo)}</button>
+            <button type="button" data-action="hint" id="btn-hint">${escapeHtml(u.hint)}</button>
+            <button type="button" data-action="solution" id="btn-solution">${escapeHtml(u.solution)}</button>
+            <button type="button" class="nav-btn-undo" data-action="undo" id="btn-undo">${escapeHtml(u.undo)}</button>
             <button type="button" data-action="reset">${escapeHtml(u.reset)}</button>
-            <button type="button" data-action="sandbox" class="ghost">${escapeHtml(u.sandboxBtn)}</button>
+            <button type="button" data-action="sandbox" id="btn-sandbox" class="ghost">${escapeHtml(u.sandboxBtn)}</button>
+            <!-- Visitor count sits between Sandbox and Help, per the learn-sql
+                 product decision — same toolbar grouping as the nav buttons. -->
+            <span class="tb-stat visitors" id="visitor-stat" title="${escapeHtml(u.visitorsTitle)}">
+              <svg class="visitor-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0-2.21-2.69-4-6-4s-6 1.79-6 4v1h12v-1zm-1.07 0H3.07C3.56 11.83 5.48 11 8 11s4.44.83 4.93 2z"/></svg>
+              <span class="visitor-count" id="visitor-count" dir="ltr"></span>
+            </span>
             <button type="button" class="help-btn" data-action="help" title="${escapeHtml(u.help)}" aria-label="${escapeHtml(u.help)}">?</button>
+            <div class="drawer-meta-links">
+              <a class="tb-link gh" href="${GH_URL}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(u.githubTitle)}" aria-label="${escapeHtml(u.githubTitle)}">${GH_MARK}</a>
+              <div class="support-menu">
+                <button type="button" class="tb-link support support-btn" data-action="support-toggle" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(u.supportTitle)}">
+                  <span>${escapeHtml(u.support)}</span>
+                  <span class="lang-caret" aria-hidden="true"></span>
+                </button>
+                <div class="support-dropdown" id="support-dropdown" role="menu" hidden>
+                  <a class="support-option" href="${COFFEE_URL}" target="_blank" rel="noopener noreferrer" role="menuitem" title="${escapeHtml(u.buymeacoffeeTitle)}">☕ ${escapeHtml(u.buymeacoffeeTitle)}</a>
+                  <a class="support-option" href="${COFFEEBEDE_URL}" target="_blank" rel="noopener noreferrer" role="menuitem" title="${escapeHtml(u.coffeebedeTitle)}">${escapeHtml(u.coffeebedeTitle)}</a>
+                </div>
+              </div>
+            </div>
           </div>
-          <span class="tb-stat visitors" id="visitor-stat" title="${escapeHtml(u.visitorsTitle)}" hidden>
-            <svg class="visitor-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0-2.21-2.69-4-6-4s-6 1.79-6 4v1h12v-1zm-1.07 0H3.07C3.56 11.83 5.48 11 6 11s4.44.83 4.93 2z"/></svg>
-            <span class="visitor-count" id="visitor-count"></span>
-          </span>
-          <a class="tb-link gh" href="${GH_URL}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(u.githubTitle)}" aria-label="${escapeHtml(u.githubTitle)}">${GH_MARK}</a>
-          <a class="tb-link support" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(u.supportTitle)}">${escapeHtml(u.support)}</a>
         </div>
       </header>
       <div class="body">
@@ -174,22 +191,25 @@ export class App {
           this.historyIdx = this.history.length;
           input.value = '';
         }
-      } else if (e.key === 'Escape') {
-        this.closeLang();
-        this.closeNav();
       }
     });
 
-    // Toolbar actions (nav drawer + lang + help)
+    // Toolbar actions (nav drawer + lang + help + support)
     this.root.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.action;
         if (action === 'nav-toggle') {
+          this.closeLang();
           this.toggleNav();
           return;
         }
         if (action === 'lang-toggle') {
+          this.closeNav();
           this.toggleLang();
+          return;
+        }
+        if (action === 'support-toggle') {
+          this.toggleSupport();
           return;
         }
         this.closeNav();
@@ -198,6 +218,11 @@ export class App {
         this.refresh();
         this.focusInput();
       });
+    });
+
+    // Support options: opening a link closes the dropdown (learn-sql pattern).
+    this.root.querySelectorAll<HTMLAnchorElement>('.support-option').forEach((a) => {
+      a.addEventListener('click', () => this.closeSupport());
     });
 
     // Language options
@@ -213,14 +238,31 @@ export class App {
       });
     });
 
-    // Close popovers on outside click
-    document.addEventListener('click', (e) => {
-      const t = e.target as Node;
-      if (!this.root.contains(t)) {
-        this.closeLang();
-        this.closeNav();
-      }
-    });
+    // Close popovers on outside click / Escape (learn-sql pattern: each menu
+    // closes independently when the pointer lands outside of it). Bound once —
+    // mount() rebuilds the DOM, the handlers re-query by selector.
+    if (!this.globalEventsBound) {
+      this.globalEventsBound = true;
+      document.addEventListener('pointerdown', (e) => {
+        const t = e.target as Node;
+        const langMenu = this.root.querySelector('.lang-menu');
+        const supportMenu = this.root.querySelector('.support-menu');
+        const drawer = this.root.querySelector('#nav-drawer');
+        const navToggle = this.root.querySelector('[data-action="nav-toggle"]');
+        if (langMenu && !langMenu.contains(t)) this.closeLang();
+        if (supportMenu && !supportMenu.contains(t)) this.closeSupport();
+        if (drawer && navToggle && !drawer.contains(t) && !navToggle.contains(t)) {
+          this.closeNav();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          this.closeLang();
+          this.closeSupport();
+          this.closeNav();
+        }
+      });
+    }
 
     // Onboarding overlay (first run)
     this.root.querySelectorAll<HTMLButtonElement>('[data-onb]').forEach((btn) => {
@@ -350,22 +392,62 @@ export class App {
       ?.setAttribute('aria-expanded', 'false');
   }
 
+  private toggleSupport(): void {
+    const dd = this.$('support-dropdown');
+    const btn = this.root.querySelector<HTMLButtonElement>('[data-action="support-toggle"]');
+    const open = dd.hidden;
+    dd.hidden = !open;
+    dd.classList.toggle('is-open', open);
+    btn?.setAttribute('aria-expanded', String(open));
+  }
+
+  private closeSupport(): void {
+    const dd = this.$('support-dropdown');
+    if (!dd) return;
+    dd.hidden = true;
+    dd.classList.remove('is-open');
+    this.root
+      .querySelector<HTMLButtonElement>('[data-action="support-toggle"]')
+      ?.setAttribute('aria-expanded', 'false');
+  }
+
   private async loadVisitorStat(): Promise<void> {
-    const stat = this.$('visitor-stat');
-    const countEl = this.$('visitor-count');
+    // Seed the stat immediately with the last-known count (or SEED_COUNT) so
+    // it is never empty or hidden, then refresh from the counter source —
+    // the learn-sql VisitorStat pattern.
+    this.renderVisitorStat(readCachedCount() ?? SEED_COUNT);
     try {
-      const count = await getVisitorCount();
-      if (count !== null && this.root.contains(stat)) {
-        countEl.textContent = String(count);
-        stat.hidden = false;
-      }
+      this.renderVisitorStat(await loadVisitorCount());
     } catch {
       /* counter is decorative — never block the app */
     }
   }
 
+  private renderVisitorStat(count: number): void {
+    const stat = this.$('visitor-stat');
+    const countEl = this.$('visitor-count');
+    // The DOM may have been rebuilt (language switch) while the fetch ran.
+    if (!this.root.contains(stat)) return;
+    const label = count.toLocaleString('en-US');
+    countEl.textContent = label;
+    stat.setAttribute('aria-label', `${ui().visitorsLabel}: ${label}`);
+  }
+
   private focusInput(): void {
     this.$<HTMLInputElement>('term-input').focus();
+  }
+
+  /** Enable/disable one nav-drawer button and sync its explanatory title. */
+  private setNavButton(selector: string, disabled: boolean, title?: string): void {
+    const btn = this.root.querySelector<HTMLButtonElement>(selector);
+    if (!btn) return;
+    if (disabled) {
+      btn.setAttribute('disabled', '');
+      if (title) btn.title = title;
+    } else {
+      btn.removeAttribute('disabled');
+      btn.removeAttribute('title');
+    }
   }
 
   private $<T extends HTMLElement>(id: string): T {
@@ -648,15 +730,27 @@ export class App {
       this.$('level-meta').textContent = this.level.par
         ? `${u.par}: ${this.level.par}`
         : '';
-      const lessonBtn = this.root.querySelector('#btn-lesson');
-      const goalBtn = this.root.querySelector('#btn-goal');
-      lessonBtn?.removeAttribute('disabled');
-      goalBtn?.removeAttribute('disabled');
     } else {
       this.$('level-title').textContent = u.sandbox;
       this.$('level-meta').textContent = '';
-      this.root.querySelector('#btn-lesson')?.setAttribute('disabled', '');
-      this.root.querySelector('#btn-goal')?.setAttribute('disabled', '');
+    }
+
+    // Nav-button enable/disable semantics (learn-sql): level-only actions are
+    // disabled in the sandbox with an explanatory title; Undo is disabled
+    // while the undo stack is empty; the sandbox button is disabled (and
+    // highlighted) while already in the sandbox.
+    const inLevel = !!this.level;
+    const sandboxOnlyTitle = inLevel ? undefined : u.sandboxNoGoal;
+    this.setNavButton('#btn-lesson', !inLevel, sandboxOnlyTitle);
+    this.setNavButton('#btn-goal', !inLevel, sandboxOnlyTitle);
+    this.setNavButton('#btn-hint', !inLevel, sandboxOnlyTitle);
+    this.setNavButton('#btn-solution', !inLevel, sandboxOnlyTitle);
+    const canUndo = this.undoStack.length > 0;
+    this.setNavButton('#btn-undo', !canUndo, canUndo ? undefined : u.undoNothing);
+    const sandboxBtn = this.root.querySelector<HTMLButtonElement>('#btn-sandbox');
+    if (sandboxBtn) {
+      sandboxBtn.toggleAttribute('disabled', !inLevel);
+      sandboxBtn.classList.toggle('is-active', !inLevel);
     }
 
     // status

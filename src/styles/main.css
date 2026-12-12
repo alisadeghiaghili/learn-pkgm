@@ -9,6 +9,7 @@
   --conda: #3ddc97;
   --danger: #ff6b6b;
   --border: #2c3844;
+  --tb-ctl-h: 36px;
   --mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
   --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
 }
@@ -76,7 +77,7 @@ body {
 
 .lang-btn {
   min-width: 3.2rem;
-  min-height: 36px;
+  min-height: var(--tb-ctl-h);
   padding: 6px 10px;
   font-family: var(--mono);
   font-size: 12px;
@@ -166,8 +167,8 @@ body {
 
 .nav-toggle {
   display: none;
-  width: 42px;
-  height: 42px;
+  width: var(--tb-ctl-h);
+  height: var(--tb-ctl-h);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: transparent;
@@ -204,7 +205,9 @@ body {
   top: 6px;
 }
 
-/* Desktop: drawer buttons flow inline in the toolbar. */
+/* Desktop: drawer buttons flow inline in the toolbar. Every drawer button
+   shares the toolbar control height so the row of controls lines up with the
+   language menu, visitor stat and links (learn-sql). */
 .nav-drawer {
   display: contents;
 }
@@ -217,7 +220,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px 12px;
-  min-height: 36px;
+  min-height: var(--tb-ctl-h);
   cursor: pointer;
 }
 
@@ -228,7 +231,7 @@ body {
 
 .nav-drawer button:disabled {
   opacity: 0.45;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .nav-drawer button:disabled:hover {
@@ -245,18 +248,36 @@ body {
   color: var(--ink);
 }
 
+/* The Sandbox button glows red while the user is in sandbox mode, so the
+   current mode is unmistakable at a glance — a prominent red tint + halo
+   (learn-sql), instead of the subtle "active" tint. */
+.nav-drawer button.ghost.is-active {
+  background: rgba(231, 111, 81, 0.22);
+  border-color: var(--danger);
+  color: #ff9d7a;
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(231, 111, 81, 0.6);
+}
+
+/* The Sandbox button is disabled while already in sandbox mode, but it must
+   stay fully lit as the "you are here" indicator instead of fading like the
+   other disabled buttons (Goal / Lesson / Hint / Solution / Undo). */
+.nav-drawer button.ghost.is-active:disabled {
+  opacity: 1;
+}
+
 .help-btn {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: var(--tb-ctl-h);
+  height: var(--tb-ctl-h);
+  min-width: var(--tb-ctl-h);
+  min-height: var(--tb-ctl-h);
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: transparent;
+  background: var(--surface-2);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -266,24 +287,24 @@ body {
 }
 
 .help-btn:hover {
-  border-color: var(--muted);
-  background: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
+/* Unique-visitor count (toolbar) — muted chip, ink count, learn-sql style. */
 .tb-stat {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--tb-ctl-h);
   padding: 6px 10px;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
-  background: color-mix(in srgb, var(--surface-2) 65%, transparent);
-  color: var(--ink);
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 12px;
+  font-weight: 500;
+  box-sizing: border-box;
   user-select: none;
 }
 
@@ -292,16 +313,16 @@ body {
   flex-shrink: 0;
 }
 
-.tb-stat[hidden] {
-  display: none !important;
+.tb-stat .visitor-count {
+  color: var(--ink);
 }
 
 .tb-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 7px 12px;
+  min-height: var(--tb-ctl-h);
+  padding: 6px 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: transparent;
@@ -313,8 +334,9 @@ body {
 }
 
 .tb-link:hover {
-  border-color: var(--muted);
-  background: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: transparent;
   text-decoration: none;
 }
 
@@ -322,10 +344,13 @@ body {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
   color: #ffe6b0;
   background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  font-weight: 500;
 }
 
 .tb-link.support:hover {
   background: color-mix(in srgb, var(--accent) 24%, var(--surface-2));
+  border-color: var(--accent);
+  color: #ffe6b0;
 }
 
 .tb-link.gh {
@@ -340,6 +365,71 @@ body {
 .tb-link .gh-mark {
   display: block;
   flex: 0 0 18px;
+}
+
+/* GitHub + support sit at the end of the nav drawer (learn-sql grouping). */
+.drawer-meta-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Support dropdown — same menu pattern as the language menu (learn-sql:
+   Buy Me a Coffee + CoffeeBede). */
+.support-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.support-btn {
+  cursor: pointer;
+  font-family: var(--sans);
+}
+
+.support-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 210px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  z-index: 60;
+}
+
+.support-dropdown.is-open {
+  display: flex;
+}
+
+.support-dropdown[hidden] {
+  display: none !important;
+}
+
+.support-option {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  text-align: start;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.support-option:hover {
+  background: var(--surface-2);
+  color: var(--accent);
+  text-decoration: none;
 }
 
 button:focus-visible,
@@ -827,8 +917,13 @@ footer.status {
   }
 }
 
-/* ── Mobile toolbar: hamburger + dropdown drawer (matches learn-dvc) ── */
-@media (max-width: 720px) {
+/* ── Toolbar collapse: hamburger + dropdown drawer (learn-sql, ≤1080px) ── */
+@media (max-width: 1080px) {
+  /* Touch layouts get a larger uniform control height. */
+  .toolbar {
+    --tb-ctl-h: 40px;
+  }
+
   .nav-toggle {
     display: inline-flex;
   }
@@ -845,13 +940,15 @@ footer.status {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
-    min-width: min(240px, calc(100vw - 24px));
+    min-width: min(260px, calc(100vw - 24px));
+    max-height: calc(100dvh - 72px);
+    overflow-y: auto;
     padding: 10px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
-    z-index: 50;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    z-index: 55;
   }
 
   .nav-drawer.is-open {
@@ -869,6 +966,39 @@ footer.status {
   .nav-drawer button {
     width: 100%;
     justify-content: flex-start;
-    min-height: 44px;
+  }
+
+  /* The visitor stat is a span, not a button: keep it content-sized in the
+     column drawer instead of stretching it full width. */
+  .nav-drawer > .tb-stat.visitors {
+    align-self: flex-start;
+  }
+
+  .drawer-meta-links {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  .drawer-meta-links .support-menu {
+    flex: 1 1 auto;
+  }
+
+  .drawer-meta-links .support-menu .tb-link.support {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Inside the scrollable drawer, open the dropdown upward so its options
+     stay visible, and let long option text wrap instead of overflowing. */
+  .drawer-meta-links .support-dropdown {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+
+  .drawer-meta-links .support-option {
+    white-space: normal;
   }
 }

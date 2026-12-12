@@ -86,4 +86,10 @@ the level says `strictCleanup`.
   deliberately not built; the global drop-in is the honest compromise.
 - **Sandbox:** starts empty (a pre-created `.venv` contradicted level pip-01).
 - **Toolbar:** house style shared with learn-dvc / learn-sql (brand · level
-  title · lang menu · nav drawer · visitor counter · GitHub · support).
+  title · lang menu · nav drawer with the action buttons, visitor counter,
+  help, GitHub and the support dropdown — the same grouping as learn-sql).
+- **Visitor counter:** abacus.jasoncameron.dev backend (key
+  `learn-pkgm-unique-visitors`), counted once per browser per local day and
+  displayed with a seed offset so it starts at 11; when the live service is
+  unreachable it degrades to a `counter.json` baked at deploy time (the deploy
+  workflow re-bakes it daily) and to the local cached floor.

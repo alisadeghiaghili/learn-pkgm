@@ -25,7 +25,12 @@ export interface UiCopy {
   support: string;
   githubTitle: string;
   supportTitle: string;
+  buymeacoffeeTitle: string;
+  coffeebedeTitle: string;
   visitorsTitle: string;
+  visitorsLabel: string;
+  sandboxNoGoal: string;
+  undoNothing: string;
   par: string;
   // rail + status
   railLevels: string;

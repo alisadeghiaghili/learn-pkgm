@@ -6,6 +6,16 @@ Inspired by [learnGitBranching](https://github.com/pcottle/learnGitBranching): a
 sandbox, level series, live state visualization, undo/reset, and command golf —
 but the state is Python environments and dependency graphs instead of commits.
 
+> **Privacy note — unique-visitor counter.** The toolbar shows a course visitor
+> count backed by the third-party [abacus.jasoncameron.dev](https://abacus.jasoncameron.dev)
+> service (`alisadeghiaghili.github.io/learn-pkgm-unique-visitors`). On the first
+> visit from a browser each day, the app bumps the counter once with a `HIT`;
+> subsequent loads on the same day read the shared number with a read-only
+> `GET`. No personal data is collected or stored by LearnPkgM, and if the live
+> service is blocked or unreachable (e.g. by an ad-blocker or when offline),
+> the counter degrades gracefully to a build-time snapshot (`counter.json`) and
+> the locally cached count.
+
 ## Why
 
 Git branching is invisible until you draw it. Packaging is the same problem:
