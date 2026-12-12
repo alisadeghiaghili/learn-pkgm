@@ -239,13 +239,12 @@ body {
   color: var(--ink);
 }
 
+/* Ghost (sandbox) button: keep the normal ink text — only the raised fill is
+   dropped (learn-sql `button.ghost { background: transparent }`), so it never
+   reads as disabled while a level is active. The generic hover above gives it
+   the same accent highlight as the other nav buttons. */
 .nav-drawer button.ghost {
   background: transparent;
-  color: var(--muted);
-}
-
-.nav-drawer button.ghost:hover {
-  color: var(--ink);
 }
 
 /* The Sandbox button glows red while the user is in sandbox mode, so the
