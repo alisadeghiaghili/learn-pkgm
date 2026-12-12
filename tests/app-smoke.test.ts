@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * WP-C shell smoke: the house-style toolbar mounts, toolbar actions keep
- * terminal focus, level start works from the rail, locale switching
+ * terminal focus, level start works from the levels modal, locale switching
  * re-renders the chrome (fa → RTL).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,7 +22,7 @@ function mountApp(): HTMLElement {
 
 /** Levels now live in the learn-sql-style modal: open it, click the row. */
 function startLevelFromModal(root: HTMLElement, id: string): void {
-  (root.querySelector('[data-open-levels]') as HTMLButtonElement).click();
+  (root.querySelector('[data-action="levels"]') as HTMLButtonElement).click();
   const row = root.querySelector(`#levels-backdrop [data-level="${id}"]`) as HTMLButtonElement;
   expect(row, `level row ${id} in modal`).toBeTruthy();
   row.click();
@@ -145,11 +145,10 @@ describe('App shell — house-style toolbar', () => {
     input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
     expect(root.querySelector('#stat-status')?.textContent).toBe('solved');
-    expect(root.querySelector('.solved-banner')).toBeTruthy();
+    expect(root.querySelector('#term-scroll')?.textContent).toContain('★ solved');
     expect(localStorage.getItem('learn-pkgm-solved')).toContain('pip-01');
 
     // The modal row flips to a solved chip carrying the best command count.
-    // (In a level the rail shows the goal panel, so open via the nav action.)
     (root.querySelector('[data-action="levels"]') as HTMLButtonElement).click();
     const chip = root.querySelector(
       '#levels-backdrop [data-level="pip-01"] .chip.ok',
@@ -214,7 +213,7 @@ describe('App shell — WP-F UX', () => {
     expect(root.querySelector('#level-title')?.textContent).toBe('Hello, venv');
   });
 
-  it('solving shows a next-level button that starts the next level', () => {
+  it('solving announces the next level in the terminal', () => {
     const root = mountApp();
     startLevelFromModal(root, 'pip-01');
     const input = root.querySelector('#term-input') as HTMLInputElement;
@@ -222,10 +221,11 @@ describe('App shell — WP-F UX', () => {
       input.value = cmd;
       input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     }
-    const nextBtn = root.querySelector('[data-next-level]') as HTMLButtonElement;
-    expect(nextBtn).toBeTruthy();
-    expect(nextBtn.dataset.nextLevel).toBe('pip-02');
-    nextBtn.click();
+    // The rail's next-level button is gone: the terminal announces the next
+    // level and `level <id>` starts it.
+    expect(root.querySelector('#term-scroll')?.textContent).toContain('next: level pip-02');
+    input.value = 'level pip-02';
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(root.querySelector('#level-title')?.textContent).toBe('First install');
   });
 
@@ -245,16 +245,16 @@ describe('App shell — WP-F UX', () => {
     expect(root2.querySelector('#stat-status')?.textContent).toBe('solved');
   });
 
-  it('sandbox rail shows progress and a browse-levels button', () => {
+  it('right-hand rail panel is removed (terminal + viz only)', () => {
     const root = mountApp();
-    expect(root.querySelector('.rail-progress')?.textContent).toContain('progress');
-    expect(root.querySelector('.rail-bar-fill')).toBeTruthy();
-    expect(root.querySelector('[data-open-levels]')).toBeTruthy();
+    expect(root.querySelector('#rail')).toBeNull();
+    expect(root.querySelector('#rail-title')).toBeNull();
+    expect(root.querySelectorAll('.body > .panel')).toHaveLength(2);
   });
 
   it('levels modal mirrors learn-sql: legend, series blocks, level rows', () => {
     const root = mountApp();
-    (root.querySelector('[data-open-levels]') as HTMLButtonElement).click();
+    (root.querySelector('[data-action="levels"]') as HTMLButtonElement).click();
 
     const backdrop = root.querySelector('#levels-backdrop');
     expect(backdrop?.querySelector('.modal.levels-modal')).toBeTruthy();
@@ -280,7 +280,7 @@ describe('App shell — WP-F UX', () => {
     // Close via the header button; Escape also closes.
     (root.querySelector('#levels-backdrop [data-close-levels]') as HTMLButtonElement).click();
     expect(root.querySelector('#levels-backdrop')).toBeNull();
-    (root.querySelector('[data-open-levels]') as HTMLButtonElement).click();
+    (root.querySelector('[data-action="levels"]') as HTMLButtonElement).click();
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
     expect(root.querySelector('#levels-backdrop')).toBeNull();
   });
@@ -290,8 +290,13 @@ describe('App shell — WP-F UX', () => {
     (root.querySelector('[data-lang="fa"]') as HTMLButtonElement).click();
     startLevelFromModal(root, 'pip-01');
     expect(root.querySelector('#level-title')?.textContent).toBe('سلام، venv');
-    expect(root.querySelector('.level-instructions')?.textContent).toContain('پایتون');
-    expect(root.querySelector('.hint-box')?.textContent).toContain('python -m venv .venv');
+    const term = () => root.querySelector('#term-scroll')?.textContent ?? '';
+    expect(term()).toContain('پایتون');
+    // The hint is a terminal meta command now (localized, WP-G).
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+    input.value = 'hint';
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(term()).toContain('python -m venv .venv');
   });
 
   it('de mode renders German level prose', () => {
@@ -299,7 +304,7 @@ describe('App shell — WP-F UX', () => {
     (root.querySelector('[data-lang="de"]') as HTMLButtonElement).click();
     startLevelFromModal(root, 'pip-01');
     expect(root.querySelector('#level-title')?.textContent).toBe('Hallo, venv');
-    expect(root.querySelector('.level-instructions')?.textContent).toContain('isolierte Umgebung');
+    expect(root.querySelector('#term-scroll')?.textContent).toContain('isolierte Umgebung');
   });
 
   it('en mode renders the EN base prose (levels.ts is the source of truth)', () => {

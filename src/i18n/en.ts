@@ -28,10 +28,6 @@ export const en: Catalog = {
     sandboxNoGoal: 'Not available in the sandbox',
     undoNothing: 'Nothing to undo yet',
     par: 'par',
-    railLevels: 'levels',
-    railLevel: 'level',
-    railHelp: 'help',
-    goalChecklist: 'goal checklist',
     solved: 'solved',
     inProgress: 'in progress',
     ready: 'ready',
@@ -53,7 +49,5 @@ export const en: Catalog = {
     solvedLabel: 'solved',
     difficultyOf: 'Difficulty {n} of 5',
     close: 'Close',
-    browseLevels: 'Browse levels',
-    progressKept: '{solved} of {total} levels solved · progress saved in browser',
   },
 };

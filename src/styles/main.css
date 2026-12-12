@@ -435,8 +435,7 @@ body {
 button:focus-visible,
 .lang-btn:focus-visible,
 .tb-link:focus-visible,
-.level-row:focus-visible,
-.browse-btn:focus-visible {
+.level-row:focus-visible {
   outline: 2px solid var(--uv);
   outline-offset: 2px;
 }
@@ -445,7 +444,7 @@ button:focus-visible,
 .body {
   flex: 1;
   display: grid;
-  grid-template-columns: 5fr 4fr 3fr;
+  grid-template-columns: 3fr 2fr;
   min-height: 0;
 }
 
@@ -563,59 +562,6 @@ button:focus-visible,
   overflow: auto;
   padding: 8px;
   background: radial-gradient(ellipse at top, #141b22 0%, var(--bg) 70%);
-}
-
-/* ── Level rail ──────────────────────────────────── */
-.level-title-rail {
-  font-family: var(--mono);
-  font-size: 15px;
-  font-weight: 600;
-  margin: 0 0 8px;
-}
-
-.level-instructions {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  margin-bottom: 14px;
-  /* RTL-safe mixed prose (WP-G): each paragraph resolves its own base
-     direction, so Persian text with embedded LTR commands renders correctly. */
-  unicode-bidi: plaintext;
-}
-
-.goal-list {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 14px;
-}
-
-.goal-list li {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-family: var(--mono);
-  font-size: 12px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  margin-bottom: 6px;
-}
-
-.goal-list li.ok {
-  border-color: var(--conda);
-  color: var(--conda);
-}
-
-.goal-list li.bad {
-  border-color: var(--border);
-  color: var(--muted);
-}
-
-.goal-list li .mark {
-  flex-shrink: 0;
-  width: 14px;
 }
 
 /* ── Levels modal (learn-sql LevelsModal parity) ── */
@@ -917,65 +863,6 @@ button:focus-visible,
   }
 }
 
-/* ── Sandbox empty rail: progress + browse-levels button ── */
-.browse-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.browse-btn {
-  align-self: flex-start;
-  background: var(--accent);
-  color: #0f1419;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 14px;
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.browse-btn:hover {
-  filter: brightness(1.08);
-}
-
-.hint-box {
-  margin-top: 12px;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px dashed var(--border);
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-  white-space: pre-wrap;
-  unicode-bidi: plaintext;
-}
-
-.solved-banner {
-  margin-bottom: 12px;
-  padding: 12px;
-  border-radius: 8px;
-  background: rgba(61, 220, 151, 0.12);
-  border: 1px solid var(--conda);
-  color: var(--conda);
-  font-family: var(--mono);
-  font-size: 13px;
-}
-
-.help-table {
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--muted);
-}
-
-.help-table b {
-  color: var(--ink);
-}
-
 footer.status {
   height: 28px;
   display: flex;
@@ -993,7 +880,7 @@ footer.status {
 @media (max-width: 1100px) {
   .body {
     grid-template-columns: 1fr;
-    grid-template-rows: 1fr 280px 320px;
+    grid-template-rows: 1fr 300px;
   }
   .panel {
     border-right: none;
@@ -1112,48 +999,6 @@ footer.status {
   .onb-grid {
     grid-template-columns: 1fr;
   }
-}
-
-/* ── Series progress + next-level (WP-F) ── */
-.rail-progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.rail-bar {
-  flex: 1;
-  height: 6px;
-  background: var(--surface-2);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.rail-bar-fill {
-  height: 100%;
-  background: var(--conda);
-  border-radius: 3px;
-}
-
-.next-btn {
-  margin-inline-start: 8px;
-  background: var(--conda);
-  color: #06281c;
-  border: none;
-  border-radius: 6px;
-  padding: 4px 10px;
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.next-btn:hover {
-  filter: brightness(1.08);
 }
 
 /* ── Signature moments (DESIGN.md): drop-in animation, reduced-motion aware ── */

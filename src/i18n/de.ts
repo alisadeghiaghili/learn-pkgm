@@ -27,10 +27,6 @@ export const de: Catalog = {
     sandboxNoGoal: 'Nicht im Sandkasten verfügbar',
     undoNothing: 'Noch nichts rückgängig zu machen',
     par: 'Par',
-    railLevels: 'Level',
-    railLevel: 'Level',
-    railHelp: 'Hilfe',
-    goalChecklist: 'Ziel-Checkliste',
     solved: 'gelöst',
     inProgress: 'in Bearbeitung',
     ready: 'bereit',
@@ -52,8 +48,6 @@ export const de: Catalog = {
     solvedLabel: 'gelöst',
     difficultyOf: 'Schwierigkeit {n} von 5',
     close: 'Schließen',
-    browseLevels: 'Level durchsuchen',
-    progressKept: '{solved} von {total} Leveln gelöst · Fortschritt im Browser gespeichert',
   },
   series: {
     'pip-basics': {

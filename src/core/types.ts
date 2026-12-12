@@ -130,7 +130,7 @@ export interface LevelDefinition {
     | 'advanced'
     | 'security';
   name: string;
-  /** Markdown-ish plain text shown in the level rail. */
+  /** Markdown-ish plain text shown in the terminal level brief. */
   instructions: string;
   /** Starting project state factory input. */
   start: {
@@ -146,7 +146,7 @@ export interface LevelDefinition {
   goal: LevelGoal;
   /** Optional optimal command count for "golf". */
   par?: number;
-  /** Difficulty 1–5 (WP-D): explicit ramp, shown in the level rail. */
+  /** Difficulty 1–5 (WP-D): explicit ramp, shown as dots in the levels modal. */
   difficulty: number;
   hint?: string;
   solution?: string[];

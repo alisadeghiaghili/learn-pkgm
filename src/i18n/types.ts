@@ -4,7 +4,7 @@ export const LOCALES = ['en', 'fa', 'de'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 /**
- * UI chrome strings: toolbar, nav drawer, rail headers, status bar, welcome.
+ * UI chrome strings: toolbar, nav drawer, status bar, welcome, levels modal.
  * Engine output (terminal command results, level content) stays untranslated
  * until WP-G.
  */
@@ -32,11 +32,7 @@ export interface UiCopy {
   sandboxNoGoal: string;
   undoNothing: string;
   par: string;
-  // rail + status
-  railLevels: string;
-  railLevel: string;
-  railHelp: string;
-  goalChecklist: string;
+  // status bar
   solved: string;
   inProgress: string;
   ready: string;
@@ -60,8 +56,6 @@ export interface UiCopy {
   solvedLabel: string;
   difficultyOf: string;
   close: string;
-  browseLevels: string;
-  progressKept: string;
 }
 
 /** Localized series title/blurb override for the levels modal. */

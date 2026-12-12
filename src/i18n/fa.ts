@@ -27,10 +27,6 @@ export const fa: Catalog = {
     sandboxNoGoal: 'در میز کار آزاد موجود نیست',
     undoNothing: 'هنوز چیزی برای واگرد کردن نیست',
     par: 'پار',
-    railLevels: 'لول‌ها',
-    railLevel: 'لول',
-    railHelp: 'راهنما',
-    goalChecklist: 'چک‌لیست هدف',
     solved: 'حل شد',
     inProgress: 'در حال انجام',
     ready: 'آماده',
@@ -52,8 +48,6 @@ export const fa: Catalog = {
     solvedLabel: 'حل شد',
     difficultyOf: 'درجه سختی: {n} از ۵',
     close: 'بستن',
-    browseLevels: 'مشاهده فهرست لول‌ها',
-    progressKept: '{solved} از {total} لول حل شد · پیشرفت در مرورگر ذخیره می‌شود',
   },
   series: {
     'pip-basics': {

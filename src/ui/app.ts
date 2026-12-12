@@ -1,9 +1,11 @@
 /**
- * LearnPkgM application shell: house-style toolbar + terminal + SVG viz + level rail.
+ * LearnPkgM application shell: house-style toolbar + terminal + SVG viz.
  * Mirrors the learn-dvc / learn-sql suite pattern (WP-C):
  * brand · level title · language menu · hamburger nav drawer with the nav
  * buttons, visitor counter (between Sandbox and Help), help, GitHub and the
  * support dropdown — the same toolbar grouping as learn-sql.
+ * Levels live in the learn-sql-style levels modal; the old right-hand rail
+ * panel was removed (goal/hint/solution are terminal meta commands).
  * Engine wiring is unchanged.
  */
 
@@ -42,7 +44,6 @@ export class App {
   private solvedIds = new Set<string>(loadSolved());
   /** Best (lowest) command count per solved level — the levels-modal chip. */
   private bestCounts: Record<string, number> = loadBest();
-  private showHelp = false;
   private sessionRestored = false;
   private globalEventsBound = false;
 
@@ -141,10 +142,6 @@ export class App {
         <section class="panel">
           <div class="panel-header"><span class="dot"></span> visualization</div>
           <div class="panel-body viz-scroll" id="viz"></div>
-        </section>
-        <section class="panel">
-          <div class="panel-header"><span class="dot"></span> <span id="rail-title">${escapeHtml(u.railLevels)}</span></div>
-          <div class="panel-body" id="rail"></div>
         </section>
       </div>
       <footer class="status">
@@ -285,8 +282,6 @@ export class App {
         }
       });
     });
-
-    this.bindRail();
   }
 
   private maybeShowOnboarding(): void {
@@ -506,8 +501,6 @@ export class App {
     const lower = line.toLowerCase();
 
     if (lower === 'help' || lower === '?') {
-      // Show the command reference in the rail as well as the terminal.
-      this.showHelp = true;
       this.println('LearnPkgM commands', 'meta');
       this.println('', 'out');
       this.println('  levels          open the level browser', 'out');
@@ -529,7 +522,6 @@ export class App {
     }
 
     if (lower === 'levels') {
-      this.showHelp = false;
       this.openLevelsModal();
       this.println('Level browser opened →', 'meta');
       return 'handled';
@@ -559,8 +551,15 @@ export class App {
     }
 
     if (lower === 'hint') {
-      if (this.level?.hint) {
-        this.println(`hint: ${this.level.hint}`, 'meta');
+      if (this.level) {
+        // Localized hint (WP-G): the rail used to render copy.hint — the
+        // terminal is its home now.
+        const hint = this.lvCopy(this.level).hint;
+        if (hint) {
+          this.println(`hint: ${hint}`, 'meta');
+        } else {
+          this.println('This level has no hint.', 'meta');
+        }
       } else {
         this.println('No hint — you are in sandbox or the level has none.', 'meta');
       }
@@ -710,12 +709,10 @@ export class App {
     const next = this.nextUnsolvedLevel();
     this.println(
       next
-        ? `  next: level ${next.id} — ${this.lvCopy(next).name} (or press the next button)`
+        ? `  next: level ${next.id} — ${this.lvCopy(next).name} (type: level ${next.id})`
         : '  🎉 all levels solved',
       'meta',
     );
-    // Re-render so the solved banner + next-level button reflect the new state.
-    this.refresh();
   }
 
   private refresh(): void {
@@ -769,76 +766,6 @@ export class App {
         ? u.solved
         : u.inProgress
       : u.ready;
-
-    this.renderRail();
-  }
-
-  private renderRail(force?: 'levels' | 'help'): void {
-    const rail = this.$('rail');
-    const u = ui();
-    if (this.level) {
-      rail.innerHTML = this.levelRailHtml();
-      this.bindRail();
-      this.$('rail-title').textContent = u.railLevel;
-      return;
-    }
-    if (force === 'help' || (this.showHelp && force !== 'levels')) {
-      rail.innerHTML = this.helpRailHtml();
-      this.$('rail-title').textContent = u.railHelp;
-      return;
-    }
-    rail.innerHTML = this.browseRailHtml();
-    this.bindRail();
-    this.$('rail-title').textContent = u.railLevels;
-  }
-
-  private levelRailHtml(): string {
-    const lv = this.level!;
-    const u = ui();
-    const copy = this.lvCopy(lv);
-    const result = compareGoal(this.state, lv.goal);
-    const solved = result.solved;
-    const items = result.checks
-      .map((c) => {
-        const cls = c.ok ? 'ok' : 'bad';
-        const mark = c.ok ? '✓' : '·';
-        const detail = c.detail ? ` — ${c.detail}` : '';
-        return `<li class="${cls}"><span class="mark">${mark}</span><span>${escapeHtml(c.label)}${escapeHtml(detail)}</span></li>`;
-      })
-      .join('');
-
-    const next = solved ? this.nextUnsolvedLevel() : null;
-    const nextHtml = solved
-      ? next
-        ? `<button type="button" class="next-btn" data-next-level="${next.id}">next: ${escapeHtml(next.name)} →</button>`
-        : ' 🎉 all levels solved'
-      : '';
-    return `
-      ${solved ? `<div class="solved-banner">★ ${escapeHtml(u.solved)} — ${escapeHtml(copy.name)}${nextHtml}</div>` : ''}
-      <h2 class="level-title-rail">${escapeHtml(copy.name)}</h2>
-      <div class="level-instructions">${escapeHtml(copy.instructions)}</div>
-      <div class="panel-header" style="padding-left:0;border:none">${escapeHtml(u.goalChecklist)}</div>
-      <ul class="goal-list">${items}</ul>
-      ${copy.hint ? `<div class="hint-box">${escapeHtml(u.hint)}\n${escapeHtml(copy.hint)}</div>` : ''}
-    `;
-  }
-
-  /** Sandbox empty state: progress + a button that opens the levels modal. */
-  private browseRailHtml(): string {
-    const u = ui();
-    const solvedCount = LEVELS.filter((l) => this.solvedIds.has(l.id)).length;
-    const pct = LEVELS.length ? Math.round((solvedCount / LEVELS.length) * 100) : 0;
-    const kept = u.progressKept
-      .replace('{solved}', String(solvedCount))
-      .replace('{total}', String(LEVELS.length));
-    return `<div class="browse-rail">
-      <p class="pick-challenge-p">${escapeHtml(kept)}</p>
-      <div class="rail-progress">
-        <span>progress ${solvedCount}/${LEVELS.length}</span>
-        <div class="rail-bar" role="progressbar" aria-valuenow="${solvedCount}" aria-valuemin="0" aria-valuemax="${LEVELS.length}"><div class="rail-bar-fill" style="width:${pct}%"></div></div>
-      </div>
-      <button type="button" class="browse-btn" data-open-levels>${escapeHtml(u.browseLevels)}</button>
-    </div>`;
   }
 
   // ── Levels modal (learn-sql LevelsModal parity) ─────────────────────────
@@ -949,51 +876,6 @@ export class App {
           <button type="button" class="primary" data-close-levels>${escapeHtml(u.close)}</button>
         </div>
       </div>`;
-  }
-
-  private helpRailHtml(): string {
-    return `<div class="help-table">
-      <b>pip</b><br/>
-      python -m venv NAME<br/>
-      activate NAME<br/>
-      pip install pkg[==ver]<br/>
-      pip install -r requirements.txt<br/>
-      pip uninstall pkg<br/>
-      pip list · freeze · show · check<br/><br/>
-      <b>conda</b><br/>
-      conda create -n NAME python=3.11<br/>
-      conda install pkg<br/>
-      conda remove pkg<br/>
-      conda list · conda env list<br/>
-      conda env export<br/>
-      conda env create -f environment.yml<br/><br/>
-      <b>uv</b><br/>
-      uv venv [NAME] [--python X.Y]<br/>
-      uv pip install pkg<br/>
-      uv init · uv add pkg<br/>
-      uv lock · uv sync · uv run<br/><br/>
-      <b>meta</b><br/>
-      levels · level id · goal · hint<br/>
-      solution · undo · reset · clear
-    </div>`;
-  }
-
-  private bindRail(): void {
-    this.root.querySelectorAll<HTMLButtonElement>('[data-open-levels]').forEach((btn) => {
-      btn.addEventListener('click', () => this.openLevelsModal());
-    });
-    this.root.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const lv = getLevel(btn.dataset.level ?? '');
-        if (lv) this.startLevel(lv);
-      });
-    });
-    this.root.querySelectorAll<HTMLButtonElement>('[data-next-level]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const lv = getLevel(btn.dataset.nextLevel ?? '');
-        if (lv) this.startLevel(lv);
-      });
-    });
   }
 }
 
