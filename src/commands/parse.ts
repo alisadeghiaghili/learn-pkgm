@@ -159,6 +159,9 @@ function parsePython(tokens: string[], raw: string): ParsedCommand {
   };
 }
 
+/** Long flags that are pure switches — they must never consume the next token. */
+const BOOLEAN_LONG_FLAGS = new Set(['require-hashes', 'no-deps', 'upgrade', 'force-reinstall']);
+
 function parseFlags(tokens: string[]): Record<string, string | boolean> {
   const flags: Record<string, string | boolean> = {};
   for (let i = 0; i < tokens.length; i++) {
@@ -170,6 +173,10 @@ function parseFlags(tokens: string[]): Record<string, string | boolean> {
         flags[t.slice(2, eq)] = t.slice(eq + 1);
       } else {
         const key = t.slice(2);
+        if (BOOLEAN_LONG_FLAGS.has(key)) {
+          flags[key] = true;
+          continue;
+        }
         const next = tokens[i + 1];
         if (next && !next.startsWith('-')) {
           flags[key] = next;

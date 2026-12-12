@@ -293,4 +293,30 @@ export const faLevels: Record<string, LevelCopy> = {
       'هر ابزار برای کار خودش. هدف هر سه محیط را با نوع درست به‌علاوه فایل‌های پروژه uv بررسی می‌کند — و محیط اضافه را نمی‌پذیرد.',
     hint: 'conda create -n geo python=3.11  ·  conda install gdal\nuv add requests rich\npipx install rich',
   },
+  'sec-01': {
+    name: 'نصب با hash تأییدشده',
+    instructions:
+      'هم‌تیمی امنیت‌دوستِ شما requirements.txt با digestهای `--hash` پین‌شده فرستاده.\n' +
+      'hash فایل را به artifact دقیق گره می‌زند: اگر حتی یک بایت از پکیج عوض شود، نصب باید شکست بخورد.\n\n' +
+      '  pip install --require-hashes -r requirements.txt\n\n' +
+      'هدف: requests و rich نصب و تأیید شده باشند. (یادداشت شبیه‌ساز: digestها جایگزین دترمینیستیک هستند، نه hash واقعی PyPI.)',
+    hint: 'pip install --require-hashes -r requirements.txt',
+  },
+  'sec-02': {
+    name: 'hash دستکاری‌شده شکست می‌خورد',
+    instructions:
+      'همان فایل — ولی digest مربوط به rich در مسیر جابه‌جا شده. pip باید کل تراکنش را رد کند: یک hash بد، همه چیز را آلوده می‌کند.\n\n' +
+      '  pip install --require-hashes -r requirements.txt\n\n' +
+      'خطا را بخوانید: نام پکیجی که hashاش نمی‌خواند در آن هست. هیچ چیز نصب نمی‌شود — این atomicity همان ویژگی است.',
+    hint: 'pip install --require-hashes -r requirements.txt',
+  },
+  'sec-03': {
+    name: 'تایپواسکوات',
+    instructions:
+      'requirements.txt از یک منبع ناشناس رسیده: `requezts==1.0.0`. چیزی به اسم اشتباه می‌آید — اول به نام خیلی دقیق نگاه کنید، بعد به WARNING پیام pip.\n\n' +
+      '1. نصبش کنید و WARNING ای که pip چاپ می‌کند را بخوانید\n' +
+      '2. محیط را تعمیر کنید: هم‌تیمی منظورش `requests` بوده\n\n' +
+      'هدف: پکیج واقعی داخل و جعلی خارج باشد.',
+    hint: 'pip install requezts==1.0.0  ·  pip uninstall requezts  ·  pip install requests',
+  },
 };

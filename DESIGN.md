@@ -58,6 +58,8 @@ Linear-style game shell — not a docs site, not a marketing page.
 3. **conda** — create env, install, environment.yml
 4. **uv** — venv, add/lock/sync, pyproject.toml
 5. **cross-tool** — when to pick which; lock vs freeze
+6. **advanced** — extras, editable installs, constraints, pipx, reproducibility
+7. **security** — hashes, tampering, typosquatting
 
 ## Visualization model
 

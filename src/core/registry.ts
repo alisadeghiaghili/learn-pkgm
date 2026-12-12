@@ -110,6 +110,16 @@ const packages: RegistryPackage[] = [
     blurb: 'SOCKS proxy socket wrapper — pulled by requests[socks].',
   },
   {
+    // WP-H teaching prop: a typosquatted name imitating `requests`.
+    name: 'requezts',
+    display: 'requezts',
+    versions: ['1.0.0'],
+    deps: {
+      '1.0.0': {},
+    },
+    blurb: 'Typosquatting placeholder — imitates requests. Never install.',
+  },
+  {
     name: 'click',
     display: 'click',
     versions: ['8.1.7', '8.0.4', '7.1.2'],

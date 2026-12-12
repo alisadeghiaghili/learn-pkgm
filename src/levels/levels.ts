@@ -5,6 +5,7 @@
  */
 
 import type { LevelDefinition } from '../core/types';
+import { simulatedHash } from '../core/hashes';
 
 export const LEVELS: LevelDefinition[] = [
   // ─── pip basics ───────────────────────────────────────────────
@@ -1253,6 +1254,127 @@ export const LEVELS: LevelDefinition[] = [
       'pipx install rich',
     ],
   },
+
+  // ─── security ─────────────────────────────────────────────────
+  {
+    id: 'sec-01',
+    series: 'security',
+    difficulty: 4,
+    name: 'Hash-verified install',
+    instructions:
+      'Your security-minded teammate sent a requirements.txt with pinned `--hash` digests.\n' +
+      'A hash binds the file to the exact artifact: change one byte of the package and the install must fail.\n\n' +
+      '  pip install --require-hashes -r requirements.txt\n\n' +
+      'Goal: requests + rich installed, verified. (Simulator note: digests are deterministic stand-ins, not real PyPI hashes.)',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+      files: {
+        requirementsIn: [
+          `requests==2.32.3 --hash=${simulatedHash('requests', '2.32.3')}`,
+          `rich==13.9.4 --hash=${simulatedHash('rich', '13.9.4')}`,
+        ],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'pip install --require-hashes -r requirements.txt',
+    solution: ['pip install --require-hashes -r requirements.txt'],
+  },
+  {
+    id: 'sec-02',
+    series: 'security',
+    difficulty: 4,
+    name: 'Tampered hash fails',
+    instructions:
+      'Same file — but rich\'s digest was swapped in transit. pip must refuse the WHOLE transaction: one bad hash poisons everything.\n\n' +
+      '  pip install --require-hashes -r requirements.txt\n\n' +
+      'Read the error: it names the package whose hash does not match. Nothing is installed — that atomicity is the feature.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+      files: {
+        requirementsIn: [
+          `requests==2.32.3 --hash=${simulatedHash('requests', '2.32.3')}`,
+          `rich==13.9.4 --hash=sha256:${'0'.repeat(64)}`,
+        ],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', absent: true },
+            { name: 'rich', absent: true },
+          ],
+        },
+      ],
+      asserts: [
+        (s) =>
+          s.history.some(
+            (h) =>
+              h.trim().toLowerCase().replace(/\s+/g, ' ') ===
+              'pip install --require-hashes -r requirements.txt',
+          ),
+      ],
+    },
+    par: 1,
+    hint: 'pip install --require-hashes -r requirements.txt',
+    solution: ['pip install --require-hashes -r requirements.txt'],
+  },
+  {
+    id: 'sec-03',
+    series: 'security',
+    difficulty: 5,
+    name: 'Typosquat',
+    instructions:
+      'A requirements.txt arrived from an unknown source: `requezts==1.0.0`. Something is off — look at the name VERY closely, then at pip\'s warning.\n\n' +
+      '1. Install it and read the WARNING pip prints\n' +
+      '2. Fix the env: the teammate meant `requests`\n\n' +
+      'The goal checks the real package is in and the impostor is out.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+      files: {
+        requirementsIn: ['requezts==1.0.0'],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'requezts', absent: true },
+          ],
+        },
+      ],
+    },
+    par: 3,
+    hint: 'pip install requezts==1.0.0  ·  pip uninstall requezts  ·  pip install requests',
+    solution: [
+      'pip install requezts==1.0.0',
+      'pip uninstall requezts',
+      'pip install requests',
+    ],
+  },
 ];
 
 export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb: string }> = [
@@ -1285,6 +1407,11 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
     id: 'advanced',
     title: 'advanced',
     blurb: 'extras, editable installs, constraints, pipx, reproducibility',
+  },
+  {
+    id: 'security',
+    title: 'security',
+    blurb: 'hashes, tampering, typosquatting',
   },
 ];
 

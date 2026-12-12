@@ -293,4 +293,30 @@ export const deLevels: Record<string, LevelCopy> = {
       'Jedes Tool für seinen Job. Das Ziel prüft alle drei Umgebungen vom RICHTIGEN TYP plus die uv-Projektdateien — und duldet keine zusätzlichen Umgebungen.',
     hint: 'conda create -n geo python=3.11  ·  conda install gdal\nuv add requests rich\npipx install rich',
   },
+  'sec-01': {
+    name: 'Hash-verifizierte Installation',
+    instructions:
+      'Ein sicherheitsbewusster Teamkollege hat eine requirements.txt mit gepinnten `--hash`-Digests geschickt.\n' +
+      'Hashs binden die Datei an das exakte Artefakt: ändert sich ein byte des Pakets, muss die Installation scheitern.\n\n' +
+      '  pip install --require-hashes -r requirements.txt\n\n' +
+      'Ziel: requests + rich installiert und verifiziert. (Simulator-Hinweis: Digests sind deterministische Ersatzwerte, keine echten PyPI-Hashs.)',
+    hint: 'pip install --require-hashes -r requirements.txt',
+  },
+  'sec-02': {
+    name: 'Manipulierter hash scheitert',
+    instructions:
+      'Dieselbe Datei — aber der rich-Digest wurde unterwegs ausgetauscht. pip muss die GESAMTE Transaktion ablehnen: ein fehlerhafter hash verunreinigt alles.\n\n' +
+      '  pip install --require-hashes -r requirements.txt\n\n' +
+      'Lies den Fehler: Er nennt das Paket, dessen hash nicht passt. Nichts wird installiert — diese Atomizität ist das Feature.',
+    hint: 'pip install --require-hashes -r requirements.txt',
+  },
+  'sec-03': {
+    name: 'Typosquatting',
+    instructions:
+      'Eine requirements.txt aus unbekanlicher Quelle: `requezts==1.0.0`. Etwas stimmt nicht — schau VERY closely auf den Namen, dann auf die WARNING-Meldung von pip.\n\n' +
+      '1. Installiere es und lies die WARNING, die pip ausgibt\n' +
+      '2. Repariere die Umgebung: der Teamkollege meinte `requests`\n\n' +
+      'Das Ziel prüft: echtes Paket drin, Impostor raus.',
+    hint: 'pip install requezts==1.0.0  ·  pip uninstall requezts  ·  pip install requests',
+  },
 };

@@ -32,6 +32,8 @@ import {
   splitSpecs,
   versionSatisfies,
 } from '../core/registry';
+import { parseHashes, simulatedHash } from '../core/hashes';
+import { typosquatWarning } from '../core/typosquat';
 import { resolve } from '../core/resolver';
 
 export interface ExecOutcome {
@@ -127,6 +129,48 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           return { state, result: fail([`Could not open constraints file ${cFlag}`]) };
         }
         constraints = clines.filter((l) => l && !l.startsWith('#') && !l.startsWith('-'));
+      }
+      // WP-H: strip `--hash=` tokens from requirement lines and verify them.
+      const hashCheck: Array<{ req: string; hashes: string[] }> = [];
+      for (let i = 0; i < reqs.length; i++) {
+        const { req, hashes } = parseHashes(reqs[i]);
+        reqs[i] = req;
+        if (hashes.length > 0) hashCheck.push({ req, hashes });
+      }
+      const requireHashes = cmd.flags['require-hashes'] === true;
+      if (requireHashes || hashCheck.length > 0) {
+        if (requireHashes) {
+          for (const r of reqs) {
+            const { name } = parseRequirement(r);
+            if (!hashCheck.some((h) => normalizeName(parseRequirement(h.req).name) === name)) {
+              return {
+                state,
+                result: fail([
+                  'ERROR: In --require-hashes mode, all requirements must have attached hashes, ' +
+                    `but ${r} does not.`,
+                ]),
+              };
+            }
+          }
+        }
+        for (const h of hashCheck) {
+          const { name, specs } = parseRequirement(h.req);
+          const pin = specs.find((s) => s.startsWith('=='));
+          if (!pin) continue; // ranges can't be hash-verified against one digest
+          const version = pin.slice(2);
+          const expected = simulatedHash(name, version);
+          if (!h.hashes.includes(expected)) {
+            return {
+              state,
+              result: fail([
+                'ERROR: THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE.',
+                `ERROR: ${name}==${version} — file declares ${h.hashes.join(', ')}`,
+                `ERROR: the verified simulator digest is ${expected}`,
+                'The file may have been tampered with — nothing was installed.',
+              ]),
+            };
+          }
+        }
       }
       if (reqs.length === 0) {
         return { state, result: fail(['ERROR: You must give at least one requirement to install']) };
@@ -898,6 +942,14 @@ function installInto(
     lines.push(`  Successfully uninstalled ${u.name}-${u.from}`);
     lines.push(`Successfully installed ${u.name}-${u.to}`);
   }
+
+  // WP-H: typosquatting warnings (educational — never block the install).
+  const warnings: string[] = [];
+  for (const r of reqs) {
+    const w = typosquatWarning(parseRequirement(r).name);
+    if (w) warnings.push(w);
+  }
+  lines.unshift(...warnings);
 
   return { state: nextState, result: ok(lines) };
 }

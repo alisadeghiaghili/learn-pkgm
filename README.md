@@ -49,8 +49,9 @@ npm run build    # static bundle in dist/
 4. **uv** — venv, project mode, lock & sync, remove
 5. **cross-tool** — when to pick which; freeze vs lock
 6. **advanced** — extras, editable installs, constraints files, pipx, python versions, reproducibility capstone
+7. **security** — `--require-hashes` verified installs, tamper detection, typosquatting warnings
 
-33 levels, difficulty 1–5, every level's goal machine-verified (solutions replay in
+36 levels, difficulty 1–5, every level's goal machine-verified (solutions replay in
 `tests/`, and no level is solvable without doing its lesson — see `tests/goal-quality.test.ts`).
 
 ## Languages

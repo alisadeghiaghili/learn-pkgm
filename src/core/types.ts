@@ -121,7 +121,14 @@ export interface LevelGoal {
 
 export interface LevelDefinition {
   id: string;
-  series: 'pip-basics' | 'pip-deps' | 'conda' | 'uv' | 'cross-tool' | 'advanced';
+  series:
+    | 'pip-basics'
+    | 'pip-deps'
+    | 'conda'
+    | 'uv'
+    | 'cross-tool'
+    | 'advanced'
+    | 'security';
   name: string;
   /** Markdown-ish plain text shown in the level rail. */
   instructions: string;

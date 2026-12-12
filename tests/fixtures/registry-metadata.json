@@ -59,6 +59,7 @@
     "chardet@4.0.0": { "source": "no-deps-knowledge", "deps": {} },
     "chardet@3.0.4": { "source": "no-deps-knowledge", "deps": {} },
     "pysocks@1.7.1": { "source": "no-deps-knowledge", "deps": {} },
+    "requezts@1.0.0": { "source": "no-deps-knowledge", "deps": {} },
 
     "click@8.1.7": { "source": "pypi-json:2026-12-12", "deps": {} },
     "click@8.0.4": { "source": "no-deps-knowledge", "deps": {} },
