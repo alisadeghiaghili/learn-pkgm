@@ -123,7 +123,7 @@ export function guideRegions(locale: Locale): GuideRegion[] {
       id: 'terminal',
       selector: '.panel.terminal',
       title: 'Terminal',
-      what: 'Where you type packaging commands: pip, conda, uv and python -m venv. ↑/↓ walk the command history.',
+      what: 'Where you type packaging commands: pip, conda, uv and python -m venv. Tab completes one word at a time (repeat to cycle candidates); ↑/↓ walk the command history.',
       how: 'Type a command (e.g. pip install flask) and press Enter.',
     },
     {

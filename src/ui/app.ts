@@ -23,8 +23,11 @@ import { renderGraph } from '../viz/graph';
 import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor, seriesCopyFor } from '../i18n';
 import { loadVisitorCount, readCachedCount, SEED_COUNT } from './visitor-counter';
 import { LessonModal, lessonStepsFromInstructions } from './lesson-modal';
+import { LevelCompleteModal } from './level-complete-modal';
+import { launchConfetti, playFanfare } from './confetti';
 import { UiGuideModal } from './ui-guide';
 import { showWelcomeModal } from './welcome';
+import { TabCompleter } from './completion';
 
 const GH_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
 const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
@@ -53,7 +56,10 @@ export class App {
   private sessionRestored = false;
   private globalEventsBound = false;
   private lessonModal: LessonModal | null = null;
+  private completeModal: LevelCompleteModal | null = null;
   private uiGuide: UiGuideModal | null = null;
+  /** Tab word-completion + ghost overlay on the terminal input (learn-dvc parity). */
+  private completer: TabCompleter | null = null;
   /** The welcome card shows once per page load (a locale switch must not re-open it). */
   private welcomeShown = false;
   /**
@@ -64,6 +70,13 @@ export class App {
    * before the learner has tried.
    */
   private failedOnce = false;
+  /**
+   * Per-visit win guard (learn-sql `solved` parity): the celebration fires on
+   * the unsolved → solved transition of a level visit, not on every command
+   * after the goal is met. Reset on level start/reset; a restored session in
+   * an already-solved state starts quiet.
+   */
+  private visitSolved = false;
 
   constructor(private root: HTMLElement) {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
@@ -76,6 +89,7 @@ export class App {
   private mount(): void {
     // mount() wipes root.innerHTML — any open lesson dialog / UI guide goes with it.
     this.lessonModal = null;
+    this.completeModal = null;
     this.uiGuide = null;
     this.root.innerHTML = this.shellHtml();
     this.bind();
@@ -155,9 +169,13 @@ export class App {
         <section class="panel terminal" dir="ltr">
           <div class="panel-header"><span class="dot"></span> terminal</div>
           <div class="term-scroll" id="term-scroll"></div>
+          <div class="term-hint" id="term-hint" hidden dir="ltr"></div>
           <div class="term-input-row">
             <span class="term-prompt" id="prompt">$</span>
-            <input class="term-input" id="term-input" spellcheck="false" autocomplete="off" placeholder="pip install requests" dir="ltr" aria-label="Terminal — type a packaging command" />
+            <div class="term-input-wrap" id="term-input-wrap">
+              <div class="term-ghost" id="term-ghost" aria-hidden="true"></div>
+              <input class="term-input" id="term-input" spellcheck="false" autocomplete="off" placeholder="pip install requests" dir="ltr" aria-label="Terminal — type a packaging command" />
+            </div>
           </div>
         </section>
         <section class="panel">
@@ -176,25 +194,41 @@ export class App {
 
   private bind(): void {
     const input = this.$<HTMLInputElement>('term-input');
+    // Tab word-completion + ghost suffix (learn-dvc parity). Candidates:
+    // current level's solution first, then the built-in library, then history.
+    this.completer = new TabCompleter(
+      input,
+      this.$('term-ghost'),
+      this.$('term-hint'),
+      {
+        getExtra: () => this.level?.solution ?? [],
+        getHistory: () => this.history,
+      },
+    );
+    this.completer.attach();
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         const line = input.value;
         input.value = '';
+        this.completer?.reset();
         void this.runLine(line);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         if (this.historyIdx > 0) {
           this.historyIdx--;
           input.value = this.history[this.historyIdx] ?? '';
+          this.completer?.reset();
         }
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         if (this.historyIdx < this.history.length - 1) {
           this.historyIdx++;
           input.value = this.history[this.historyIdx] ?? '';
+          this.completer?.reset();
         } else {
           this.historyIdx = this.history.length;
           input.value = '';
+          this.completer?.reset();
         }
       }
     });
@@ -267,6 +301,7 @@ export class App {
           this.closeNav();
           this.closeLevelsModal();
           this.closeLessonModal();
+          this.closeCompleteModal();
           this.closeUiGuide();
           this.closeWelcome();
         }
@@ -658,6 +693,8 @@ export class App {
     this.undoStack = [];
     // Solution gate (learn-sql): a fresh visit starts locked.
     this.failedOnce = false;
+    // Celebration guard (learn-sql): every level visit may celebrate once.
+    this.visitSolved = false;
     this.state = stateFromStart(lv.start);
     const copy = this.lvCopy(lv);
     this.println(`— level ${lv.id}: ${copy.name} —`, 'meta');
@@ -709,6 +746,9 @@ export class App {
       this.level = lv;
       this.state = st;
       this.undoStack = [];
+      // A restored session that already meets the goal must not pop the
+      // celebration on the next keystroke (learn-sql: `solved` on entry).
+      this.visitSolved = compareGoal(st, lv.goal).solved;
       this.println(`session restored — level ${lv.id}`, 'meta');
     } catch {
       try {
@@ -747,29 +787,74 @@ export class App {
       this.failedOnce = true;
       return;
     }
+    // Celebrate once per visit (learn-sql `solved` transition guard): extra
+    // commands after the goal is met must not re-open the modal.
+    if (this.visitSolved) return;
+    this.visitSolved = true;
     // Best command count improves on every win, even for already-solved levels.
     this.recordBest(this.level.id, this.state.commandCount);
-    if (this.solvedIds.has(this.level.id)) return;
-    this.solvedIds.add(this.level.id);
-    saveSolved(this.solvedIds);
-    this.println('', 'out');
-    this.println(`★ ${ui().solved} — ${this.lvCopy(this.level).name}`, 'ok');
-    const cmds = this.state.commandCount;
-    const par = this.level.par;
-    if (par) {
-      const score =
-        cmds <= par
-          ? 'under the ideal command count'
-          : `${cmds} commands (ideal ${par})`;
-      this.println(`  ${score}`, 'ok');
+    const firstSolve = !this.solvedIds.has(this.level.id);
+    if (firstSolve) {
+      this.solvedIds.add(this.level.id);
+      saveSolved(this.solvedIds);
+      this.println('', 'out');
+      this.println(`★ ${ui().solved} — ${this.lvCopy(this.level).name}`, 'ok');
+      const cmds = this.state.commandCount;
+      const par = this.level.par;
+      if (par) {
+        const score =
+          cmds <= par
+            ? 'under the ideal command count'
+            : `${cmds} commands (ideal ${par})`;
+        this.println(`  ${score}`, 'ok');
+      }
+      const next = this.nextUnsolvedLevel();
+      this.println(
+        next
+          ? `  next: level ${next.id} — ${this.lvCopy(next).name} (type: level ${next.id})`
+          : '  🎉 all levels solved',
+        'meta',
+      );
     }
+    // Celebration modal + confetti + fanfare (learn-sql LevelCompleteModal parity).
+    this.openCompleteModal();
+  }
+
+  // ── Level-complete celebration (learn-sql LevelCompleteModal parity) ────
+
+  private openCompleteModal(): void {
+    const lv = this.level;
+    if (!lv) return;
+    this.closeCompleteModal();
     const next = this.nextUnsolvedLevel();
-    this.println(
-      next
-        ? `  next: level ${next.id} — ${this.lvCopy(next).name} (type: level ${next.id})`
-        : '  🎉 all levels solved',
-      'meta',
-    );
+    this.completeModal = new LevelCompleteModal(this.root, {
+      levelName: this.lvCopy(lv).name,
+      commandsUsed: this.state.commandCount,
+      par: lv.par,
+      solvedCount: this.solvedIds.size,
+      totalLevels: LEVELS.length,
+      nextName: next ? this.lvCopy(next).name : null,
+      onClose: () => {
+        this.closeCompleteModal();
+        this.focusInput();
+      },
+      onNext: () => {
+        this.closeCompleteModal();
+        if (next) this.startLevel(next);
+      },
+      onBrowse: () => {
+        this.closeCompleteModal();
+        this.openLevelsModal();
+      },
+    });
+    this.completeModal.open();
+    launchConfetti(4500);
+    playFanfare();
+  }
+
+  private closeCompleteModal(): void {
+    this.completeModal?.close();
+    this.completeModal = null;
   }
 
   private refresh(): void {

@@ -88,6 +88,25 @@ export interface UiCopy {
   uiGuideIntro: string;
   uiGuideHighlight: string;
   uiGuideHowTo: string;
+  // Level-clear celebration (learn-sql LevelCompleteModal parity)
+  completeTitle: string;
+  levelClearedBadge: string;
+  celebrateCheer1: string;
+  celebrateCheer2: string;
+  /** "{n}" commands executed, "{par}" the ideal count. */
+  statsLine: string;
+  /** "{solved}" of "{total}" levels solved. */
+  progressKept: string;
+  shareTitle: string;
+  copyPost: string;
+  copyOk: string;
+  copyFail: string;
+  /** "Next Level: {name}" */
+  nextLevelButton: string;
+  baskInIt: string;
+  browseLevels: string;
+  /** Shown in the modal when the whole curriculum is finished. */
+  allDoneMessage: string;
 }
 
 /** Localized series title/blurb override for the levels modal. */
