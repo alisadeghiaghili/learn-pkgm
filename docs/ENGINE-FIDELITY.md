@@ -36,7 +36,7 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | Env vars | VIRTUAL_ENV/PATH affect tool choice | Not modeled; `activate`/`deactivate` manage state | pip-10 teaches verification instead |
 | pip versions / self-upgrade | `python -m pip install -U pip` | pip@registry versions exist; self-upgrade narrated | pip-09 (Phase 1) |
 | Windows specifics | `py` launcher, path separators, execution policy | Separator-tolerant activation parsing; no launcher model | Fidelity note only |
-| Lesson modal steps | — (UI, not tool) | Instructions split into steps per blank-line block; a trailing block merges into the previous step **only** if it starts with `Command(s):` / `Befehl(e):` / `دستورها:` | Level-writing contract: keep briefs to intro + mission + `Commands:`-prefixed trailing note (2 steps), or accept 3 steps. app-smoke asserts pip-01's 2-step structure |
+| Lesson modal steps | — (UI, not tool) | Instructions split into steps per blank-line block; each block is rendered line-by-line, so numbered/bulleted steps appear as vertical lists (issue #3 fix, `tests/lesson-modal.test.ts`). A trailing block merges into the previous step **only** if it starts with `Command:`/`Commands:` (en), `Befehl:`/`Befehle:` (de), or `دستور:`/`دستورها:` (fa) | Level-writing contract: keep briefs to intro + mission + `Commands:`-prefixed trailing note (2 steps), or accept 3 steps. app-smoke asserts pip-01's 2-step structure |
 
 ## Known fidelity debts (tracked, not yet paid)
 

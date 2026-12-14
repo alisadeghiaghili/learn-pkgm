@@ -49,26 +49,31 @@ npm run build    # static bundle in dist/
 | Tool | Commands |
 |------|----------|
 | venv | `python -m venv NAME`, `activate NAME`, `deactivate` |
-| pip | `install`, `install -r`, `uninstall`, `list`, `freeze`, `show`, `check` |
-| conda | `create -n`, `install`, `remove`, `list`, `env list`, `env export`, `env create -f` |
-| uv | `venv`, `pip install/list/freeze/uninstall`, `init`, `add`, `remove`, `lock`, `sync`, `run` |
+| pip | `install` (pins, `-U`, `-i`, `--require-hashes`, `--require-attestations`), `install -r`, `uninstall`, `list` (`--outdated`), `freeze`, `show`, `check`, `index versions` |
+| conda | `create -n`, `install`, `remove`, `list`, `env list`, `env export`, `env create -f`, `env remove -n` |
+| uv | `venv`, `pip install/list/freeze/uninstall`, `init`, `add` (`--dev`), `remove`, `lock`, `sync` (`--frozen`/`--locked`/`--no-dev`/`--python`), `run`, `tool`/`uvx` |
+| poetry | `new`, `add`, `install`, `lock`, `remove`, `show` (pyproject.toml + poetry.lock) |
+| shell | `pip-audit`, `pipx`, `python -c` (simulated interpreter check), `echo`, `clear` |
 | meta | `levels`, `level <id>`, `goal`, `hint`, `solution`, `undo`, `reset`, `clear`, `sandbox` |
 
 `pip freeze` writes `requirements.txt` (same effect as `pip freeze > requirements.txt`).
 `conda env export` writes `environment.yml` and locks the env.
 `uv add` / `uv lock` / `uv sync` maintain `pyproject.toml` + `uv.lock`.
+`poetry add` / `poetry lock` maintain `pyproject.toml` + `poetry.lock`.
 
 ## Level series
 
-1. **pip basics** — venv, install, pin, uninstall (and the orphan truth), metadata, env switching
-2. **pip deps** — transitive trees, requirements.txt in/out, legacy stacks, freeze, range specifiers, real conflicts, diagnosis
-3. **conda** — create, non-Python stacks (GDAL), environment.yml, removal, pip mixing
-4. **uv** — venv, project mode, lock & sync, remove
-5. **cross-tool** — when to pick which; freeze vs lock
-6. **advanced** — extras, editable installs, constraints files, pipx, python versions, reproducibility capstone
-7. **security** — `--require-hashes` verified installs, tamper detection, typosquatting warnings
+1. **pip basics** (9) — venv, install, pin, uninstall (and the orphan truth), metadata, env switching, mirror, upkeep, which-env
+2. **pip deps** (11) — transitive trees, requirements.txt in/out, legacy stacks, freeze, range specifiers, real conflicts, diagnosis, upgrade/downgrade drills, resolver honesty
+3. **conda** (7) — create, non-Python stacks (GDAL), environment.yml out and back in, removal, pip mixing, inventory
+4. **uv** (12) — venv, pip interface, project mode, lock & sync, remove, stale locks, run, prune, requires-python, CI idiom, dev deps
+5. **poetry** (6) — poetry new/add/install/remove/show and the lock-refresh cycle
+6. **cross-tool** (4) — when to pick which; freeze vs lock; poetry.lock vs freeze; legacy migration
+7. **advanced** (11) — extras, editable installs, constraints files, pipx, python versions, build-your-own package, reproducibility
+8. **security** (7) — `--require-hashes` verified installs, tamper detection, typosquatting, index versions, the audit cycle, attestations
+9. **capstone** (3) — graduation drills: fresh-machine reproduction, one lock for dev + prod, the hardened migration (contract: `docs/GRADUATE-CHECKLIST.md`)
 
-36 levels, difficulty 1–5, every level's goal machine-verified (solutions replay in
+70 levels, difficulty 1–5, every level's goal machine-verified (solutions replay 70/70 in
 `tests/`, and no level is solvable without doing its lesson — see `tests/goal-quality.test.ts`).
 
 ## Languages

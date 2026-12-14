@@ -23,6 +23,11 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 
 - **License** — now Apache License 2.0 (matching learn-sql): LICENSE file
   added, `package.json` license field and README badge/section updated.
+- **Docs** — README + DESIGN synced with the shipped course (70 levels · 9 series
+  incl. poetry & capstone; tool surface extended: poetry, `uv tool`/`uvx`, `pip-audit`,
+  pipx, `conda env remove`); ENGINE-FIDELITY corrected to the lesson modal's real
+  command-prefix family (`Command:`/`Commands:` …) and its vertical-list rendering;
+  roadmap status banner added.
 
 ### Fixed
 

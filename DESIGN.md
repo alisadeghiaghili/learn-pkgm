@@ -27,6 +27,7 @@ Linear-style game shell — not a docs site, not a marketing page.
 | accent      | `#F5A524` | packages / primary CTA       |
 | uv          | `#5B8DEF` | uv tooling / active env      |
 | conda       | `#3DDC97` | conda tooling / success      |
+| dep         | `#A78BFA` | dependency (transitive) packages — chips + DAG nodes (fill `#2B2844`) |
 | danger      | `#FF6B6B` | errors / missing goal        |
 | border      | `#2C3844` | hairlines                    |
 
@@ -53,19 +54,22 @@ Linear-style game shell — not a docs site, not a marketing page.
 
 ## Level series (worlds)
 
-1. **pip basics** — venv, install, list, uninstall
-2. **pip deps** — transitive deps, pins, requirements.txt
-3. **conda** — create env, install, environment.yml
-4. **uv** — venv, add/lock/sync, pyproject.toml
-5. **cross-tool** — when to pick which; lock vs freeze
-6. **advanced** — extras, editable installs, constraints, pipx, reproducibility
-7. **security** — hashes, tampering, typosquatting
+1. **pip basics** — venv, install, list, uninstall, metadata, env switching
+2. **pip deps** — transitive deps, pins, requirements.txt, conflicts, resolver honesty
+3. **conda** — create env, install, environment.yml, pip mixing
+4. **uv** — venv, add/lock/sync, pyproject.toml, tool/uvx
+5. **poetry** — poetry projects, lock cycle, show/remove
+6. **cross-tool** — when to pick which; lock vs freeze
+7. **advanced** — extras, editable installs, constraints, pipx, python versions, build-your-own
+8. **security** — hashes, tampering, typosquatting, audit cycle, attestations
+9. **capstone** — graduation drills (fresh machine, dev+prod from one lock, hardened migration)
 
 ## Visualization model
 
 - Env cards (kind badge: venv / conda / uv)
-- Package chips inside cards (requested vs transitive)
-- Dependency DAG for the active env
+- Package chips inside cards (requested = accent outline + fill, transitive = violet `dep`
+  outline; cards auto-size to their chip rows so chips never overflow — issue #2)
+- Dependency DAG for the active env (requested vs dependency colors + legend — issue #1)
 - Project file ledger (requirements.txt, environment.yml, pyproject.toml, uv.lock)
 
 ## Win condition
