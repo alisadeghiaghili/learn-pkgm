@@ -4,7 +4,7 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
-## Unreleased
+## v1.12.0 — 2026-12-14
 
 ### Added
 
