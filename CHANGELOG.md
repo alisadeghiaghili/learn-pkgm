@@ -4,10 +4,36 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
-## Unreleased
+## v1.4.0 — 2026-12-14
+
+### Added
+
+- **Phase 0 — fidelity foundation** (ENRICHMENT-ROADMAP v2.1): the engine now
+  behaves like the real tools where it used to diverge silently.
+  - Real activation forms accepted: `source .venv/bin/activate`,
+    `.venv\Scripts\activate(.bat)`, `.\.venv\Scripts\Activate.ps1`,
+    `dir/bin/activate`. pip-01/pip-06/adv-06 teach the real per-OS forms
+    (en/fa/de); reference solutions no longer use the simulator-only
+    `activate X` shortcut (still accepted, disclosed as convenience).
+  - `python -m pip …` routes to pip — previously a silent no-op for the most
+    common real invocation form.
+  - `pip show` prints a `Location:` line — "an env is a directory" made visible.
+  - New suite `tests/phase0.test.ts` (20 tests).
+- **Four new levels** (enrichment batch 1): deps-08 "The upgrade dance",
+  deps-09 "Compatible releases" (`~=`), uv-06 "The stale lock",
+  sec-04 "The missing hash" — each with full fa/de copies.
+- **`?` help tour**: learn-sql-style UI guide with highlight tour.
+- **Docs**: `ENRICHMENT-ROADMAP` (v2.1 — six phases around ten graduation
+  job stories), `PKG-SYLLABUS-COVERAGE` (job-story-first checklist,
+  re-audited per phase), `ENGINE-FIDELITY` (real-vs-simulated ledger with
+  the standing disclosure rule).
 
 ### Changed
 
+- **Bare `pip install pkg` no longer upgrades** (fidelity gate): with the
+  package already installed it prints "Requirement already satisfied" and
+  changes nothing — exactly like real pip. In-place version changes require
+  `-U`/`--upgrade` or an explicit spec. conda/uv semantics unchanged.
 - **Welcome page now matches the learn-sql / learn-dvc suite**: the old
   first-run-only English onboarding overlay is replaced by the suite landing
   card (`ui/welcome.ts` — learn-sql `WelcomeDialog` / learn-dvc `showModal`
