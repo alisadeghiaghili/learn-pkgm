@@ -244,6 +244,27 @@ function compareFiles(
     }
   }
 
+  if ('poetryLock' in files) {
+    const want = files.poetryLock;
+    const have = state.files.poetryLock;
+    if (want === true) {
+      checks.push({
+        label: 'poetry.lock exists',
+        ok: !!have && (have.packages?.length ?? 0) > 0,
+      });
+    } else if (want && typeof want === 'object') {
+      const w = want as { packages?: Array<{ name: string; version: string }> };
+      let ok = !!have;
+      for (const p of w.packages ?? []) {
+        const hit = have?.packages.find(
+          (x) => x.name === normalizeName(p.name) && x.version === p.version,
+        );
+        if (!hit) ok = false;
+      }
+      checks.push({ label: 'poetry.lock contents', ok });
+    }
+  }
+
   return checks;
 }
 

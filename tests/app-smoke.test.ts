@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/ui/app';
 import { setLocale } from '../src/i18n';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, SERIES } from '../src/levels/levels';
 
 function mountApp(): HTMLElement {
   document.body.innerHTML = '<div id="app"></div>';
@@ -415,7 +415,7 @@ describe('App shell — WP-F UX', () => {
       'solved 3',
     );
     // One block per series, one row per level.
-    expect(root.querySelectorAll('#levels-backdrop .series-block')).toHaveLength(7);
+    expect(root.querySelectorAll('#levels-backdrop .series-block')).toHaveLength(SERIES.length);
     expect(root.querySelectorAll('#levels-backdrop .level-row')).toHaveLength(LEVELS.length);
     // Unsolved rows carry difficulty dots with an accessible label.
     const row = root.querySelector('#levels-backdrop [data-level="pip-01"]');

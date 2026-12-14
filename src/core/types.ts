@@ -5,7 +5,7 @@
  * ProjectState clone; UI reads snapshots.
  */
 
-export type ToolKind = 'pip' | 'conda' | 'uv';
+export type ToolKind = 'pip' | 'conda' | 'uv' | 'poetry';
 export type EnvKind = 'venv' | 'conda' | 'uv';
 export type SourceTool = ToolKind;
 
@@ -60,6 +60,10 @@ export interface ProjectFiles {
     dependencies: string[];
   };
   uvLock?: {
+    packages: Array<{ name: string; version: string }>;
+  };
+  /** poetry.lock — resolver output, same shape as uvLock. */
+  poetryLock?: {
     packages: Array<{ name: string; version: string }>;
   };
   requirementsIn?: string[];
@@ -128,6 +132,7 @@ export interface LevelDefinition {
     | 'pip-deps'
     | 'conda'
     | 'uv'
+    | 'poetry'
     | 'cross-tool'
     | 'advanced'
     | 'security';

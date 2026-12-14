@@ -471,4 +471,69 @@ export const deLevels: Record<string, LevelCopy> = {
       'Das Ziel prüft: der FINALE Zustand ist editable (der Flag ist jetzt Teil der Umgebung).',
     hint: 'pip install .  ·  pip uninstall mylib  ·  pip install -e .',
   },
+  'p-01': {
+    name: 'poetry new',
+    instructions:
+      'Poetry startet Projekte anders — das Tool besitzt die Projektdatei:\n\n' +
+      '  poetry new myapp\n\n' +
+      'Im Ledger siehst du pyproject.toml auftauchen (der Simulator schreibt es in den Projekt-Root, ' +
+      'nicht in einen Unterordner — offengelegt). Weiter: poetry add.',
+    hint: 'poetry new myapp',
+  },
+  'p-02': {
+    name: 'poetry add',
+    instructions:
+      'Füge die erste Abhängigkeit hinzu — poetry trägt sie in pyproject.toml ein, installiert sie ' +
+      'in .venv und schreibt poetry.lock:\n\n' +
+      '  poetry add flask\n\n' +
+      'Alle drei Artefakte erscheinen im Ledger.',
+    hint: 'poetry add flask',
+  },
+  'p-03': {
+    name: 'Lock auffrischen',
+    instructions:
+      'poetry.lock ist ein SNAPSHOT. Diese Umgebung wurde aus dem Lock von letztem Monat installiert ' +
+      '(requests 2.31.0, rich 13.7.1).\n\n' +
+      '  poetry lock\n\n' +
+      'Löst neu auf und schreibt das Artefakt neu — dieselbe Lektion wie uv lock: der Lock hat sich ' +
+      'geändert, aber noch wurde nichts installiert.',
+    hint: 'poetry lock',
+  },
+  'p-04': {
+    name: 'poetry install',
+    instructions:
+      'Ein leerer Rechner, ein vollständiger Lock. poetry install erstellt .venv und installiert ' +
+      'GENAU die Lock-Menge — nicht die neuesten PyPI-Versionen, die gelockten:\n\n' +
+      '  poetry install',
+    hint: 'poetry install',
+  },
+  'p-05': {
+    name: 'poetry remove',
+    instructions:
+      'Das Produkt hat rich gestrichen:\n\n' +
+      '  poetry remove rich\n\n' +
+      'poetry entfernt es aus pyproject.toml, deinstalliert es und invalidiert poetry.lock ' +
+      '(wird beim nächsten lock/install neu erzeugt) — dieselbe Lektion wie uv remove.',
+    hint: 'poetry remove rich',
+  },
+  'p-06': {
+    name: 'poetry show',
+    instructions:
+      'Inspektion mit poetrys eigenen Augen:\n\n' +
+      '1. `poetry show` — die Tabelle der Pakete in der Umgebung\n' +
+      '2. `poetry show --tree` — der Abhängigkeitsbaum\n\n' +
+      'Das Ziel prüft: beide wurden ausgeführt (die Engine merkt sich deine Befehle).',
+    hint: 'poetry show  ·  poetry show --tree',
+  },
+  'x-03': {
+    name: 'poetry.lock vs freeze',
+    instructions:
+      'Ein Stack, zwei Artefakt-Philosophien:\n\n' +
+      '1. poetry-Welt: `poetry add requests` → poetry.lock — Resolver-Output mit vollständigem ' +
+      'gelöstem Graph\n' +
+      '2. pip-Welt: `pip freeze` in derselben Umgebung → requirements.txt — flache Pins\n\n' +
+      'Mache beides, dann vergliche die beiden Dateien im Ledger: der Lock trägt den gelösten ' +
+      'Graph; freeze listet nur, was installiert ist.',
+    hint: 'poetry add requests  ·  pip freeze',
+  },
 };

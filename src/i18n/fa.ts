@@ -117,6 +117,10 @@ export const fa: Catalog = {
       title: 'uv',
       blurb: 'venv، حالت پروژه، lock و sync، حذف',
     },
+    poetry: {
+      title: 'poetry',
+      blurb: 'فایل پروژه، add و lock و install و remove، درخت وابستگی، lock در برابر freeze',
+    },
     'cross-tool': {
       title: 'میان‌ابزاری',
       blurb: 'کدام ابزار را انتخاب کنیم؛ freeze در برابر lock',

@@ -469,4 +469,67 @@ export const faLevels: Record<string, LevelCopy> = {
       'هدف بررسی می‌کند وضعیت نهایی editable باشد (پرچمش حالا بخشی از محیط است).',
     hint: 'pip install .  ·  pip uninstall mylib  ·  pip install -e .',
   },
+  'p-01': {
+    name: 'poetry new',
+    instructions:
+      'Poetry پروژه‌ها را متفاوت شروع می‌کند — ابزار خودش فایل پروژه را در اختیار دارد:\n\n' +
+      '  poetry new myapp\n\n' +
+      'در ledger می‌بینید pyproject.toml ظاهر می‌شود (شبیه‌ساز آن را در ریشه‌ی پروژه می‌نویسد، ' +
+      'نه در زیرپوشه — افشا شده). بعد: poetry add.',
+    hint: 'poetry new myapp',
+  },
+  'p-02': {
+    name: 'poetry add',
+    instructions:
+      'وابستگی اول را اضافه کنید — poetry آن را در pyproject.toml ثبت می‌کند، در .venv نصب می‌کند ' +
+      'و poetry.lock می‌نویسد:\n\n' +
+      '  poetry add flask\n\n' +
+      'هر سه artifact در ledger ظاهر می‌شوند.',
+    hint: 'poetry add flask',
+  },
+  'p-03': {
+    name: 'نوسازی lock',
+    instructions:
+      'poetry.lock یک SNAPshot است. این محیط از قفل ماه گذشته نصب شده (requests 2.31.0، rich 13.7.1).\n\n' +
+      '  poetry lock\n\n' +
+      'دوباره resolve می‌کند و artifact را بازنویسی می‌کند — همان درس uv lock: قفل عوض شده، ' +
+      'ولی هنوز چیز نصب نشده.',
+    hint: 'poetry lock',
+  },
+  'p-04': {
+    name: 'poetry install',
+    instructions:
+      'یک ماشین خالی، یک lock کامل. poetry install ‏.venv می‌سازد و دقیقاً مجموعه‌ی قفل را نصب ' +
+      'می‌کند — نه جدیدترین نسخه‌های PyPI را، نسخه‌های قفل‌شده را:\n\n' +
+      '  poetry install',
+    hint: 'poetry install',
+  },
+  'p-05': {
+    name: 'poetry remove',
+    instructions:
+      'محصول rich را حذف کرد:\n\n' +
+      '  poetry remove rich\n\n' +
+      'poetry آن را از pyproject.toml حذف می‌کند، از محیط uninstall می‌کند و poetry.lock را ' +
+      'بی‌اعتبار می‌کند (در lock/install بعدی بازتولید می‌شود) — همان درس uv remove.',
+    hint: 'poetry remove rich',
+  },
+  'p-06': {
+    name: 'poetry show',
+    instructions:
+      'بازرسی با چشم‌های خود poetry:\n\n' +
+      '1. ‏`poetry show` — جدول بسته‌های محیط\n' +
+      '2. ‏`poetry show --tree` — درخت وابستگی\n\n' +
+      'هدف بررسی می‌کند هر دو اجرا شده‌اند (موتور دستورات شما را به خاطر می‌سپارد).',
+    hint: 'poetry show  ·  poetry show --tree',
+  },
+  'x-03': {
+    name: 'poetry.lock در برابر freeze',
+    instructions:
+      'یک stack، دو فلسفه‌ی artifact:\n\n' +
+      '1. دنیای poetry: ‏`poetry add requests` → poetry.lock — خروجی resolver با گراف کامل حل‌شده\n' +
+      '2. دنیای pip: ‏`pip freeze` در همان محیط → requirements.txt — پین‌های تخت\n\n' +
+      'هر دو را انجام دهید، بعد دو فایل را در ledger مقایسه کنید: قفل، گراف حل‌شده را با خود دارد؛ ' +
+      'freeze فقط آنچه نصب است را لیست می‌کند.',
+    hint: 'poetry add requests  ·  pip freeze',
+  },
 };

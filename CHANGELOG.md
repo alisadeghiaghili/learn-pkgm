@@ -4,6 +4,26 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.7.0 — 2026-12-14
+
+### Added
+
+- **Phase 3a — poetry track** (7 new levels): p-01 "poetry new", p-02
+  "poetry add", p-03 "Refresh the lock", p-04 "poetry install" (exact lock
+  replay — locked versions, not newest), p-05 "poetry remove", p-06 "poetry
+  show" (+ `--tree`), x-03 "poetry.lock vs freeze". Full fa/de copies and
+  localized series title/blurb.
+- **Poetry engine**: `poetry new/init/add/install/lock/remove/show` with
+  `PKG@spec` syntax, `poetry.lock` file slot (subset-checkable in goals),
+  `.venv` project env so pip freeze/list introspection works, poetry-style
+  install output ("Extracting archive", "Writing lock file").
+- **Docs**: ENGINE-FIDELITY gains the poetry simplification table (project
+  root instead of subdirectory, pip-style pins instead of caret constraints,
+  implicit lock on install, one-level tree), PKG-SYLLABUS-COVERAGE updated
+  (poetry.lock 🟢, 59/59 replay).
+- **Tests**: `tests/phase3a.test.ts` (13 engine tests); app-smoke series count
+  made dynamic (was hardcoded 7).
+
 ## v1.6.0 — 2026-12-14
 
 ### Added

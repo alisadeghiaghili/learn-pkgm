@@ -1364,6 +1364,269 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'uv sync',
     solution: ['uv sync'],
   },
+  {
+    id: 'p-01',
+    series: 'poetry',
+    difficulty: 1,
+    name: 'poetry new',
+    instructions:
+      'Poetry starts projects differently — the tool owns the project file:\n\n' +
+      '  poetry new myapp\n\n' +
+      'The ledger shows pyproject.toml appear (the simulator writes it into the project root ' +
+      'instead of a subdirectory — disclosed). Next: poetry add.',
+    start: { envs: [], activeEnv: null },
+    goal: {
+      envs: [],
+      files: {
+        pyprojectToml: { name: 'myapp', dependencies: [] },
+      },
+    },
+    par: 1,
+    hint: 'poetry new myapp',
+    solution: ['poetry new myapp'],
+  },
+  {
+    id: 'p-02',
+    series: 'poetry',
+    difficulty: 2,
+    name: 'poetry add',
+    instructions:
+      'Add the first dependency — poetry records it in pyproject.toml, installs it into .venv, ' +
+      'and writes poetry.lock:\n\n' +
+      '  poetry add flask\n\n' +
+      'All three artifacts appear in the ledger.',
+    start: {
+      envs: [],
+      activeEnv: null,
+      files: {
+        pyprojectToml: { name: 'myapp', dependencies: [] },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'flask', version: '3.0.3', requested: true }],
+        },
+      ],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { dependencies: ['flask'] },
+        poetryLock: { packages: [{ name: 'flask', version: '3.0.3' }] },
+      },
+    },
+    par: 1,
+    hint: 'poetry add flask',
+    solution: ['poetry add flask'],
+  },
+  {
+    id: 'p-03',
+    series: 'poetry',
+    difficulty: 3,
+    name: 'Refresh the lock',
+    instructions:
+      'poetry.lock is a SNAPSHOT. This env was installed from last month\'s lock (requests 2.31.0, ' +
+      'rich 13.7.1).\n\n' +
+      '  poetry lock\n\n' +
+      'Re-resolves and rewrites the artifact — same lesson as uv lock: the lock changed, but nothing ' +
+      'was reinstalled yet.',
+    start: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'rich', version: '13.7.1', requested: true },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { name: 'shop', dependencies: ['requests', 'rich'] },
+        poetryLock: {
+          packages: [
+            { name: 'requests', version: '2.31.0' },
+            { name: 'rich', version: '13.7.1' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [],
+      files: {
+        poetryLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'rich', version: '13.9.4' },
+          ],
+        },
+      },
+    },
+    par: 1,
+    hint: 'poetry lock',
+    solution: ['poetry lock'],
+  },
+  {
+    id: 'p-04',
+    series: 'poetry',
+    difficulty: 3,
+    name: 'poetry install',
+    instructions:
+      'An empty machine, a complete lock. poetry install creates .venv and installs EXACTLY the ' +
+      'locked set — not the newest versions on PyPI, the locked ones:\n\n' +
+      '  poetry install',
+    start: {
+      envs: [],
+      activeEnv: null,
+      files: {
+        pyprojectToml: { name: 'shop', dependencies: ['requests', 'rich'] },
+        poetryLock: {
+          packages: [
+            { name: 'requests', version: '2.31.0' },
+            { name: 'certifi', version: '2023.11.17' },
+            { name: 'charset-normalizer', version: '3.3.2' },
+            { name: 'idna', version: '3.7' },
+            { name: 'urllib3', version: '2.0.7' },
+            { name: 'rich', version: '13.7.1' },
+            { name: 'markdown-it-py', version: '2.2.0' },
+            { name: 'pygments', version: '2.17.2' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'rich', version: '13.7.1', requested: true },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+    },
+    par: 1,
+    hint: 'poetry install',
+    solution: ['poetry install'],
+  },
+  {
+    id: 'p-05',
+    series: 'poetry',
+    difficulty: 2,
+    name: 'poetry remove',
+    instructions:
+      'The product dropped rich:\n\n' +
+      '  poetry remove rich\n\n' +
+      'poetry drops it from pyproject.toml, uninstalls it from the env, and INVALIDATES poetry.lock ' +
+      '(it regenerates on the next lock/install) — the same lesson as uv remove.',
+    start: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+            { name: 'markdown-it-py', version: '3.0.0' },
+            { name: 'pygments', version: '2.18.0' },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { name: 'shop', dependencies: ['requests', 'rich'] },
+        poetryLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'rich', version: '13.9.4' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', absent: true },
+          ],
+        },
+      ],
+      files: {
+        pyprojectToml: { dependencies: ['requests'] },
+      },
+    },
+    par: 1,
+    hint: 'poetry remove rich',
+    solution: ['poetry remove rich'],
+  },
+  {
+    id: 'p-06',
+    series: 'poetry',
+    difficulty: 3,
+    name: 'poetry show',
+    instructions:
+      'Inspect with poetry\'s own eyes:\n\n' +
+      '1. `poetry show` — the table of packages in the env\n' +
+      '2. `poetry show --tree` — the dependency tree\n\n' +
+      'The goal checks both ran (the engine remembers your commands).',
+    start: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'flask', version: '3.0.3', requested: true },
+            { name: 'blinker', version: '1.8.2' },
+            { name: 'click', version: '8.1.7' },
+            { name: 'itsdangerous', version: '2.2.0' },
+            { name: 'jinja2', version: '3.1.4' },
+            { name: 'markupsafe', version: '2.1.5' },
+            { name: 'werkzeug', version: '3.0.4' },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { name: 'myapp', dependencies: ['flask'] },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'flask', version: '3.0.3', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) =>
+          s.history.some(
+            (h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'poetry show',
+          ),
+        (s) =>
+          s.history.some(
+            (h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'poetry show --tree',
+          ),
+      ],
+    },
+    par: 2,
+    hint: 'poetry show  ·  poetry show --tree',
+    solution: ['poetry show', 'poetry show --tree'],
+  },
 
   // ─── cross-tool ───────────────────────────────────────────────
   {
@@ -1466,6 +1729,43 @@ export const LEVELS: LevelDefinition[] = [
       'uv init',
       'uv add requests rich',
     ],
+  },
+  {
+    id: 'x-03',
+    series: 'cross-tool',
+    difficulty: 5,
+    name: 'poetry.lock vs freeze',
+    instructions:
+      'One stack, two artifact philosophies:\n\n' +
+      '1. poetry world: `poetry add requests` → poetry.lock — resolver output carrying the full ' +
+      'resolved graph\n' +
+      '2. pip world: `pip freeze` in the same env → requirements.txt — flat pins\n\n' +
+      'Do both, then compare the two files in the ledger: the lock carries the resolved graph; ' +
+      'freeze lists only what is installed.',
+    start: {
+      envs: [],
+      activeEnv: null,
+      files: {
+        pyprojectToml: { name: 'shop', dependencies: [] },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'requests', version: '2.32.3', requested: true }],
+        },
+      ],
+      files: {
+        poetryLock: { packages: [{ name: 'requests', version: '2.32.3' }] },
+        requirementsTxt: ['requests==2.32.3'],
+      },
+    },
+    par: 2,
+    hint: 'poetry add requests  ·  pip freeze',
+    solution: ['poetry add requests', 'pip freeze'],
   },
 
   // ─── advanced ─────────────────────────────────────────────────
@@ -2021,6 +2321,11 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
     id: 'uv',
     title: 'uv',
     blurb: 'venv, project mode, lock & sync, stale locks, remove',
+  },
+  {
+    id: 'poetry',
+    title: 'poetry',
+    blurb: 'project files, add/lock/install/remove, dependency tree, lock vs freeze',
   },
   {
     id: 'cross-tool',

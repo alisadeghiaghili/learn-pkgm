@@ -24,8 +24,8 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
   ~6 more (backtracking honesty, orphan prune, which-env check, local install `.` vs `-e .`,
   editable goal flag); exact recompute at the Phase 3 audit gate.
   Target ≥ 85% now, ≥ 90% after Phase 3, stretch ≥ 95%.
-- Solve-replay: 52/52 levels verified via `tests/levels.test.ts` (Phase 2, suite green:
-  289/289 tests, 2026-12-14).
+- Solve-replay: 59/59 levels verified via `tests/levels.test.ts` (Phase 3a, suite green:
+  328/328 tests, 2026-12-14).
 
 ---
 
@@ -66,7 +66,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | pyproject.toml + uv.lock (resolver output) | I | 🟢 | uv-03/04 |
 | Stale lock → refresh → sync | A | 🟢 | uv-06 |
 | environment.yml export/create | I | 🟢 | conda-03/04 |
-| poetry.lock | I | 🔴 → 3a | p-02/p-03 |
+| poetry.lock | I | 🟢 | p-02/p-03/p-04 (Phase 3a); poetry engine + lock slot |
 | Dev vs prod dependency groups | I | 🔴 → 3b | uv-14 |
 | Extras (PEP 508) | A | 🟢 | adv-01 |
 | `uv pip freeze` (uv's pip face) | B | 🟢 | uv-08 (Phase 1) |
@@ -98,7 +98,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 |---|---|---|---|
 | venv/pip vs conda vs uv decision | I | 🟢 | x-01, adv-07 |
 | freeze vs lock philosophy | A | 🟢 | x-02 |
-| poetry vs uv | I | 🔴 → 3a/3b | x-03 + 3b |
+| poetry vs uv | I | 🟡 | poetry taught via p-series + x-03 (Phase 3a); uv-vs-poetry decision level → 3b |
 | pipx vs `uv tool`/uvx | I | 🔴 → 3b | adv-09 (Phase 3b); pipx inventory ✓ adv-08 |
 | `uv run` execution habit | B | 🟢 | uv-07 (Phase 1) |
 | pdm/pipenv awareness | B | 🔴 → 5 | narrative or mini-track |
@@ -143,7 +143,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 |---|---|---|---|
 | requirements.txt → uv project + lock | A | 🔴 → 3b | x-04 |
 | freeze ↔ lock comparison | A | 🟢 | x-02 |
-| poetry migration path | B | 🔴 → 3a | p-series |
+| poetry migration path | B | 🔴 → 5 | p-series teaches poetry (Phase 3a); migration path deferred |
 
 ---
 

@@ -16,6 +16,7 @@ const TOOL_NAMES: Record<string, ToolKind | 'shell'> = {
   pip: 'pip',
   conda: 'conda',
   uv: 'uv',
+  poetry: 'poetry',
   python: 'shell',
   python3: 'shell',
   source: 'shell',

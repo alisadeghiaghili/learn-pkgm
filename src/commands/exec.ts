@@ -94,6 +94,8 @@ export function execute(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       return execConda(nextBase, cmd);
     case 'uv':
       return execUv(nextBase, cmd);
+    case 'poetry':
+      return execPoetry(nextBase, cmd);
     case 'shell':
       return execShell(nextBase, cmd);
     default:
@@ -972,6 +974,236 @@ function uninstallPackageFrom(
   return { state: next, removed };
 }
 
+/**
+ * Poetry engine (Phase 3a). Locked design decisions (ENRICHMENT-ROADMAP 3.2):
+ * poetry reuses the pyprojectToml file slot; no level mixes poetry and uv
+ * project state in one goal. The project env is `.venv` (kind 'venv') so
+ * pip freeze / pip list introspection works afterwards. poetry.lock carries
+ * the full resolved set, same shape as uv.lock.
+ */
+function execPoetry(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
+  const missingProject = (): ExecOutcome => ({
+    state,
+    result: fail([
+      'Poetry could not find a pyproject.toml file in /project.',
+      'Bootstrap one first:  poetry new NAME',
+    ]),
+  });
+
+  switch (cmd.action) {
+    case 'new':
+    case 'init': {
+      if (state.files.pyprojectToml) {
+        return {
+          state,
+          result: fail(['Poetry: a pyproject.toml already exists in this project.']),
+        };
+      }
+      const name =
+        cmd.action === 'new'
+          ? (cmd.args[0] ?? 'project')
+          : (state.cwd.split('/').filter(Boolean).pop() ?? 'project');
+      const s = setFiles(state, { pyprojectToml: { name, dependencies: [] } });
+      return {
+        state: s,
+        result: ok([
+          cmd.action === 'new' ? `Created directory ${name}/` : `Initialized project '${name}'`,
+          `(simulated) Wrote pyproject.toml for '${name}' in the project root`,
+          'Next: poetry add <package>',
+        ]),
+      };
+    }
+    case 'add': {
+      const proj = state.files.pyprojectToml;
+      if (!proj) return missingProject();
+      if (cmd.args.length === 0) {
+        return { state, result: fail(['Poetry: `poetry add` needs at least one package']) };
+      }
+      // poetry syntax: PKG, PKG@X.Y.Z, or PKG==spec — normalize to resolver pins.
+      const reqs = cmd.args.map((a) => {
+        const at = a.indexOf('@');
+        if (at > 0 && !a.includes('==')) return `${a.slice(0, at)}==${a.slice(at + 1)}`;
+        return a;
+      });
+      let s = ensurePoetryEnv(state);
+      const newDeps = [...proj.dependencies];
+      for (const r of reqs) {
+        const { name } = parseRequirement(r);
+        const idx = newDeps.findIndex((d) => parseRequirement(d).name === name);
+        if (idx >= 0) newDeps[idx] = r;
+        else newDeps.push(r);
+      }
+      s = setFiles(s, { pyprojectToml: { name: proj.name, dependencies: newDeps } });
+      const env = getPoetryEnv(s)!;
+      const inst = installInto(s, env, reqs, 'poetry', { poetryStyle: true });
+      if (!inst.result.ok) return inst;
+      s = inst.state;
+      const resolved = resolve({ roots: newDeps, existing: {}, tool: 'pip' });
+      if (resolved.ok) {
+        s = setFiles(s, {
+          poetryLock: {
+            packages: resolved.packages.map((p) => ({ name: p.name, version: p.version })),
+          },
+        });
+      }
+      return {
+        state: s,
+        result: ok([
+          `Poetry is adding ${reqs.join(', ')}`,
+          ...inst.result.lines,
+          resolved.ok ? 'Writing lock file' : resolved.message,
+        ]),
+      };
+    }
+    case 'install': {
+      const proj = state.files.pyprojectToml;
+      if (!proj) return missingProject();
+      let s = ensurePoetryEnv(state);
+      const env = getPoetryEnv(s)!;
+      const lock = state.files.poetryLock;
+      // With a lock: install EXACTLY the locked set (pinned roots). Without:
+      // resolve from pyproject and write the lock (poetry does lock implicitly;
+      // disclosed in ENGINE-FIDELITY).
+      const roots = lock
+        ? lock.packages.map((p) => `${p.name}==${p.version}`)
+        : proj.dependencies;
+      const inst = installInto(s, env, roots, 'poetry', { poetryStyle: true });
+      if (!inst.result.ok) return inst;
+      s = inst.state;
+      if (!lock) {
+        const resolved = resolve({ roots: proj.dependencies, existing: {}, tool: 'pip' });
+        if (resolved.ok) {
+          s = setFiles(s, {
+            poetryLock: {
+              packages: resolved.packages.map((p) => ({ name: p.name, version: p.version })),
+            },
+          });
+        }
+      }
+      return {
+        state: s,
+        result: ok([
+          lock
+            ? 'Installing dependencies from lock file'
+            : 'No lock file found — solving from pyproject.toml (simulated)',
+          ...inst.result.lines,
+        ]),
+      };
+    }
+    case 'lock': {
+      const proj = state.files.pyprojectToml;
+      if (!proj) return missingProject();
+      const resolved = resolve({ roots: proj.dependencies, existing: {}, tool: 'pip' });
+      if (!resolved.ok) {
+        return { state, result: fail([resolved.message]) };
+      }
+      const s = setFiles(state, {
+        poetryLock: {
+          packages: resolved.packages.map((p) => ({ name: p.name, version: p.version })),
+        },
+      });
+      return {
+        state: s,
+        result: ok([
+          'Poetry is solving package dependencies (simulated)',
+          `Resolved ${resolved.packages.length} packages`,
+          'Writing lock file',
+        ]),
+      };
+    }
+    case 'remove': {
+      const proj = state.files.pyprojectToml;
+      if (!proj) return missingProject();
+      if (cmd.args.length === 0) {
+        return { state, result: fail(['Poetry: `poetry remove` needs at least one package']) };
+      }
+      const names = cmd.args.map((a) => parseRequirement(a.split('@')[0]).name);
+      const deps = proj.dependencies.filter((d) => !names.includes(parseRequirement(d).name));
+      let s = setFiles(state, { pyprojectToml: { name: proj.name, dependencies: deps } });
+      // Invalidate the lock — same lesson as `uv remove`.
+      s.files.poetryLock = undefined;
+      const env = getPoetryEnv(s);
+      if (env) {
+        for (const n of names) {
+          const out = uninstallPackageFrom(s, env.id, n);
+          s = out.state;
+        }
+      }
+      return {
+        state: s,
+        result: ok([
+          `Removed ${names.join(', ')}`,
+          'poetry.lock invalidated (regenerated on next lock/install)',
+        ]),
+      };
+    }
+    case 'show': {
+      const env = getPoetryEnv(state) ?? getActiveEnv(state);
+      if (!env) {
+        return {
+          state,
+          result: fail(['Poetry: no environment found. Run `poetry install` first.']),
+        };
+      }
+      const tree = cmd.flags['tree'] === true || cmd.args.includes('--tree');
+      const pkgs = listInstalled(env);
+      if (tree) {
+        return { state, result: ok(poetryTreeLines(env)) };
+      }
+      return {
+        state,
+        result: ok([
+          'Package              Version',
+          '------------------   -------',
+          ...pkgs.map((p) => `${pad(p.name, 20)} ${p.version}`),
+        ]),
+      };
+    }
+    default:
+      return {
+        state,
+        result: fail([
+          `Unknown poetry command: ${cmd.action || '(none)'}`,
+          'Try: new, init, add, install, lock, remove, show, show --tree',
+        ]),
+      };
+  }
+}
+
+/** Poetry's project env: `.venv` (any kind) — created on first add/install. */
+function getPoetryEnv(state: ProjectState): Environment | undefined {
+  return state.envs.find((e) => e.name === '.venv');
+}
+
+function ensurePoetryEnv(state: ProjectState): ProjectState {
+  const existing = getPoetryEnv(state);
+  if (existing) {
+    const s = cloneState(state);
+    s.activeEnvId = existing.id;
+    return s;
+  }
+  const e = makeEnv({ name: '.venv', kind: 'venv', python: '3.12' });
+  const s = cloneState(state);
+  s.envs.push(e);
+  s.activeEnvId = e.id;
+  return s;
+}
+
+/** `poetry show --tree` — one-level dependency indent (simplification, disclosed). */
+function poetryTreeLines(env: Environment): string[] {
+  const lines: string[] = [];
+  for (const p of listInstalled(env)) {
+    lines.push(`${p.name} ${p.version}`);
+    const depMap = getPackage(p.name)?.deps[p.version] ?? {};
+    for (const d of Object.keys(depMap)) {
+      const n = normalizeName(d);
+      const dep = env.packages[n];
+      if (dep) lines.push(`  ${n} ${dep.version}`);
+    }
+  }
+  return lines;
+}
+
 function resolveAllDeps(
   deps: string[],
   tool: SourceTool,
@@ -1071,7 +1303,13 @@ function installInto(
   env: Environment,
   reqs: string[],
   tool: SourceTool,
-  opts: { condaStyle?: boolean; uvStyle?: boolean; constraints?: string[]; indexUrl?: string } = {},
+  opts: {
+    condaStyle?: boolean;
+    uvStyle?: boolean;
+    constraints?: string[];
+    indexUrl?: string;
+    poetryStyle?: boolean;
+  } = {},
 ): ExecOutcome {
   const result = resolve({
     roots: reqs,
@@ -1100,11 +1338,17 @@ function installInto(
     lines.push('');
   } else if (opts.uvStyle) {
     lines.push(`Resolved ${result.packages.length + result.kept.length} packages in 10ms`);
+  } else if (opts.poetryStyle) {
+    lines.push('Poetry is solving dependencies (simulated resolver)');
   } else {
     lines.push(`Looking in indexes: ${opts.indexUrl ?? 'https://pypi.org/simple'}`);
   }
 
   for (const p of result.packages) {
+    if (opts.poetryStyle) {
+      lines.push(`  - Installing ${p.name} (${p.version}): Extracting archive`);
+      continue;
+    }
     lines.push(`Collecting ${p.name}${p.requested ? '' : ''}`);
     lines.push(`  Downloading ${p.name}-${p.version}-py3-none-any.whl`);
     lines.push(`Installing collected packages: ${p.name}`);

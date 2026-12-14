@@ -47,3 +47,15 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | conda channel model | 5 | until then, no channel-dependent goals |
 | `!=` specifier support | verify before teaching | matcher support unconfirmed |
 | `pip install git+…` / direct URLs | 5 | disclose; optional pseudo-package sim |
+
+## Poetry engine (Phase 3a) — simplifications, disclosed in level prose
+
+| Area | Real poetry | Simulated | Disclosure |
+|---|---|---|---|
+| Project file | `poetry new NAME` creates a subdirectory with pyproject + src layout | pyproject.toml written into the project root (no subdirectory) | p-01 instructions |
+| Dependency constraints | pyproject stores caret/range constraints (`^2.3`, `>=2.0,<3`) | pins stored pip-style (`flask==2.3.3`); `PKG@X.Y.Z` syntax normalized to pins | Engine note; constraints vs pins taught in deps series |
+| `poetry install` without lock | poetry locks implicitly then installs | resolves from pyproject, writes lock, installs — one step | install output line says so |
+| `poetry show --tree` | full recursive tree with version constraints | one-level dependency indent from registry metadata | Engine note |
+| Lock shape | poetry.lock TOML with hashes, markers, extras | `{packages: [{name, version}]}` — same shape as uv.lock | compare supports subset checks |
+| Env | poetry manages `.venv` (or custom path) | `.venv` kind `venv`; pip freeze/list work on it | design decision 3.2 |
+| Mixed state | — | no level mixes poetry + uv project state in one goal | locked decision 3.2 |

@@ -117,6 +117,10 @@ export const de: Catalog = {
       title: 'uv',
       blurb: 'venv, Projektmodus, lock & sync, Entfernen',
     },
+    poetry: {
+      title: 'poetry',
+      blurb: 'Projektdatei, add/lock/install/remove, Abhängigkeitsbaum, lock vs freeze',
+    },
     'cross-tool': {
       title: 'werkzeugübergreifend',
       blurb: 'welches Werkzeug wann; freeze vs. lock',
