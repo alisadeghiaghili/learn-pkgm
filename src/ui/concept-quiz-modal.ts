@@ -4,6 +4,8 @@
  *
  * Opened either from the nav-drawer review list (all concepts) or from a
  * concept row inside the levels modal (one concept, see concept-inline.ts).
+ * Answer options are shuffled every time a question is shown, so the learner
+ * has to understand the idea instead of memorizing a position.
  * Passing a quiz for the first time shows the congratulations screen.
  */
 
@@ -35,6 +37,16 @@ function saveSolved(solved: Set<string>): void {
 
 export function isConceptSolved(id: string): boolean {
   return loadSolved().has(id);
+}
+
+/** Fisher–Yates shuffle of the indices 0..n-1. */
+function shuffledIndices(n: number): number[] {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
 }
 
 function loc(): 'en' | 'fa' | 'de' {
@@ -256,13 +268,16 @@ function openConceptModal(startId?: string): void {
     });
     footer.appendChild(nextBtn);
 
-    q.options.forEach((opt, idx) => {
+    // Shuffle the display order on every render; `origIdx` keeps the link to
+    // the real correct answer.
+    shuffledIndices(q.options.length).forEach((origIdx) => {
+      const opt = q.options[origIdx]!;
       const optBtn = document.createElement('button');
       optBtn.type = 'button';
       optBtn.className = 'quiz-option';
       optBtn.textContent = opt[l];
       optBtn.addEventListener('click', () => {
-        const isCorrect = idx === q.correctIndex;
+        const isCorrect = origIdx === q.correctIndex;
         feedback.hidden = false;
         feedback.className = `quiz-feedback ${isCorrect ? 'is-ok' : 'is-err'}`;
         feedback.textContent = `${isCorrect ? t.correct : t.wrong} ${q.explanation[l]}`;

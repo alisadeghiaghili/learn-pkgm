@@ -2,12 +2,17 @@
  * Congratulations screen for concept lessons — same celebration look as the
  * level-clear modal (star, pulsing ring, badge, progress bar, confetti and
  * fanfare), shown when a concept quiz is passed for the first time.
- * Progress is the combined curriculum (levels + concepts).
+ *
+ * Concepts are part of the same curriculum as levels: the progress bar counts
+ * levels + concepts together, and the primary button leads to the next level
+ * in modal order (the level that follows the concept's slot).
  */
 
-import { getLocale } from '../i18n';
+import { getLocale, levelCopyFor } from '../i18n';
+import { LEVELS, SERIES } from '../levels/levels';
+import { ALL_CONCEPT_LESSONS, CONCEPT_PLACEMENTS } from '../levels/concept-placement';
 import { launchConfetti, playFanfare } from './confetti';
-import { curriculumProgress } from './curriculum-progress';
+import { progressText, unifiedProgress } from './progress-unified';
 
 type Loc = 'en' | 'fa' | 'de';
 
@@ -16,28 +21,28 @@ const BACKDROP_ID = 'concept-complete-backdrop';
 
 const TEXT: Record<
   Loc,
-  { badge: string; cheer: string; progress: string; review: string; cont: string }
+  { badge: string; cheer: string; review: string; cont: string; next: string }
 > = {
   en: {
     badge: 'CONCEPT CLEARED',
     cheer: 'Nice work — every question answered correctly. This idea will make the next levels click.',
-    progress: '{n} of {total} levels & concepts cleared · progress saved in browser',
     review: 'Review',
     cont: 'Continue',
+    next: 'Next: {name}',
   },
   fa: {
     badge: 'مفهوم کامل شد',
     cheer: 'عالی! همهٔ سؤال‌ها را درست جواب دادی. حالا لول‌های بعدی برایت روشن‌تر است.',
-    progress: '{n} از {total} لول و مفهوم تکمیل شد · پیشرفت در مرورگر ذخیره می‌شود',
     review: 'مرور',
     cont: 'ادامه',
+    next: 'بعدی: {name}',
   },
   de: {
     badge: 'KONZEPT GESCHAFFT',
     cheer: 'Stark — alle Fragen richtig beantwortet. Das hilft dir bei den nächsten Leveln.',
-    progress: '{n} von {total} Leveln & Konzepten geschafft · Fortschritt im Browser gespeichert',
     review: 'Nochmal ansehen',
     cont: 'Weiter',
+    next: 'Weiter: {name}',
   },
 };
 
@@ -54,11 +59,35 @@ function ensureStyle(): void {
   document.head.appendChild(style);
 }
 
+/** Levels in the exact order the levels modal lists them (series by series). */
+function orderedLevels(): typeof LEVELS {
+  return SERIES.flatMap((s) => LEVELS.filter((l) => l.series === s.id));
+}
+
+/** The level that follows this concept's slot in the curriculum, if any. */
+function nextLevelFor(lessonId: string): { id: string; name: string } | null {
+  const placement = CONCEPT_PLACEMENTS.find((p) => p.lessonId === lessonId);
+  if (!placement) return null;
+  const order = orderedLevels();
+  const idx = order.findIndex((l) => l.id === placement.levelId);
+  if (idx < 0) return null;
+  const next = placement.where === 'before' ? order[idx] : order[idx + 1];
+  if (!next) return null;
+  return { id: next.id, name: levelCopyFor(next.id)?.name ?? next.name };
+}
+
+/** Start a level through the normal UI path: levels modal, then its row. */
+function startLevelViaUi(levelId: string): void {
+  document.querySelector<HTMLButtonElement>('[data-action="levels"]')?.click();
+  document
+    .querySelector<HTMLButtonElement>(`#levels-backdrop [data-level="${levelId}"]`)
+    ?.click();
+}
+
 export interface ConceptCompleteOptions {
   title: string;
-  /** Ignored: progress is read from the combined curriculum. Kept for callers. */
-  solvedCount?: number;
-  total?: number;
+  solvedCount: number;
+  total: number;
   onContinue: () => void;
 }
 
@@ -67,7 +96,10 @@ export function showConceptComplete(opts: ConceptCompleteOptions): void {
   ensureStyle();
   const l = loc();
   const t = TEXT[l];
-  const prog = curriculumProgress();
+
+  const lesson = ALL_CONCEPT_LESSONS.find((x) => x.title[l] === opts.title);
+  const next = lesson ? nextLevelFor(lesson.id) : null;
+  const { solved, total } = unifiedProgress();
 
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop overlay-celebrate';
@@ -108,7 +140,7 @@ export function showConceptComplete(opts: ConceptCompleteOptions): void {
   cheer.className = 'celebrate-cheer';
   cheer.textContent = t.cheer;
 
-  const percent = Math.min(100, Math.round((prog.solved / Math.max(1, prog.total)) * 100));
+  const percent = Math.min(100, Math.round((solved / Math.max(1, total)) * 100));
   const progress = document.createElement('div');
   progress.className = 'celebrate-progress';
   const track = document.createElement('div');
@@ -119,9 +151,7 @@ export function showConceptComplete(opts: ConceptCompleteOptions): void {
   track.appendChild(fill);
   const note = document.createElement('div');
   note.className = 'par-note';
-  note.textContent = t.progress
-    .replace('{n}', String(prog.solved))
-    .replace('{total}', String(prog.total));
+  note.textContent = progressText(solved, total);
   progress.append(track, note);
 
   celebrate.append(visual, badge, title, cheer, progress);
@@ -135,7 +165,7 @@ export function showConceptComplete(opts: ConceptCompleteOptions): void {
   const primary = document.createElement('button');
   primary.type = 'button';
   primary.className = 'primary';
-  primary.textContent = t.cont;
+  primary.textContent = next ? t.next.replace('{name}', next.name) : t.cont;
   footer.append(review, primary);
 
   modal.append(celebrate, footer);
@@ -153,6 +183,7 @@ export function showConceptComplete(opts: ConceptCompleteOptions): void {
   primary.addEventListener('click', () => {
     closeOnly();
     opts.onContinue();
+    if (next) startLevelViaUi(next.id);
   });
   backdrop.addEventListener('click', (e) => {
     if (e.target === backdrop) closeOnly();

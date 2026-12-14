@@ -1,8 +1,9 @@
 /**
  * Full-page confetti burst and audio fanfare for celebrations — ported from
  * learn-sql / learn-dvc (suite-wide celebration pattern). Dependency-free:
- * canvas confetti + WebAudio arpeggio, both silently skipped under
- * prefers-reduced-motion / unavailable AudioContext.
+ * canvas confetti + a synthesized brass "ta-da" fanfare (WebAudio), both
+ * silently skipped when unavailable (the confetti also honours
+ * prefers-reduced-motion).
  */
 
 export interface ConfettiHandle {
@@ -139,7 +140,11 @@ export function launchConfetti(durationMs = 4500): ConfettiHandle | null {
   return { stop };
 }
 
-/** Audio fanfare using WebAudio API (clean, dependency-free). */
+/**
+ * Victory fanfare: a synthesized brass "ta-da!" — a short pickup note, then a
+ * long, bright major chord with a little vibrato. Pure WebAudio (sawtooth
+ * voices through an opening low-pass filter), no audio files.
+ */
 export function playFanfare(): void {
   try {
     const Ctx =
@@ -147,23 +152,62 @@ export function playFanfare(): void {
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     const ctx = new Ctx();
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    const now = ctx.currentTime;
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
+    const master = ctx.createGain();
+    master.gain.value = 0.9;
+    master.connect(ctx.destination);
+
+    const brass = (freq: number, start: number, dur: number, vol: number, vibrato: boolean): void => {
+      const t0 = ctx.currentTime + start;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.Q.value = 3;
+      filter.frequency.setValueAtTime(700, t0);
+      filter.frequency.exponentialRampToValueAtTime(3400, t0 + 0.07);
+      filter.frequency.exponentialRampToValueAtTime(2000, t0 + dur);
+
       const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-      const t0 = now + i * 0.09;
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t0);
-      osc.stop(t0 + 0.25);
-    });
-    window.setTimeout(() => void ctx.close().catch(() => undefined), 1200);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.035);
+      gain.gain.setValueAtTime(vol, t0 + dur * 0.65);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+      filter.connect(gain);
+      gain.connect(master);
+
+      for (const detune of [-6, 6]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+        osc.detune.value = detune;
+        if (vibrato) {
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.frequency.value = 5.5;
+          lfoGain.gain.setValueAtTime(0, t0);
+          lfoGain.gain.linearRampToValueAtTime(14, t0 + 0.5);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.detune);
+          lfo.start(t0);
+          lfo.stop(t0 + dur + 0.05);
+        }
+        osc.connect(filter);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+      }
+    };
+
+    // "Ta" — quick pickup (G4 + C5).
+    brass(392.0, 0, 0.14, 0.1, false);
+    brass(523.25, 0, 0.14, 0.08, false);
+    // "Daaa!" — long C-major chord (C5 E5 G5 C6).
+    const daStart = 0.2;
+    const daLen = 1.25;
+    brass(523.25, daStart, daLen, 0.09, true);
+    brass(659.25, daStart, daLen, 0.08, true);
+    brass(783.99, daStart, daLen, 0.08, true);
+    brass(1046.5, daStart, daLen, 0.06, true);
+
+    window.setTimeout(() => void ctx.close().catch(() => undefined), 2200);
   } catch {
     // AudioContext unavailable or blocked — the fanfare is optional, so stay silent.
   }
