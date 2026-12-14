@@ -4,6 +4,21 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## Unreleased
+
+### Added
+
+- **Phase 6 — capstone series** (3 graduation drills, auto replay-verified):
+  cap-01 "The fresh machine" (legacy requirements.txt → venv → install →
+  freeze round-trip), cap-02 "One lock, two worlds" (`uv sync` dev +
+  `uv sync --no-dev` prod from one lock), cap-03 "The hardened migration"
+  (uv init → pinned add → `uv tool install` → `uv sync --locked` CI gate).
+  Full fa/de copies + localized series title/blurb.
+- **`docs/GRADUATE-CHECKLIST.md`** — the public job-story contract with honest
+  statuses and the honesty boundary.
+- **Docs**: PKG-SYLLABUS-COVERAGE — J5 fully closed (🟢 6 / 🟡 4 / 🔴 0),
+  70/70 replay, 410 tests.
+
 ## v1.9.0 — 2026-12-14
 
 ### Added

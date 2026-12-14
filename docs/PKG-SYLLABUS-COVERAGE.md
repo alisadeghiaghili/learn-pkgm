@@ -16,7 +16,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 
 ## Headline metrics (updated after Phase 1, 2026-12-14)
 
-- Story level (honest recount, post-Phase 4): 🟢 5 (J2, J3, J4, J7, J9 fully closed) / 🟡 5 / 🔴 0.
+- Story level (honest recount, post-Phase 6): 🟢 6 (J2, J3, J4, J5, J7, J9 fully closed) / 🟡 4 (J1, J6, J8, J10) / 🔴 0.
   (The per-story tables below are the source of truth.)
 - Topic level (55-topic v1 audit, pre-Phase 1): 🟢 41 / 🟡 6 / 🔴 8 → **weighted 80.0%**.
   Phase 1 closed 8 topics (downgrade, `--outdated`, pip self-upgrade, `uv pip freeze`,
@@ -24,8 +24,8 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
   ~6 more (backtracking honesty, orphan prune, which-env check, local install `.` vs `-e .`,
   editable goal flag); exact recompute at the Phase 3 audit gate.
   Target ≥ 85% now, ≥ 90% after Phase 3, stretch ≥ 95%.
-- Solve-replay: 67/67 levels verified via `tests/levels.test.ts` (Phase 4, suite green:
-  390/390 tests, 2026-12-14).
+- Solve-replay: 70/70 levels verified via `tests/levels.test.ts` (Phase 6, suite green:
+  410/410 tests, 2026-12-14).
 
 ---
 
@@ -90,7 +90,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | Rebuild prod from requirements.txt (drift fix) | A | 🟢 | adv-06 |
 | Hash-verified install | A | 🟢 | sec-01 |
 | `uv sync --frozen` / `--locked` CI idioms | I | 🟢 | uv-13 (Phase 3b); default auto re-lock modeled too |
-| Fresh-machine semantics (no pre-installed state) | I | 🟡 | adv-06 is the proxy |
+| Fresh-machine semantics (no pre-installed state) | I | 🟢 | cap-01 (Phase 6) — true fresh machine + freeze round-trip |
 
 ## J6 — Choose the right tool per job *(expected: intermediate)*
 
