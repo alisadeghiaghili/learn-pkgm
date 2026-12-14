@@ -4,6 +4,26 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.16.0 — 2026-12-14
+
+### Added
+
+- **Extended Level Pack (Phase 18)** (`src/levels/extended-levels.ts`,
+  `tests/extended-levels.test.ts`): 8 real-world packaging drills —
+  `build-01`, `build-02`, `wheel-01`, `pixi-01`, `docker-01`, `ops-01`,
+  `advise-01`, and `sec-08` — with automated solution replay through
+  `runExtendedCommand`.
+- **Trilingual Extended Level Localization (Phase 19)**
+  (`src/i18n/extended-levels.ts`, `tests/extended-i18n.test.ts`): full
+  English, Persian (`fa`), and German (`de`) names, instructions, and hints
+  for all 8 extended levels.
+
+### Fixed
+
+- **TypeScript strictness**: aligned `ProjectState`, `createEmptyState`, and
+  `Os` imports across `src/commands/extended.ts`, `src/core/wheels.ts`,
+  `src/core/export-shell.ts`, and `src/ui/inspector-modal.ts`.
+
 ## v1.15.0 — 2026-12-14
 
 ### Added
