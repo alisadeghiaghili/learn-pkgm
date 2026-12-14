@@ -19,7 +19,7 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | `pip install pkg` (bare, installed) | "Requirement already satisfied" — **never upgrades** | Same since Phase 0c fidelity gate | Gate enforces the real rule; `-U`/`--upgrade` or explicit spec required to change versions |
 | `pip install -U pkg` | Upgrade to newest satisfying | Same | deps-08 teaches |
 | Version resolution | Backtracking constraint solver | **Greedy newest-first, no backtracking.** Real pip succeeds where the simulator conflicts (e.g. `flask werkzeug==2.3.8`: real → flask 2.3.3; sim → conflict) | Disclosed in deps-11 instructions + this row. Backtracking scheduled for Phase 8 (v2.0) |
-| Version specifiers | `==, >=, <=, >, <, ~=, !=, *` | `==, >=, <=, >, <, ~=, *` (`!=` unverified — check before teaching) | Registry matcher: registry.ts `matchVersion` |
+| Version specifiers | `==, >=, <=, >, <, ~=, !=, *` (including `==X.Y.*`, `!=X.Y.*`) | Same — verified and unit-tested in `tests/registry-specifiers.test.ts` (Phase 7b-1) | Registry matcher: registry.ts `matchVersion` |
 | Dependency metadata | Live PyPI | Curated registry fixture (tests/fixtures/registry-metadata.json, pypi-json:2026-12-12); PEP 508 marker-conditional deps excluded by policy | registry-parity test enforces fixture drift |
 | Hashes | Real PyPI sha256 | `simulatedHash()` deterministic stand-ins | Disclosed in sec-01/02/04 prose |
 | `pip uninstall` | Removes named package only; orphans remain | Same (orphan lesson) | Disclosed in pip-04 |
@@ -45,7 +45,6 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | Resolver backtracking | 8 | scheduled for v2.0; currently deps-11 teaches manual backtracking |
 | `uv sync` extraneous pruning | 2 | verify current uv semantics first |
 | conda channel model | 5 | until then, no channel-dependent goals |
-| `!=` specifier support | 7b | verify and add tests in `registry.ts` |
 | `pip install git+…` / direct URLs | 9 | disclose; optional pseudo-package sim |
 
 ## Poetry engine (Phase 3a) — simplifications, disclosed in level prose
