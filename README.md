@@ -2,6 +2,8 @@
 
 Interactive package & environment management tutorial for **pip**, **conda**, and **uv**.
 
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
+
 Inspired by [learnGitBranching](https://github.com/pcottle/learnGitBranching): a
 sandbox, level series, live state visualization, undo/reset, and command golf —
 but the state is Python environments and dependency graphs instead of commits.
@@ -106,4 +108,4 @@ tests/        vitest — solutions must satisfy their own goals
 
 ## License
 
-MIT
+Released under the [Apache License 2.0](./LICENSE).
