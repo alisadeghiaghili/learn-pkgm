@@ -625,4 +625,39 @@ export const deLevels: Record<string, LevelCopy> = {
       '(dieselbe Atomizität wie Hashes). Nichts wird installiert.',
     hint: 'pip install --require-attestations -r requirements.txt  (lies den Fehler)',
   },
+  'cap-01': {
+    name: 'Die frische Maschine',
+    instructions:
+      'Abschlussübung 1 — eine brandneue CI-Maschine. Das Team hat dir seine legacy requirements.txt ' +
+      'gegeben. Baue die Umgebung NUR aus dem Artefakt und beweise dann den Round-Trip:\n\n' +
+      '1. `python -m venv .venv`\n' +
+      '2. Aktiviere sie (`source .venv/bin/activate`)\n' +
+      '3. `pip install -r requirements.txt`\n' +
+      '4. `pip freeze` — schreib die eigene requirements.txt der Umgebung und vergleiche mit dem Input\n\n' +
+      'Das Ziel prüft die gebaute Umgebung UND das freeze-Artefakt. Kein vorhandener Zustand — ' +
+      'das ist die frische-Maschine-Geschichte von Anfang bis Ende.',
+    hint: 'python -m venv .venv  ·  source .venv/bin/activate  ·  pip install -r requirements.txt  ·  pip freeze',
+  },
+  'cap-02': {
+    name: 'Ein Lock, zwei Welten',
+    instructions:
+      'Abschlussübung 2 — ein uv-Projekt, zwei Umgebungen daraus:\n\n' +
+      '1. `uv sync` — die Dev-Maschine: alles, was der Lock trägt (runtime + dev)\n' +
+      '2. `uv sync --no-dev` — die Prod-Maschine: nur runtime, dev-Pakete werden weggeschnitten\n\n' +
+      'Dieselbe Lock-Datei, dieselbe exact-sync-Garantie beide Male. Das Ziel prüft den FINALLEN ' +
+      'Zustand: requests drin, pytest draußen, Umgebung gelockt.',
+    hint: 'uv sync  ·  uv sync --no-dev',
+  },
+  'cap-03': {
+    name: 'Die gehärtete Migration',
+    instructions:
+      'Abschlussübung 3 — die ganze Geschichte auf einem Rechner. Das Legacy-Team gibt dir eine ' +
+      'requirements.txt; du modernisierst UND härtestest:\n\n' +
+      '1. `uv init` — das uv-Projekt starten\n' +
+      '2. `uv add requests==2.32.3 rich==13.9.4` — die Pins mitnehmen; lock + Installation\n' +
+      '3. `uv tool install rich` — das CLI-Tool bekommt eine isolierte Umgebung (uv tool, nicht pipx)\n' +
+      '4. `uv sync --locked` — das CI-Gate: beweise, dass der Lock frisch ist\n\n' +
+      'Das Ziel prüft das migrierte Projekt, das isolierte Tool und das CI-Gate.',
+    hint: 'uv init  ·  uv add requests==2.32.3 rich==13.9.4  ·  uv tool install rich  ·  uv sync --locked',
+  },
 };

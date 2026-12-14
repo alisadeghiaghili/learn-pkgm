@@ -133,5 +133,9 @@ export const de: Catalog = {
       title: 'Sicherheit',
       blurb: 'hashes, tampering, typosquatting',
     },
+    capstone: {
+      title: 'Capstone',
+      blurb: 'Abschluss-Übungen — frische Maschine, ein Lock zwei Welten, gehärtete Migration',
+    },
   },
 };

@@ -141,7 +141,8 @@ export interface LevelDefinition {
     | 'poetry'
     | 'cross-tool'
     | 'advanced'
-    | 'security';
+    | 'security'
+    | 'capstone';
   name: string;
   /** Markdown-ish plain text shown in the terminal level brief. */
   instructions: string;

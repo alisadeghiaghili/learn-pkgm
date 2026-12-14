@@ -615,4 +615,39 @@ export const faLevels: Record<string, LevelCopy> = {
       'چیزی نصب نمی‌شود.',
     hint: 'pip install --require-attestations -r requirements.txt  (خطا را بخوانید)',
   },
+  'cap-01': {
+    name: 'ماشین تازه',
+    instructions:
+      'تمرین فارغ‌التحصیلی ۱ — یک ماشین CI کاملاً تازه. تیم requirements.txt قدیمی‌اش را به شما داده. ' +
+      'محیط را فقط از artifact بسازید، بعد اثبات کنید که round-trip می‌شود:\n\n' +
+      '1. ‏`python -m venv .venv`\n' +
+      '2. فعالش کنید (`source .venv/bin/activate`)\n' +
+      '3. ‏`pip install -r requirements.txt`\n' +
+      '4. ‏`pip freeze` — requirements.txt خودش را برای محیط بنویسید و با ورودی مقایسه کنید\n\n' +
+      'هدف محیط ساخته‌شده و artifact ‏freeze را بررسی می‌کند. هیچ state از قبل وجود ندارد — ' +
+      'این داستان ماشین تازه است، سرتاسر.',
+    hint: 'python -m venv .venv  ·  source .venv/bin/activate  ·  pip install -r requirements.txt  ·  pip freeze',
+  },
+  'cap-02': {
+    name: 'یک قفل، دو دنیا',
+    instructions:
+      'تمرین فارغ‌التحصیلی ۲ — یک پروژه uv، دو محیط برای تولید از آن:\n\n' +
+      '1. ‏`uv sync` — ماشین توسعه: هر چه قفل دارد (runtime + dev)\n' +
+      '2. ‏`uv sync --no-dev` — ماشین production: فقط runtime، پکیج‌های dev حذف می‌شوند\n\n' +
+      'همان قفل، همان تضمین exact-sync هر دو بار. هدف وضعیت نهایی را بررسی می‌کند: ' +
+      'requests داخل، pytest خارج، محیط قفل‌شده.',
+    hint: 'uv sync  ·  uv sync --no-dev',
+  },
+  'cap-03': {
+    name: 'مهاجرت سخت‌شده',
+    instructions:
+      'تمرین فارغ‌التحصیلی ۳ — کل داستان روی یک ماشین. تیم قدیمی requirements.txt می‌دهد؛ ' +
+      'شما هم نوسازی می‌کنید هم سخت‌سازی:\n\n' +
+      '1. ‏`uv init` — پروژه uv را شروع کنید\n' +
+      '2. ‏`uv add requests==2.32.3 rich==13.9.4` — پین‌ها را منتقل کنید؛ lock + نصب\n' +
+      '3. ‏`uv tool install rich` — ابزار CLI ‏محیط ایزوله می‌گیرد (uv tool، نه pipx)\n' +
+      '4. ‏`uv sync --locked` — گیت CI: اثبات تازگی lock\n\n' +
+      'هدف پروژه‌ی مهاجرت‌شده، ابزار ایزوله و گیت CI را بررسی می‌کند.',
+    hint: 'uv init  ·  uv add requests==2.32.3 rich==13.9.4  ·  uv tool install rich  ·  uv sync --locked',
+  },
 };

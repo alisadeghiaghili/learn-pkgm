@@ -133,5 +133,9 @@ export const fa: Catalog = {
       title: 'امنیت',
       blurb: 'هش‌ها، دستکاری و typosquatting',
     },
+    capstone: {
+      title: 'کپستون',
+      blurb: 'تمرین‌های فارغ‌التحصیلی — ماشین تازه، یک قفل دو دنیا، مهاجرت سخت‌شده',
+    },
   },
 };

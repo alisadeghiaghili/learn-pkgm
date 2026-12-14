@@ -39,12 +39,16 @@ export function lessonStepsFromInstructions(instructions: string): LessonStep[] 
     .filter(Boolean);
   const steps: LessonStep[] = [];
   for (const block of blocks) {
+    // The markdowns contract is ONE LINE per entry: renderBlocks detects
+    // headings / lists / code fences per entry, so a multi-line block must be
+    // split or its list items collapse into a single run-on <li> (issue #3).
+    const lines = block.split(/\r?\n/);
     const prev = steps[steps.length - 1];
     if (prev && COMMAND_PREFIX_RE.test(block)) {
-      prev.markdowns.push(block);
+      prev.markdowns.push(...lines);
       continue;
     }
-    steps.push({ markdowns: [block] });
+    steps.push({ markdowns: lines });
   }
   return steps;
 }

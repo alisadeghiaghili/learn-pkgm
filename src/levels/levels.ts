@@ -2666,6 +2666,158 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'pip install --require-attestations -r requirements.txt  (read the error)',
     solution: ['pip install --require-attestations -r requirements.txt'],
   },
+  {
+    id: 'cap-01',
+    series: 'capstone',
+    difficulty: 5,
+    name: 'The fresh machine',
+    instructions:
+      "Graduation drill 1 — a brand-new CI machine. The team handed you their legacy " +
+      'requirements.txt. Build the environment from the artifact alone, then prove it ' +
+      'round-trips:\n\n' +
+      '1. `python -m venv .venv`\n' +
+      '2. Activate it (`source .venv/bin/activate`)\n' +
+      '3. `pip install -r requirements.txt`\n' +
+      "4. `pip freeze` — write the env's own requirements.txt and compare it with the input\n\n" +
+      'The goal checks the built env AND the freeze artifact. No pre-existing state — ' +
+      'this is the fresh-machine story end to end.',
+    start: {
+      envs: [],
+      activeEnv: null,
+      files: {
+        requirementsIn: ['requests==2.32.3', 'rich==13.9.4'],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+      files: {
+        requirementsTxt: ['requests==2.32.3', 'rich==13.9.4'],
+      },
+    },
+    par: 4,
+    hint: 'python -m venv .venv  ·  source .venv/bin/activate  ·  pip install -r requirements.txt  ·  pip freeze',
+    solution: [
+      'python -m venv .venv',
+      'source .venv/bin/activate',
+      'pip install -r requirements.txt',
+      'pip freeze',
+    ],
+  },
+  {
+    id: 'cap-02',
+    series: 'capstone',
+    difficulty: 5,
+    name: 'One lock, two worlds',
+    instructions:
+      'Graduation drill 2 — one uv project, two environments to produce from it:\n\n' +
+      '1. `uv sync` — the dev machine: everything the lock carries (runtime + dev)\n' +
+      '2. `uv sync --no-dev` — the prod machine: runtime only, dev packages pruned\n\n' +
+      'Same lock, exact-sync guarantee both times. The goal checks the FINAL state: ' +
+      'requests in, pytest out, env locked.',
+    start: {
+      envs: [],
+      activeEnv: null,
+      files: {
+        pyprojectToml: {
+          name: 'shop',
+          dependencies: ['requests'],
+          devDependencies: ['pytest'],
+        },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'certifi', version: '2024.8.30' },
+            { name: 'charset-normalizer', version: '3.4.0' },
+            { name: 'idna', version: '3.10' },
+            { name: 'urllib3', version: '2.2.3' },
+            { name: 'pytest', version: '8.3.3' },
+            { name: 'iniconfig', version: '2.0.0' },
+            { name: 'packaging', version: '24.1' },
+            { name: 'pluggy', version: '1.5.0' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'pytest', absent: true },
+          ],
+        },
+      ],
+    },
+    par: 2,
+    hint: 'uv sync  ·  uv sync --no-dev',
+    solution: ['uv sync', 'uv sync --no-dev'],
+  },
+  {
+    id: 'cap-03',
+    series: 'capstone',
+    difficulty: 5,
+    name: 'The hardened migration',
+    instructions:
+      'Graduation drill 3 — the whole story on one machine. The legacy team hands you a ' +
+      'requirements.txt; you modernize AND harden:\n\n' +
+      '1. `uv init` — start the uv project\n' +
+      '2. `uv add requests==2.32.3 rich==13.9.4` — carry the pins; lock + install\n' +
+      '3. `uv tool install rich` — the CLI tool gets an isolated env (uv tool, not pipx)\n' +
+      '4. `uv sync --locked` — the CI gate: prove the lock is fresh\n\n' +
+      'The goal checks the migrated project, the isolated tool, and the CI gate.',
+    start: {
+      envs: [],
+      activeEnv: null,
+      files: {
+        requirementsIn: ['requests==2.32.3', 'rich==13.9.4'],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+          locked: true,
+        },
+        {
+          name: 'tool-rich',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'rich', version: '13.9.4', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) => s.history.some((h) => h.trim() === 'uv sync --locked'),
+      ],
+    },
+    par: 4,
+    hint: 'uv init  ·  uv add requests==2.32.3 rich==13.9.4  ·  uv tool install rich  ·  uv sync --locked',
+    solution: [
+      'uv init',
+      'uv add requests==2.32.3 rich==13.9.4',
+      'uv tool install rich',
+      'uv sync --locked',
+    ],
+  },
 ];
 
 export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb: string }> = [
@@ -2708,6 +2860,11 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
     id: 'security',
     title: 'security',
     blurb: 'hashes, tampering, missing hashes, typosquatting',
+  },
+  {
+    id: 'capstone',
+    title: 'capstone',
+    blurb: 'graduation drills — fresh machine, one lock two worlds, hardened migration',
   },
 ];
 
