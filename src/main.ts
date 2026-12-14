@@ -20,6 +20,7 @@ import { App } from './ui/app';
 import { mountExtendedLauncher } from './ui/extended-launcher';
 import { mountMobileQuickbar } from './ui/mobile-quickbar';
 import { mountConceptQuizzes } from './ui/concept-quiz-modal';
+import { mountLessonAutoOpen } from './ui/lesson-autoopen';
 
 const root = document.querySelector<HTMLElement>('#app');
 if (!root) {
@@ -30,6 +31,7 @@ new App(root);
 mountExtendedLauncher(root);
 mountMobileQuickbar(root);
 mountConceptQuizzes(root);
+mountLessonAutoOpen(root);
 
 // The app is client-only and mounts synchronously, so the boot splash (see
 // index.html) can go as soon as the workspace is live. The timer is a hard
