@@ -1,6 +1,6 @@
 # LearnPkgM
 
-Interactive package & environment management tutorial for **pip**, **conda**, and **uv**.
+Interactive package & environment management tutorial for **pip**, **conda**, **uv**, and **poetry** (plus **pipx** and **pip-audit**).
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 

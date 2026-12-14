@@ -18,7 +18,7 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | `python -m pip …` | Routes to pip | Routed since Phase 0b (previously silent no-op) | — |
 | `pip install pkg` (bare, installed) | "Requirement already satisfied" — **never upgrades** | Same since Phase 0c fidelity gate | Gate enforces the real rule; `-U`/`--upgrade` or explicit spec required to change versions |
 | `pip install -U pkg` | Upgrade to newest satisfying | Same | deps-08 teaches |
-| Version resolution | Backtracking constraint solver | **Greedy newest-first, no backtracking.** Real pip succeeds where the simulator conflicts (e.g. `flask werkzeug==2.3.8`: real → flask 2.3.3; sim → conflict) | Disclosed in deps-11 instructions + this row. Backtracking not simulated (cost) — taught by hand |
+| Version resolution | Backtracking constraint solver | **Greedy newest-first, no backtracking.** Real pip succeeds where the simulator conflicts (e.g. `flask werkzeug==2.3.8`: real → flask 2.3.3; sim → conflict) | Disclosed in deps-11 instructions + this row. Backtracking scheduled for Phase 8 (v2.0) |
 | Version specifiers | `==, >=, <=, >, <, ~=, !=, *` | `==, >=, <=, >, <, ~=, *` (`!=` unverified — check before teaching) | Registry matcher: registry.ts `matchVersion` |
 | Dependency metadata | Live PyPI | Curated registry fixture (tests/fixtures/registry-metadata.json, pypi-json:2026-12-12); PEP 508 marker-conditional deps excluded by policy | registry-parity test enforces fixture drift |
 | Hashes | Real PyPI sha256 | `simulatedHash()` deterministic stand-ins | Disclosed in sec-01/02/04 prose |
@@ -42,11 +42,11 @@ listed here, with the disclosure that must appear in the level prose which uses 
 
 | Debt | Phase | Note |
 |---|---|---|
-| Resolver backtracking | disclosed, never simulated | deps-11 teaches manual backtracking |
+| Resolver backtracking | 8 | scheduled for v2.0; currently deps-11 teaches manual backtracking |
 | `uv sync` extraneous pruning | 2 | verify current uv semantics first |
 | conda channel model | 5 | until then, no channel-dependent goals |
-| `!=` specifier support | verify before teaching | matcher support unconfirmed |
-| `pip install git+…` / direct URLs | 5 | disclose; optional pseudo-package sim |
+| `!=` specifier support | 7b | verify and add tests in `registry.ts` |
+| `pip install git+…` / direct URLs | 9 | disclose; optional pseudo-package sim |
 
 ## Poetry engine (Phase 3a) — simplifications, disclosed in level prose
 
@@ -82,19 +82,16 @@ listed here, with the disclosure that must appear in the level prose which uses 
 |---|---|---|---|
 | `pip index versions` | experimental pip command, live index | registry versions + INSTALLED/LATEST | sec-05 instructions ("the habit is the lesson") |
 | `pip-audit` | separate tool, live advisory DB (PyPI/GHSA) | 5 verified requests advisories (fixture + parity test); findings make the command FAIL (red gate, like broken `pip check`) | sec-06; fixture provenance in `tests/fixtures/advisories.json` |
-| Fix availability | pip-audit reports the patched version from PyPI | `fixed` version marked "(not in index)" when absent from the simulated registry | sec-06 teaches "latest ≠ patched" |
+| Fix availability | pip-audit reports the patched version from PyPI | `fixed` version marked "(not in index)" when absent from the simulated registry | sec-06 teaches "latest ≠ patched" (tracked for Phase 7b full green-cycle upgrade) |
 | Advisory DB scope | every ecosystem package | requests only (the course's audit subject); extend via fixture + ADVISORIES together | Engine note |
-| Attestations | sigstore verification of real artifacts | `files.attestations` ledger; digest = `simulatedHash` stand-in; `--require-attestations` refuses the whole transaction on a missing/mismatched record | sec-07; flag name/model simplified — real pip attestation handling differs |
+| Attestations | sigstore verification of real artifacts | `files.attestations` ledger; digest = `simulatedHash` stand-in; `--require-attestations` refuses the whole transaction on a missing/mismatched record | sec-07; flag name/model simplified — scheduled for Phase 7b alignment with real CLI |
 | `--extra-index-url` | merges indexes, real resolution | URL spliced out of requirements + dependency-confusion warning; no index merging | sec-05 narrative |
 
 **Design deviation (sec-06):** the roadmap originally sketched "audit → upgrade → clean".
 The registry ceiling is requests 2.32.3, while CVE-2024-47081 needs 2.32.4 and
-CVE-2026-25645 needs 2.33.0 — so no upgrade available in the simulator reaches a clean
-audit. Adding 2.32.4/2.33.0 would churn ~20 goals/tests AND still not clear
-CVE-2026-25645 without 2.33.0. Decision: keep the registry ceiling, and turn the gap
-into the lesson — the level ends on "latest ≠ patched; re-audit and track fix
-availability", which is the honest real-world habit. The audit cycle (red → upgrade →
-re-audit) is fully exercised.
+CVE-2026-25645 needs 2.33.0 — so no upgrade available in the simulator currently reaches
+a clean audit. Phase 7b will add 2.32.4/2.33.0 and update affected tests so learners
+complete a full red → upgrade → clean remediation cycle.
 
 ## Breadth (Phase 5) — simplifications & deferrals
 
@@ -103,7 +100,7 @@ re-audit) is fully exercised.
 | `uv python list/install` | real managed-interpreter shelf (downloads CPython builds) | fixed shelf (3.9–3.13), install = output only; uv auto-download on `uv venv --python` is the real behavior and already modeled | uv-15 instructions |
 | conda channels | per-package channel tracking, full repodata, channel priority | ONE channel per command (`-c` or `channel::pkg`), recorded on installed packages; `conda list` shows it; no repodata/priority | conda-08 instructions |
 | `-c` flag collision | conda: channel; pip: constraints file | parser maps both short `-c` to one flag; each tool reads it its own way (conda install reads it as channel; pip install as constraints) | Engine note |
-| `--system-site-packages` | venv sees system site-packages via PATH | flag recorded on the env + goal-checkable; PATH visibility itself not modeled | pip-11 instructions |
-| pdm/pipenv | pdm defaults to PEP 582 `__pypackages__` (no venv!) | DEFERRED — modeling pdm honestly needs a different env model than our venv-based one; a venv-configured pdm would be a half-truth | J6 stays 🟡 until then |
-| uv workspaces | `[tool.uv.workspace]` monorepos | DEFERRED (advanced, engine complexity) | — |
-| `pip install git+…` | direct references | disclose-only (no level) | — |
+| `--system-site-packages` | venv sees system site-packages via PATH | flag recorded on the env + goal-checkable; PATH visibility itself not modeled yet | pip-11 instructions |
+| pdm/pipenv | modern PDM (2.x+) defaults to `.venv` (PEP 582 was rejected in 2023 and is opt-in only) | DEFERRED on scope/market priority — `uv` and `poetry` already cover modern PEP 621 lockfile workflows; PDM planned for Phase 9 | J6 stays 🟡 until Phase 9 |
+| uv workspaces | `[tool.uv.workspace]` monorepos | DEFERRED to Phase 9 (advanced, engine complexity) | — |
+| `pip install git+…` | direct references | disclose-only (planned for Phase 9) | — |

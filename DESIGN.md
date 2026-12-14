@@ -6,7 +6,7 @@ modeled on learnGitBranching (sandbox + levels + live state visualization).
 ## Product
 
 - **Name:** LearnPkgM
-- **Tagline:** Interactive package & environment management tutorial for pip, conda, and uv
+- **Tagline:** Interactive package & environment management tutorial for pip, conda, uv, and poetry
 - **Parallels to LGB:** sandbox by default, level series, goal-tree compare, undo/reset,
   command golf, shareable command boot, client-only SPA
 
@@ -95,8 +95,9 @@ the level says `strictCleanup`.
 ## Delivery notes (post-audit, 2026-12-12)
 
 - **Fonts:** the Google Fonts `<link>` was removed — it is blocked/slow for the
-  primary (Iranian) audience. The CSS stacks still prefer IBM Plex when it is
-  installed locally, then fall back to system UI/mono fonts without layout jump.
+  primary (Iranian) audience. Fonts are now self-hosted and bundled directly via
+  `@fontsource/ibm-plex-mono`, `@fontsource/ibm-plex-sans`, and
+  `@fontsource/vazirmatn` in `package.json` for zero external font requests.
 - **Signature moments:** env cards and package chips animate in
   (`card-in` / `chip-drop`, `prefers-reduced-motion` aware). Per-package bounce
   for the *newest* package only would require engine-side diffing of installs —
@@ -115,8 +116,9 @@ the level says `strictCleanup`.
 
 - **36 → 74 levels** across nine series, driven by `docs/ENRICHMENT-ROADMAP.md`
   (six phases around ten graduation job stories; the public contract is
-  `docs/GRADUATE-CHECKLIST.md` — 🟢 9 / 🟡 1 / 🔴 0, the one 🟡 being the
-  deliberately deferred pdm track).
+  `docs/GRADUATE-CHECKLIST.md` — currently 🟢 7 / 🟡 3 / 🔴 0, with J1, J6,
+  and J8 remaining 🟡 for narrative-only interpreter fetching and deferred
+  pdm/pipenv/pixi tracks).
 - **Fidelity foundation:** real per-OS activation forms, `python -m pip`
   routing, the bare-install upgrade gate, `pip show` Location — all tracked in
   `docs/ENGINE-FIDELITY.md`, which doubles as the disclosure ledger: every
