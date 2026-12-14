@@ -1,0 +1,26 @@
+/* Mobile toolbar & nav-drawer alignment fixes */
+@media (max-width: 720px) {
+  #nav-drawer .help-btn,
+  .toolbar .help-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    margin-inline: auto;
+    min-height: 36px;
+    line-height: 1;
+    padding: 0;
+  }
+
+  #nav-drawer #visitor-stat {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 12px;
+    box-sizing: border-box;
+    line-height: 1.2;
+  }
+}

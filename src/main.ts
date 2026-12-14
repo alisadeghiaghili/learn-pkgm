@@ -14,6 +14,7 @@ import '@fontsource/vazirmatn/600.css';
 import '@fontsource/vazirmatn/700.css';
 
 import './styles/main.css';
+import './styles/mobile-fixes.css';
 import { hideBootSplash } from './boot';
 import { App } from './ui/app';
 import { mountExtendedLauncher } from './ui/extended-launcher';
