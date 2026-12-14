@@ -19,6 +19,11 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 - **Docs**: PKG-SYLLABUS-COVERAGE — J5 fully closed (🟢 6 / 🟡 4 / 🔴 0),
   70/70 replay, 410 tests.
 
+### Changed
+
+- **License** — now Apache License 2.0 (matching learn-sql): LICENSE file
+  added, `package.json` license field and README badge/section updated.
+
 ## v1.9.0 — 2026-12-14
 
 ### Added
