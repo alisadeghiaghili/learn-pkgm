@@ -5,7 +5,8 @@
  *  - A faded "ghost" suffix shows the rest of the current word (or the next
  *    word after a space), measured against the input's real font metrics.
  *  - Tab completes ONE word at a time (bash-like); repeating Tab cycles
- *    through the candidates, with a `Tab word n/m` preview line.
+ *    through the candidates, with a `Tab word n/m` preview line. When the
+ *    current word is already complete, Tab advances to the NEXT word.
  *  - Esc clears the input and the cycle state.
  *
  * Candidates come from three pools, hint-first order preserved:
@@ -178,6 +179,14 @@ export class TabCompleter {
     return words.filter((w) => !current || w.toLowerCase().startsWith(current.toLowerCase()));
   }
 
+  /** True when `word` is an exact token at this position in the vocabulary. */
+  private isCompleteWord(head: string[], word: string): boolean {
+    return this.allCompletions().some((cmd) => {
+      const words = cmd.split(/\s+/);
+      return words.length > head.length && words[head.length] === word;
+    });
+  }
+
   private measureText(text: string): number {
     if (!this.measureCtx) {
       this.measureCtx = document.createElement('canvas').getContext('2d');
@@ -190,9 +199,9 @@ export class TabCompleter {
   }
 
   /**
-   * Ghost shows only the *rest of the current word* (or the next word after a
-   * space). Empty input relies on the placeholder alone so two texts never
-   * stack.
+   * Ghost shows the *rest of the current word* (or the next word after a
+   * space, or the next word once the current one is complete). Empty input
+   * relies on the placeholder alone so two texts never stack.
    */
   syncGhost(): void {
     const value = this.input.value;
@@ -204,24 +213,35 @@ export class TabCompleter {
     const { head, current, afterSpace } = parseLine(value);
     const words = this.nextWords(head, afterSpace ? '' : current);
     const first = words[0];
-    if (!first) return;
 
     if (afterSpace) {
       // Suggest the next word sitting after the space.
-      this.ghost.textContent = first;
+      if (first) {
+        this.ghost.textContent = first;
+        this.ghost.style.left = `${this.measureText(value)}px`;
+        this.ghost.dataset.visible = '1';
+      }
+      return;
+    }
+
+    if (first && first.toLowerCase().startsWith(current.toLowerCase()) && first.length > current.length) {
+      // Suffix of the current word only — not the whole command line.
+      this.ghost.textContent = first.slice(current.length);
       this.ghost.style.left = `${this.measureText(value)}px`;
       this.ghost.dataset.visible = '1';
       return;
     }
 
-    if (!first.toLowerCase().startsWith(current.toLowerCase()) || first.length <= current.length) {
-      return;
+    // The word is already complete: cue the NEXT word (leading space included)
+    // so Tab-to-advance has a visible target.
+    if (current && this.isCompleteWord(head, current)) {
+      const nextFirst = this.nextWords([...head, current], '')[0];
+      if (nextFirst) {
+        this.ghost.textContent = ` ${nextFirst}`;
+        this.ghost.style.left = `${this.measureText(value)}px`;
+        this.ghost.dataset.visible = '1';
+      }
     }
-
-    // Suffix of the current word only — not the whole command line.
-    this.ghost.textContent = first.slice(current.length);
-    this.ghost.style.left = `${this.measureText(value)}px`;
-    this.ghost.dataset.visible = '1';
   }
 
   /**
@@ -247,20 +267,46 @@ export class TabCompleter {
 
     if (continueCycle) {
       this.wordIdx = (this.wordIdx + 1) % this.wordCycle.length;
-    } else {
-      const options = this.nextWords(head, afterSpace ? '' : current);
-      if (!options.length) {
+      this.commitWord(head, this.wordCycle[this.wordIdx]!);
+      this.showCyclePreview();
+      return;
+    }
+
+    // The current word is already complete → Tab moves on to the NEXT word
+    // instead of re-committing the same one. The cycle stays anchored to the
+    // pre-advance position, so repeat-Tab keeps cycling the next-word list.
+    if (!afterSpace && current && this.isCompleteWord(head, current)) {
+      const nextOptions = this.nextWords([...head, current], '');
+      if (!nextOptions.length) {
         this.syncGhost();
         return;
       }
-      this.wordKey = posKey;
-      this.wordCycle = options;
+      // Anchor the cycle to the position the committed word opens: the next
+      // Tab sees posKey === wordKey with current === wordCycle[0] and cycles.
+      this.wordKey = [...head, current].join(' ');
+      this.wordCycle = nextOptions;
       this.wordIdx = 0;
+      this.commitWord([...head, current], nextOptions[0]!);
+      this.showCyclePreview();
+      return;
     }
 
-    const chosen = this.wordCycle[this.wordIdx] ?? this.wordCycle[0]!;
+    const options = this.nextWords(head, afterSpace ? '' : current);
+    if (!options.length) {
+      this.syncGhost();
+      return;
+    }
+    this.wordKey = posKey;
+    this.wordCycle = options;
+    this.wordIdx = 0;
+    this.commitWord(head, options[0]!);
+    this.showCyclePreview();
+  }
+
+  /** Write the committed word into the input, caret at the end, ghost synced. */
+  private commitWord(head: string[], word: string): void {
     const headText = head.length ? `${head.join(' ')} ` : '';
-    this.input.value = `${headText}${chosen}`;
+    this.input.value = `${headText}${word}`;
     this.input.focus();
     const len = this.input.value.length;
     try {
@@ -269,7 +315,9 @@ export class TabCompleter {
       // ignore
     }
     this.syncGhost();
+  }
 
+  private showCyclePreview(): void {
     if (this.wordCycle.length > 1 && this.hintEl) {
       const preview = this.wordCycle.slice(0, 6).join(' · ');
       this.hintEl.hidden = false;

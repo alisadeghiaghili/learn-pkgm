@@ -60,6 +60,30 @@ describe('TabCompleter', () => {
     expect(input.value).toBe('pip install -r');
   });
 
+  it('Tab advances to the next word when the current word is complete', () => {
+    const { input } = setup();
+    type(input, 'pip install');
+    pressTab(input);
+    expect(input.value).toBe('pip install requests');
+    // Repeat Tab keeps cycling the next-word candidates from the new position.
+    pressTab(input);
+    expect(input.value).toBe('pip install -r');
+  });
+
+  it('Tab on a fully typed command is a no-op', () => {
+    const { input } = setup();
+    type(input, 'pip install requests');
+    pressTab(input);
+    expect(input.value).toBe('pip install requests');
+  });
+
+  it('ghost cues the next word once the current word is complete', () => {
+    const { input, ghost } = setup();
+    type(input, 'pip install');
+    expect(ghost.dataset.visible).toBe('1');
+    expect(ghost.textContent).toBe(' requests');
+  });
+
   it('Esc clears the input and the ghost', () => {
     const { input, ghost } = setup();
     type(input, 'pip inst');
