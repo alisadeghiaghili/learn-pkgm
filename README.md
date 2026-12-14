@@ -92,11 +92,22 @@ iOS auto-zoom), the chrome honours safe-area insets, modals go full-width on
 small phones, and a short landscape screen hides the decorative chrome so the
 soft keyboard leaves the terminal usable.
 
+## OS picker
+
+Activation paths differ by OS, so the nav drawer has an **OS** button
+(learn-sql dialect-modal parity): pick **Windows / macOS / Linux** and the
+simulator shows that system's commands — `.venv\Scripts\activate` vs
+`source .venv/bin/activate`, `Scripts\python.exe` vs `bin/python`,
+`Lib\site-packages` vs `lib/pythonX.Y/site-packages`. The choice persists in
+the browser and is guessed from the user agent on first visit. Every activation
+form is accepted regardless of the pick — it only shapes what the terminal
+shows.
+
 ## Architecture
 
 ```
 src/
-  core/       pure domain: types, registry, resolver, state, compare
+  core/       pure domain: types, registry, resolver, state, compare, os
   commands/   parse + execute (pip / conda / uv / shell)
   levels/     level definitions (start + goal + solution)
   viz/        SVG environment cards + dependency DAG

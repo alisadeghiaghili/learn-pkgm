@@ -4,6 +4,26 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.13.0 — 2026-12-14
+
+### Added
+
+- **OS picker (learn-sql dialect-modal parity, TDD: `tests/os.test.ts` +
+  `tests/os-engine.test.ts` written red first)** — path addressing differs by
+  operating system, so the nav drawer gains an **OS** button (beside solution)
+  that opens a picker modal: Windows / macOS / Linux radio rows, each with its
+  own activation-path note, the current pick marked. The choice persists in
+  `localStorage` (`learn-pkgm-os`) and defaults to a user-agent guess on first
+  visit. The pick shapes the engine output: activation hints after
+  `python -m venv` / `uv venv`, the no-active-env hint, `sys.executable` from
+  `python -c`, and `pip show` Location (`Lib\site-packages` on Windows vs
+  `lib/pythonX.Y/site-packages` on unix — venv and conda). Every activation
+  form keeps parsing regardless of the pick — the choice only shapes what the
+  simulator shows. Full fa/de copies for the new strings. Suite: 467 tests.
+- **Docs:** README gained an "OS picker" section; DESIGN.md layout + delivery
+  notes synced; ENGINE-FIDELITY rows updated (per-OS displayed paths,
+  separator-tolerant parsing unchanged).
+
 ## v1.12.0 — 2026-12-14
 
 ### Added

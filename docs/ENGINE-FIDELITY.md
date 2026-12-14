@@ -28,14 +28,14 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | `uv sync` | Installs exact lock set; modern uv prunes extraneous packages (semantics changed across versions) | **Exact-sync pruning implemented Phase 2**: extraneous packages are removed and reported ("Removed N extraneous package(s)"). **Caveat:** astral docs were unreachable from this network at implementation time; uv's extraneous-handling default changed across releases — modeled as exact sync per uv's stated design ("exactly synced"). Re-verify against current docs. | Disclosed in uv-11 instructions |
 | `uv run` | Executes in project env | Simulated output line | No execution claimed |
 | `pipx` / `uv tool` | Isolated venv per tool (~/.local/share/pipx/…) | `tool-<pkg>` env in the same virtual state | Isolation *concept* is the lesson; paths simplified |
-| `pip show` Location | Real site-packages path | Simulated path (venv: `<cwd>/<env>/lib/pythonX.Y/site-packages`; conda: `~/miniconda3/envs/…`) | Added Phase 0d — seeds "an env is a directory" |
+| `pip show` Location | Real site-packages path | Simulated path, per the OS picker (v1.13.0): venv `<cwd>/<env>/lib/pythonX.Y/site-packages` (unix) / `<cwd>\<env>\Lib\site-packages` (Windows); conda `~/miniconda3/envs/…` likewise | Added Phase 0d; OS-aware since v1.13.0 — seeds "an env is a directory" |
 | `pip list --outdated` | Compares against index | Registry compare — **implemented Phase 1** | `pip list --outdated` prints installed vs `versions[0]` |
 | `conda env remove -n` | Removes env; refuses the active one | **Implemented Phase 1** (active-env refusal modeled) | — |
 | Indexes / mirrors | `pypi.org/simple`, `-i`, `pip config`, `UV_DEFAULT_INDEX` | `-i`/`--index-url` echoed in the install banner — **implemented Phase 1**; resolution unaffected; `pip config` not modeled | Teaching the command form, not real fetching |
 | Network | Real downloads, failures, retries | None simulated | Honesty boundary (roadmap) |
 | Env vars | VIRTUAL_ENV/PATH affect tool choice | Not modeled; `activate`/`deactivate` manage state | pip-10 teaches verification instead |
 | pip versions / self-upgrade | `python -m pip install -U pip` | pip@registry versions exist; self-upgrade narrated | pip-09 (Phase 1) |
-| Windows specifics | `py` launcher, path separators, execution policy | Separator-tolerant activation parsing; no launcher model | Fidelity note only |
+| Windows specifics | `py` launcher, path separators, execution policy | Separator-tolerant activation parsing (unchanged); the OS picker (v1.13.0) renders Windows-style paths when Windows is selected; no launcher model | Fidelity note only |
 | Lesson modal steps | — (UI, not tool) | Instructions split into steps per blank-line block; each block is rendered line-by-line, so numbered/bulleted steps appear as vertical lists (issue #3 fix, `tests/lesson-modal.test.ts`). A trailing block merges into the previous step **only** if it starts with `Command:`/`Commands:` (en), `Befehl:`/`Befehle:` (de), or `دستور:`/`دستورها:` (fa) | Level-writing contract: keep briefs to intro + mission + `Commands:`-prefixed trailing note (2 steps), or accept 3 steps. app-smoke asserts pip-01's 2-step structure |
 
 ## Known fidelity debts (tracked, not yet paid)

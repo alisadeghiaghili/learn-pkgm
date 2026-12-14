@@ -43,7 +43,8 @@ Linear-style game shell — not a docs site, not a marketing page.
 
 - 12-column mental grid, 16px rhythm
 - Top HUD: brand · level title · language menu · hamburger nav drawer (the
-  learn-sql grouping — level actions live in the drawer, not the HUD)
+  learn-sql grouping — level actions live in the drawer, not the HUD; the OS
+  picker button sits beside them, learn-sql dialect-modal parity)
 - Body: terminal | viz canvas (the level rail was removed — goal/hint/solution
   are terminal meta commands and the levels modal)
 - Dense but breathable; max one primary action per panel
@@ -125,3 +126,9 @@ the level says `strictCleanup`.
   parity test keeps module and fixture in sync.
 - **Poetry + uv consolidation + capstones:** full poetry track, `uv tool`/
   dev-groups/CI-sync modes/requires-python, and three graduation drills.
+- **OS picker (v1.13.0):** nav-drawer button + radio-row modal (Windows /
+  macOS / Linux, each with its activation-path note). The pick persists
+  (`learn-pkgm-os`, user-agent default) and shapes engine output — activation
+  hints, `sys.executable`, site-packages layout (`Lib\site-packages` on
+  Windows). Parsing stays separator-tolerant: the choice only changes what the
+  terminal prints, never which forms work.
