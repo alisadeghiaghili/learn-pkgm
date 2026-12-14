@@ -176,7 +176,7 @@ describe('App shell — house-style toolbar', () => {
 
     startLevelFromModal(root, 'pip-01');
     expect(root.querySelector('#level-title')?.textContent).toBe('Hello, venv');
-    expect(root.querySelector('#level-meta')?.textContent).toContain('par');
+    expect(root.querySelector('#level-meta')?.textContent).toContain('ideal commands');
     expect(document.activeElement).toBe(input);
   });
 

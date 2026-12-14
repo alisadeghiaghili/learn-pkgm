@@ -58,7 +58,7 @@ export function guideRegions(locale: Locale): GuideRegion[] {
         id: 'status',
         selector: 'footer.status',
         title: 'نوار وضعیت',
-        what: 'محیط فعال، تعداد دستورها، پار و وضعیت حل.',
+        what: 'محیط فعال، تعداد دستورها، دستور بهینه و وضعیت حل.',
         how: 'وقتی لول را تمام کنید، وضعیت را «حل شد» ببینید.',
       },
     ];
@@ -98,7 +98,7 @@ export function guideRegions(locale: Locale): GuideRegion[] {
         id: 'status',
         selector: 'footer.status',
         title: 'Statusleiste',
-        what: 'Aktive Umgebung, Befehlszahl, Par und Löse-Status.',
+        what: 'Aktive Umgebung, Befehlszahl, ideale Befehle und Löse-Status.',
         how: 'Der Status wechselt zu „gelöst“, wenn du ein Level abschließt.',
       },
     ];
@@ -137,7 +137,7 @@ export function guideRegions(locale: Locale): GuideRegion[] {
       id: 'status',
       selector: 'footer.status',
       title: 'Status Bar',
-      what: 'Active environment, command count, par and solve status.',
+      what: 'Active environment, command count, ideal commands and solve status.',
       how: 'Watch the status flip to solved when you finish a level.',
     },
   ];

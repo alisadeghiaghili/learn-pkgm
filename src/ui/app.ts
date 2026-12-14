@@ -168,7 +168,7 @@ export class App {
       <footer class="status">
         <span id="stat-env">${escapeHtml(u.statEnv)}: —</span>
         <span id="stat-cmds">${escapeHtml(u.statCmds)}: 0</span>
-        <span id="stat-par">${escapeHtml(u.par)}: —</span>
+        <span id="stat-par">${escapeHtml(u.idealCmds)}: —</span>
         <span id="stat-status">${escapeHtml(u.ready)}</span>
       </footer>
     `;
@@ -757,7 +757,10 @@ export class App {
     const cmds = this.state.commandCount;
     const par = this.level.par;
     if (par) {
-      const score = cmds <= par ? 'under par' : `${cmds} commands (${ui().par} ${par})`;
+      const score =
+        cmds <= par
+          ? 'under the ideal command count'
+          : `${cmds} commands (ideal ${par})`;
       this.println(`  ${score}`, 'ok');
     }
     const next = this.nextUnsolvedLevel();
@@ -780,11 +783,11 @@ export class App {
 
     const u = ui();
 
-    // toolbar level title + par meta
+    // toolbar level title + ideal-command meta
     if (this.level) {
       this.$('level-title').textContent = this.lvCopy(this.level).name;
       this.$('level-meta').textContent = this.level.par
-        ? `${u.par}: ${this.level.par}`
+        ? `${u.idealCmds}: ${this.level.par}`
         : '';
     } else {
       this.$('level-title').textContent = u.sandbox;
@@ -820,8 +823,8 @@ export class App {
     this.$('stat-env').textContent = `${u.statEnv}: ${active ? `${active.name} (${active.kind})` : '—'}`;
     this.$('stat-cmds').textContent = `${u.statCmds}: ${this.state.commandCount}`;
     this.$('stat-par').textContent = this.level?.par
-      ? `${u.par}: ${this.level.par}`
-      : `${u.par}: —`;
+      ? `${u.idealCmds}: ${this.level.par}`
+      : `${u.idealCmds}: —`;
     this.$('stat-status').textContent = this.level
       ? compareGoal(this.state, this.level.goal).solved
         ? u.solved

@@ -40,7 +40,7 @@ npm run build    # static bundle in dist/
 
 - **Sandbox** (default) — free exploration. `undo`, `reset`, `help`.
 - **Levels** — type `levels` or `level pip-01`. Goal checklist fills live;
-  solve under par for golf credit.
+  solve at or under the ideal command count for golf credit.
 
 ## Tool surface (simulated)
 
