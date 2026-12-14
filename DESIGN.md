@@ -59,7 +59,7 @@ Linear-style game shell — not a docs site, not a marketing page.
 3. **conda** — create env, install, environment.yml, pip mixing
 4. **uv** — venv, add/lock/sync, pyproject.toml, tool/uvx
 5. **poetry** — poetry projects, lock cycle, show/remove
-6. **cross-tool** — when to pick which; lock vs freeze
+6. **cross-tool** — when to pick which; lock vs freeze; legacy migration (uv + poetry)
 7. **advanced** — extras, editable installs, constraints, pipx, python versions, build-your-own
 8. **security** — hashes, tampering, typosquatting, audit cycle, attestations
 9. **capstone** — graduation drills (fresh machine, dev+prod from one lock, hardened migration)
@@ -97,3 +97,20 @@ the level says `strictCleanup`.
   displayed with a seed offset so it starts at 11; when the live service is
   unreachable it degrades to a `counter.json` baked at deploy time (the deploy
   workflow re-bakes it daily) and to the local cached floor.
+
+## Delivery notes (enrichment program, 2026-12-14)
+
+- **36 → 74 levels** across nine series, driven by `docs/ENRICHMENT-ROADMAP.md`
+  (six phases around ten graduation job stories; the public contract is
+  `docs/GRADUATE-CHECKLIST.md` — 🟢 9 / 🟡 1 / 🔴 0, the one 🟡 being the
+  deliberately deferred pdm track).
+- **Fidelity foundation:** real per-OS activation forms, `python -m pip`
+  routing, the bare-install upgrade gate, `pip show` Location — all tracked in
+  `docs/ENGINE-FIDELITY.md`, which doubles as the disclosure ledger: every
+  simulated simplification is listed there and disclosed in the level prose
+  that uses it.
+- **Security layer with real data:** the pip-audit advisory fixture carries
+  five requests advisories verified against the GitHub Advisories API; a
+  parity test keeps module and fixture in sync.
+- **Poetry + uv consolidation + capstones:** full poetry track, `uv tool`/
+  dev-groups/CI-sync modes/requires-python, and three graduation drills.

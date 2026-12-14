@@ -4,7 +4,7 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
-## Unreleased
+## v1.11.0 — 2026-12-14
 
 ### Added
 
@@ -12,6 +12,8 @@ All notable changes to LearnPkgM are documented here. Versioning follows
   counterpart of x-04 — same destination, different tool. Job story J10 fully
   closed (🟢 9 / 🟡 1 / 🔴 0; J6's only remaining gap is the deferred pdm
   track). Full fa/de copy. Suite: 433 tests.
+- **Docs**: README/DESIGN synced to 74 levels (cross-tool now 5);
+  ENRICHMENT-ROADMAP marked COMPLETE with the pdm deferral rationale.
 
 ## v1.10.0 — 2026-12-14
 

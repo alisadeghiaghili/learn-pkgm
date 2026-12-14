@@ -1,5 +1,11 @@
 # LearnPkgM — Enrichment Roadmap (v2.1, second critical pass)
 
+> **STATUS: COMPLETE (2026-12-14).** Phases 0–6 + 5b shipped (v1.4.0 →
+> v1.11.0): 74 levels, 433+ tests, job-story coverage 🟢 9 / 🟡 1 / 🔴 0.
+> The single remaining 🟡 (J6) is the deliberately deferred pdm track —
+> see the deferral rationale in `docs/ENGINE-FIDELITY.md`. Reopen only on
+> real user demand.
+
 **Baseline (2026-12-14):** 40 levels · 7 series · fa/de/en with parity tests · 217 tests green ·
 topic-based coverage: 🟢 41 / 🟡 6 / 🔴 8 of 55 → weighted 80.0%.
 

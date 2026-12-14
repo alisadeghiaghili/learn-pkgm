@@ -68,12 +68,12 @@ npm run build    # static bundle in dist/
 3. **conda** (8) — create, channels, non-Python stacks (GDAL), environment.yml out and back in, removal, pip mixing, inventory
 4. **uv** (13) — venv, pip interface, interpreter shelf, project mode, lock & sync, remove, stale locks, run, prune, requires-python, CI idiom, dev deps
 5. **poetry** (6) — poetry new/add/install/remove/show and the lock-refresh cycle
-6. **cross-tool** (4) — when to pick which; freeze vs lock; poetry.lock vs freeze; legacy migration
+6. **cross-tool** (5) — when to pick which; freeze vs lock; poetry.lock vs freeze; legacy migration (uv path + poetry path)
 7. **advanced** (11) — extras, editable installs, constraints files, pipx, python versions, build-your-own package, reproducibility
 8. **security** (7) — `--require-hashes` verified installs, tamper detection, typosquatting, index versions, the audit cycle, attestations
 9. **capstone** (3) — graduation drills: fresh-machine reproduction, one lock for dev + prod, the hardened migration (contract: `docs/GRADUATE-CHECKLIST.md`)
 
-73 levels, difficulty 1–5, every level's goal machine-verified (solutions replay 73/73 in
+74 levels, difficulty 1–5, every level's goal machine-verified (solutions replay 74/74 in
 `tests/`, and no level is solvable without doing its lesson — see `tests/goal-quality.test.ts`).
 
 ## Languages
