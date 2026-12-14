@@ -1,8 +1,9 @@
 /**
  * Non-invasive Extended Lab & Inspector Launcher (Phase 20).
  *
- * Mounts an "Extended Lab" button into the live workspace without modifying
- * `src/ui/app.ts`, giving learners immediate browser access to:
+ * Mounts an "Extended Lab" button directly into `#nav-drawer` using the
+ * native toolbar button styling (falling back to `root` in isolated tests),
+ * giving learners immediate browser access to:
  * - All 7 Phase 17 extended terminal command families (`runExtendedCommand`)
  * - All 8 Phase 18 Extended Levels with trilingual en/fa/de copy
  * - Phase 8/10 Inspector Modal (Diff, Backtrack Trace, Bash/PowerShell & DevContainer export)
@@ -148,7 +149,7 @@ export function openExtendedLabModal(): { overlay: HTMLElement; close: () => voi
     const inspectBtn = el('button', undefined, locale === 'fa' ? 'Inspector / خروجی' : 'Inspector / Export');
     inspectBtn.type = 'button';
     inspectBtn.style.cssText =
-      'padding:5px 10px;border-radius:5px;border:1px solid #30363d;background:#1f6feb;color:#fff;cursor:pointer;font-size:12px;';
+      'padding:5px 10px;border-radius:5px;border:1px solid #30363d;background:#21262d;color:#e6edf3;cursor:pointer;font-size:12px;';
     inspectBtn.addEventListener('click', () => {
       openInspectorModal({
         diffs: [],
@@ -175,19 +176,29 @@ export function openExtendedLabModal(): { overlay: HTMLElement; close: () => voi
   return { overlay, close };
 }
 
-/** Mount a sleek floating Extended Lab trigger button inside the app root. */
+/**
+ * Mount the Extended Lab button inside `#nav-drawer` using the native toolbar
+ * button class so it matches the app theme on both desktop and mobile.
+ */
 export function mountExtendedLauncher(root: HTMLElement): HTMLButtonElement {
-  const existing = root.querySelector<HTMLButtonElement>('.extended-lab-fab');
+  const existing = root.querySelector<HTMLButtonElement>('.extended-lab-btn');
   if (existing) return existing;
 
-  const btn = el('button', 'extended-lab-fab', '⚡ Extended Lab');
+  const btn = el('button', 'tb-btn extended-lab-btn', 'Extended Lab');
   btn.type = 'button';
   btn.setAttribute('aria-label', 'Open Extended Lab & Inspector');
-  btn.style.cssText =
-    'position:fixed;bottom:14px;right:14px;z-index:900;padding:8px 14px;border-radius:999px;border:1px solid #30363d;background:#1f6feb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);';
   btn.addEventListener('click', () => {
     openExtendedLabModal();
   });
-  root.appendChild(btn);
+
+  const drawer = root.querySelector('#nav-drawer');
+  const visitorStat = drawer?.querySelector('#visitor-stat');
+  if (drawer && visitorStat) {
+    drawer.insertBefore(btn, visitorStat);
+  } else if (drawer) {
+    drawer.appendChild(btn);
+  } else {
+    root.appendChild(btn);
+  }
   return btn;
 }
