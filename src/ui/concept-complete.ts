@@ -2,10 +2,12 @@
  * Congratulations screen for concept lessons — same celebration look as the
  * level-clear modal (star, pulsing ring, badge, progress bar, confetti and
  * fanfare), shown when a concept quiz is passed for the first time.
+ * Progress is the combined curriculum (levels + concepts).
  */
 
 import { getLocale } from '../i18n';
 import { launchConfetti, playFanfare } from './confetti';
+import { curriculumProgress } from './curriculum-progress';
 
 type Loc = 'en' | 'fa' | 'de';
 
@@ -19,21 +21,21 @@ const TEXT: Record<
   en: {
     badge: 'CONCEPT CLEARED',
     cheer: 'Nice work — every question answered correctly. This idea will make the next levels click.',
-    progress: '{n} of {total} concepts cleared',
+    progress: '{n} of {total} levels & concepts cleared · progress saved in browser',
     review: 'Review',
     cont: 'Continue',
   },
   fa: {
     badge: 'مفهوم کامل شد',
     cheer: 'عالی! همهٔ سؤال‌ها را درست جواب دادی. حالا لول‌های بعدی برایت روشن‌تر است.',
-    progress: '{n} از {total} مفهوم تکمیل شد',
+    progress: '{n} از {total} لول و مفهوم تکمیل شد · پیشرفت در مرورگر ذخیره می‌شود',
     review: 'مرور',
     cont: 'ادامه',
   },
   de: {
     badge: 'KONZEPT GESCHAFFT',
     cheer: 'Stark — alle Fragen richtig beantwortet. Das hilft dir bei den nächsten Leveln.',
-    progress: '{n} von {total} Konzepten geschafft',
+    progress: '{n} von {total} Leveln & Konzepten geschafft · Fortschritt im Browser gespeichert',
     review: 'Nochmal ansehen',
     cont: 'Weiter',
   },
@@ -54,8 +56,9 @@ function ensureStyle(): void {
 
 export interface ConceptCompleteOptions {
   title: string;
-  solvedCount: number;
-  total: number;
+  /** Ignored: progress is read from the combined curriculum. Kept for callers. */
+  solvedCount?: number;
+  total?: number;
   onContinue: () => void;
 }
 
@@ -64,6 +67,7 @@ export function showConceptComplete(opts: ConceptCompleteOptions): void {
   ensureStyle();
   const l = loc();
   const t = TEXT[l];
+  const prog = curriculumProgress();
 
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop overlay-celebrate';
@@ -104,7 +108,7 @@ export function showConceptComplete(opts: ConceptCompleteOptions): void {
   cheer.className = 'celebrate-cheer';
   cheer.textContent = t.cheer;
 
-  const percent = Math.min(100, Math.round((opts.solvedCount / Math.max(1, opts.total)) * 100));
+  const percent = Math.min(100, Math.round((prog.solved / Math.max(1, prog.total)) * 100));
   const progress = document.createElement('div');
   progress.className = 'celebrate-progress';
   const track = document.createElement('div');
@@ -116,8 +120,8 @@ export function showConceptComplete(opts: ConceptCompleteOptions): void {
   const note = document.createElement('div');
   note.className = 'par-note';
   note.textContent = t.progress
-    .replace('{n}', String(opts.solvedCount))
-    .replace('{total}', String(opts.total));
+    .replace('{n}', String(prog.solved))
+    .replace('{total}', String(prog.total));
   progress.append(track, note);
 
   celebrate.append(visual, badge, title, cheer, progress);

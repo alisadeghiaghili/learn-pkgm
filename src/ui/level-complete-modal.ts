@@ -5,7 +5,7 @@
  * - Animated celebratory star + pulsing glowing ring
  * - Pill badge "LEVEL CLEARED"
  * - Congratulatory cheer & stats comparison with the ideal command count
- * - Progress bar (% of total curriculum completed)
+ * - Progress bar (% of the whole curriculum: levels + concept lessons)
  * - Social share targets (LinkedIn, X / Twitter, Facebook, Copy Post)
  * - Next-level CTA (or browse-levels when the curriculum is finished)
  *
@@ -14,8 +14,15 @@
  */
 
 import { getLocale, ui } from '../i18n';
+import { conceptProgress } from './curriculum-progress';
 
 const SHARE_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
+
+const PROGRESS_TEXT = {
+  en: '{solved} of {total} levels & concepts cleared · progress saved in browser',
+  fa: '{solved} از {total} لول و مفهوم تکمیل شد · پیشرفت در مرورگر ذخیره می‌شود',
+  de: '{solved} von {total} Leveln & Konzepten geschafft · Fortschritt im Browser gespeichert',
+} as const;
 
 export interface LevelCompleteOptions {
   /** Localized level name (already resolved via levelCopyFor). */
@@ -72,8 +79,12 @@ export class LevelCompleteModal {
     modal.setAttribute('aria-label', u.completeTitle);
     if (getLocale() === 'fa') modal.style.direction = 'rtl';
 
-    const { levelName, commandsUsed, par, solvedCount, totalLevels, nextName } = this.opts;
-    const percent = Math.min(100, Math.round((solvedCount / totalLevels) * 100));
+    const { levelName, commandsUsed, par, nextName } = this.opts;
+    // One curriculum: concept lessons count alongside levels.
+    const concepts = conceptProgress();
+    const solvedCount = this.opts.solvedCount + concepts.solved;
+    const totalLevels = this.opts.totalLevels + concepts.total;
+    const percent = Math.min(100, Math.round((solvedCount / Math.max(1, totalLevels)) * 100));
     const cheer = par !== undefined && commandsUsed <= par ? u.celebrateCheer1 : u.celebrateCheer2;
 
     // ── Celebration body ──
@@ -128,7 +139,9 @@ export class LevelCompleteModal {
     track.appendChild(fill);
     const note = document.createElement('div');
     note.className = 'par-note';
-    note.textContent = u.progressKept
+    const loc = getLocale();
+    const progressTpl = loc === 'fa' ? PROGRESS_TEXT.fa : loc === 'de' ? PROGRESS_TEXT.de : PROGRESS_TEXT.en;
+    note.textContent = progressTpl
       .replace('{solved}', String(solvedCount))
       .replace('{total}', String(totalLevels));
     progress.append(track, note);
