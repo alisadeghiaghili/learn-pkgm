@@ -4,6 +4,24 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## Unreleased
+
+### Added
+
+- **Mobile-friendly workspace (learn-sql parity, TDD: `tests/mobile.test.ts`
+  written red first)** — the phone layout is now an app-style tabbed workspace:
+  a ≤720px tab bar swaps **terminal ↔ graph**, the terminal tab carries a red
+  dot while the last command errored, the graph tab shows a live
+  package-count badge, and starting a level snaps back to the terminal. The
+  UI guide's Highlight now switches the phone tab so it never points at a
+  hidden panel. Touch ergonomics: 16px terminal input on touch/narrow devices
+  (no iOS auto-zoom), `touch-action: manipulation`, no tap highlight,
+  `overscroll-behavior` containment, `100dvh` height, and safe-area insets on
+  the toolbar, tab bar, status bar and modals. ≤600px modals go full-width
+  with a 92dvh cap and 42px footer buttons; a ≤500px-tall phone hides the
+  panel headers and status bar while the soft keyboard is open. Full fa/de
+  copies for the new tab strings. Suite: 445 tests.
+
 ## v1.11.0 — 2026-12-14
 
 ### Added

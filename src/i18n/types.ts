@@ -88,6 +88,12 @@ export interface UiCopy {
   uiGuideIntro: string;
   uiGuideHighlight: string;
   uiGuideHowTo: string;
+  // Mobile workspace tabs (learn-sql mobile-tab parity): the ≤720px phone
+  // layout swaps terminal ↔ graph through this tab bar.
+  tabTerminal: string;
+  tabGraph: string;
+  /** aria-label of the mobile tab bar. */
+  mobileTabsLabel: string;
   // Level-clear celebration (learn-sql LevelCompleteModal parity)
   completeTitle: string;
   levelClearedBadge: string;

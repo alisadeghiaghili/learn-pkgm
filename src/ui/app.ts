@@ -78,6 +78,15 @@ export class App {
    * an already-solved state starts quiet.
    */
   private visitSolved = false;
+  /**
+   * Mobile workspace tab (learn-sql mobile-tab parity, ≤720px): phones show
+   * one panel at a time — terminal or dependency graph. Starting a level
+   * snaps back to the terminal so the learner sees the brief (learn-sql
+   * resets to the code tab on level start).
+   */
+  private mobileTab: 'terminal' | 'graph' = 'terminal';
+  /** Last engine run errored — drives the red dot on the terminal tab. */
+  private lastRunError = false;
 
   constructor(private root: HTMLElement) {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
@@ -116,6 +125,11 @@ export class App {
       (loc) =>
         `<button type="button" class="lang-option${current === loc ? ' on' : ''}" data-lang="${loc}" role="menuitem" aria-checked="${current === loc}">${loc.toUpperCase()}</button>`,
     ).join('');
+    const tab = (id: 'terminal' | 'graph', label: string, status: string): string =>
+      `<button type="button" role="tab" class="mobile-tab${this.mobileTab === id ? ' active' : ''}" data-mobile-tab="${id}" aria-selected="${this.mobileTab === id}">
+              <span>${escapeHtml(label)}</span>
+              ${status}
+            </button>`;
     return `
       <header class="toolbar">
         <div class="brand">learn<span>·</span>pkgm</div>
@@ -166,7 +180,11 @@ export class App {
           </div>
         </div>
       </header>
-      <div class="body">
+      <nav class="mobile-tabs" role="tablist" aria-label="${escapeHtml(u.mobileTabsLabel)}">
+        ${tab('terminal', u.tabTerminal, '<span class="tab-dot" id="tab-terminal-dot" hidden></span>')}
+        ${tab('graph', u.tabGraph, '<span class="tab-badge" id="tab-graph-badge">0</span>')}
+      </nav>
+      <div class="body" data-mobile-tab="${this.mobileTab}">
         <section class="panel terminal" dir="ltr">
           <div class="panel-header"><span class="dot"></span> terminal</div>
           <div class="term-scroll" id="term-scroll"></div>
@@ -263,6 +281,15 @@ export class App {
     // Support options: opening a link closes the dropdown (learn-sql pattern).
     this.root.querySelectorAll<HTMLAnchorElement>('.support-option').forEach((a) => {
       a.addEventListener('click', () => this.closeSupport());
+    });
+
+    // Mobile workspace tabs (learn-sql mobile-tab parity): swap terminal ↔
+    // graph on phones. Visibility itself lives in the ≤720px CSS via the
+    // data-mobile-tab attribute on .body.
+    this.root.querySelectorAll<HTMLButtonElement>('.mobile-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setMobileTab((btn.dataset.mobileTab ?? 'terminal') as 'terminal' | 'graph');
+      });
     });
 
     // Language options
@@ -406,7 +433,14 @@ export class App {
   /** `?` help button → interactive UI guide (learn-sql UiGuideModal parity). */
   private openUiGuide(): void {
     this.closeUiGuide();
-    this.uiGuide = new UiGuideModal(this.root);
+    this.uiGuide = new UiGuideModal(this.root, {
+      // Mobile parity (learn-sql openGuide): highlight the panel the guide is
+      // talking about — on phones it must be the visible tab first.
+      onFocusRegion: (id) => {
+        if (id === 'viz') this.setMobileTab('graph');
+        else if (id === 'terminal') this.setMobileTab('terminal');
+      },
+    });
     this.uiGuide.open();
   }
 
@@ -432,6 +466,17 @@ export class App {
     this.root
       .querySelector<HTMLButtonElement>('[data-action="nav-toggle"]')
       ?.setAttribute('aria-expanded', 'false');
+  }
+
+  /** Switch the mobile workspace tab (terminal ↔ graph); CSS does the rest. */
+  private setMobileTab(tab: 'terminal' | 'graph'): void {
+    this.mobileTab = tab;
+    this.root.querySelector('.body')?.setAttribute('data-mobile-tab', tab);
+    this.root.querySelectorAll<HTMLButtonElement>('.mobile-tab').forEach((btn) => {
+      const on = btn.dataset.mobileTab === tab;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
   }
 
   private toggleLang(): void {
@@ -541,6 +586,7 @@ export class App {
     }
 
     const parts = splitCommands(trimmed);
+    let errored = false;
     for (const part of parts) {
       this.println(`$ ${part}`, 'cmd');
       const cmd = parseCommand(part);
@@ -550,11 +596,17 @@ export class App {
       const out = execute(this.state, cmd);
       this.state = out.state;
       // Solution gate (learn-sql): a command error is a failed attempt.
-      if (out.result.error) this.failedOnce = true;
+      if (out.result.error) {
+        this.failedOnce = true;
+        errored = true;
+      }
       for (const lineText of out.result.lines) {
         this.println(lineText, out.result.error ? 'err' : 'out');
       }
     }
+    // Mobile parity: the terminal tab carries a red dot while the last run
+    // errored (learn-sql code-tab error dot).
+    this.lastRunError = errored;
     // checkWin before refresh: a goal miss sets the solution-gate flag
     // (failedOnce) so the toolbar refresh below renders the Solution button
     // unlocked in the same keystroke — learn-sql parity.
@@ -696,6 +748,10 @@ export class App {
     this.failedOnce = false;
     // Celebration guard (learn-sql): every level visit may celebrate once.
     this.visitSolved = false;
+    // Mobile parity (learn-sql: level start resets to the code tab) — the
+    // learner lands on the terminal where the brief was just printed.
+    this.lastRunError = false;
+    this.setMobileTab('terminal');
     this.state = stateFromStart(lv.start);
     const copy = this.lvCopy(lv);
     this.println(`— level ${lv.id}: ${copy.name} —`, 'meta');
@@ -713,6 +769,7 @@ export class App {
   private resetSandbox(): void {
     this.undoStack = [];
     this.state = stateFromStart({ envs: [], activeEnv: null });
+    this.lastRunError = false;
     this.persistSession();
     this.refresh();
   }
@@ -921,6 +978,24 @@ export class App {
     // solution steps are executed, rewinds on undo, clears in the sandbox.
     const steps = this.level ? solutionProgress(this.state, this.level.solution ?? []) : [];
     this.completer?.setHint(steps.find((s) => !s.done)?.command ?? null);
+
+    // Mobile tab status (learn-sql parity): red dot on the terminal tab while
+    // the last engine run errored; live package-count badge on the graph tab
+    // (the ≤720px phone workspace — the elements exist at every width, the
+    // tab bar itself is display:none until then).
+    const dot = this.root.querySelector('#tab-terminal-dot');
+    if (dot) {
+      dot.classList.toggle('fail', this.lastRunError);
+      (dot as HTMLElement).hidden = !this.lastRunError;
+    }
+    const badge = this.root.querySelector('#tab-graph-badge');
+    if (badge) {
+      const total = this.state.envs.reduce(
+        (n, env) => n + Object.keys(env.packages).length,
+        0,
+      );
+      badge.textContent = String(total);
+    }
   }
 
   // ── Levels modal (learn-sql LevelsModal parity) ─────────────────────────

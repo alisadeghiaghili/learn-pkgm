@@ -45,6 +45,15 @@ Linear-style game shell — not a docs site, not a marketing page.
 - Top HUD (48px): brand · mode · undo · reset · goal
 - Body: terminal (5/12) | viz canvas (4/12) | level rail (3/12)
 - Dense but breathable; max one primary action per panel
+- **Responsive (learn-sql mobile parity):** toolbar collapses to a hamburger
+  drawer ≤1080px; the body stacks terminal-over-viz ≤1100px; ≤720px becomes an
+  app-style tabbed workspace (terminal ↔ graph tab bar with an error dot +
+  live package-count badge), the terminal input jumps to 16px on touch/narrow
+  (no iOS auto-zoom), chrome honours `env(safe-area-inset-*)`, panels use
+  `100dvh` + `overscroll-behavior: contain`, and ≤600px modals go full-width
+  (92dvh cap) with roomy footer buttons. A short landscape phone (≤500px
+  tall) hides the panel headers and status bar so the soft keyboard leaves
+  the terminal usable.
 
 ## Signature moments
 

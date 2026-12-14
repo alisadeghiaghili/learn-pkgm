@@ -22,10 +22,22 @@ html,
 body {
   margin: 0;
   height: 100%;
+  /* dvh tracks the mobile browser chrome (learn-sql mobile parity): 100%
+     alone leaves the layout taller than the visible viewport on phones. */
+  height: 100dvh;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 14px;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Taps respond immediately (no 300ms double-tap delay) and never paint the
+   grey mobile tap highlight (learn-sql mobile parity). */
+button,
+a {
+  touch-action: manipulation;
 }
 
 #app {
@@ -40,10 +52,15 @@ body {
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
+  /* Notch / home-indicator safe areas (learn-sql mobile parity). */
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
   flex-shrink: 0;
+  position: relative;
+  z-index: 30;
 }
 
 .brand {
@@ -443,12 +460,14 @@ button:focus-visible,
   display: grid;
   grid-template-columns: 3fr 2fr;
   min-height: 0;
+  min-width: 0;
 }
 
 .panel {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   border-right: 1px solid var(--border);
 }
 
@@ -481,6 +500,7 @@ button:focus-visible,
   min-height: 0;
   overflow: auto;
   padding: 12px;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* ── Terminal ────────────────────────────────────── */
@@ -499,6 +519,8 @@ button:focus-visible,
   overflow: auto;
   padding: 12px 14px;
   min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .term-line {
@@ -668,6 +690,8 @@ button:focus-visible,
 .modal-body {
   padding: 14px 16px;
   overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-footer {
@@ -1068,6 +1092,45 @@ button:focus-visible,
   .level-row .diff-dots-wrap {
     grid-area: dots;
     justify-self: end;
+  }
+
+  /* Small phones (learn-sql mobile parity): roomier modals — full-width
+     sheets capped at 92dvh, roomy footer buttons, safe-area bottom. */
+  .modal-backdrop {
+    padding: 10px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .modal,
+  .welcome-modal {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 10px;
+  }
+
+  .modal-header,
+  .modal-body,
+  .modal-footer {
+    padding-inline: 12px;
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .modal-footer button {
+    min-height: 42px;
+    flex: 1 1 auto;
+  }
+
+  .welcome-modal .modal-header h2 {
+    font-size: 16px;
+  }
+
+  .ui-help-focus {
+    min-height: 36px;
+    padding: 6px 10px;
   }
 }
 
@@ -1611,5 +1674,169 @@ footer.status {
   .celebrate-footer button {
     min-height: 42px;
     flex: 1 1 auto;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Mobile & tablet optimization (learn-sql 89bd27e parity, ported to the
+   pkgm shell): safe-area chrome, 16px terminal input on touch (no iOS
+   auto-zoom), a ≤720px tabbed workspace (terminal ↔ graph) with an error
+   dot + package-count badge, and a soft-keyboard short-screen squeeze.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* The phone tab bar is a ≤720px-only affordance; the panels themselves are
+   always rendered so the desktop layout never depends on JS. */
+.mobile-tabs {
+  display: none;
+}
+
+/* Touch devices (tablets / phones) or narrow windows: a ≥16px input font is
+   what stops iOS Safari from auto-zooming on focus. The ghost overlay and
+   the prompt must match the input font exactly or the ghost text drifts. */
+@media (hover: none) and (pointer: coarse), (max-width: 960px) {
+  .term-input,
+  .term-ghost,
+  .term-prompt {
+    font-size: 16px;
+    line-height: 23px;
+  }
+
+  .term-input-row {
+    padding: 10px 12px;
+  }
+
+  .term-line {
+    font-size: 13.5px;
+  }
+}
+
+/* Mobile phone (≤ 720px): app-style tabbed workspace + compact chrome. */
+@media (max-width: 720px) {
+  .toolbar {
+    gap: 8px;
+    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  }
+
+  .brand {
+    font-size: 14px;
+  }
+
+  .level-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .level-meta {
+    display: none;
+  }
+
+  .mobile-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 6px max(10px, env(safe-area-inset-left)) 6px max(10px, env(safe-area-inset-right));
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  .mobile-tab {
+    flex: 1;
+    min-height: 38px;
+    padding: 6px 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 500;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .mobile-tab.active {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Status dot (terminal tab: red while the last run errored) and live
+     package-count badge (graph tab) — learn-sql tab-dot / tab-badge. */
+  .tab-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .tab-dot.fail {
+    background: var(--danger);
+  }
+
+  .tab-dot[hidden] {
+    display: none;
+  }
+
+  .tab-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+
+  /* One panel at a time, driven by data-mobile-tab (set by the tab buttons;
+     the UI guide switches it too so a Highlight never points at a hidden
+     panel — learn-sql openGuide parity). */
+  .body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .body > .panel {
+    flex: 1;
+    min-height: 0;
+    border-right: none;
+    border-bottom: none;
+  }
+
+  .body[data-mobile-tab='terminal'] .panel:not(.terminal) {
+    display: none;
+  }
+
+  .body[data-mobile-tab='graph'] .panel.terminal {
+    display: none;
+  }
+
+  footer.status {
+    gap: 12px;
+    overflow-x: auto;
+    height: auto;
+    min-height: 28px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* Soft keyboard open on a small phone: give the terminal every pixel —
+   panel headers and the status bar are decorative chrome here (learn-sql
+   hides the pipeline bar in the same situation). */
+@media (max-width: 720px) and (max-height: 500px) {
+  .panel-header {
+    display: none;
+  }
+
+  footer.status {
+    display: none;
   }
 }

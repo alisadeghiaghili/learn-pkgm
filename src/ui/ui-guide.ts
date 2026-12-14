@@ -156,11 +156,24 @@ function escapeHtml(s: string): string {
  * runs the modal fades out (`is-closing`) and returns on its own timer —
  * closing it outright cancels the reopen, mirroring learn-sql.
  */
+export interface UiGuideOptions {
+  /**
+   * Mobile parity (learn-sql openGuide): on phones only one workspace panel
+   * is visible at a time, so a Highlight on a hidden region would point at
+   * nothing. The host maps the focused region onto the visible panel before
+   * the tour starts (terminal → terminal tab, viz → graph tab).
+   */
+  onFocusRegion?: (regionId: string) => void;
+}
+
 export class UiGuideModal {
   private backdrop: HTMLElement | null = null;
   private reopenTimer: number | null = null;
 
-  constructor(private root: HTMLElement) {}
+  constructor(
+    private root: HTMLElement,
+    private opts: UiGuideOptions = {},
+  ) {}
 
   open(): void {
     this.close();
@@ -210,6 +223,9 @@ export class UiGuideModal {
       window.clearTimeout(this.reopenTimer);
       this.reopenTimer = null;
     }
+
+    // Bring the focused region's panel into view first (mobile tab switch).
+    if (focusId) this.opts.onFocusRegion?.(focusId);
 
     const regions = guideRegions(getLocale());
     const picked = focusId ? regions.filter((r) => r.id === focusId) : regions;
