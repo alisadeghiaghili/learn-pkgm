@@ -4,6 +4,17 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.15.0 — 2026-12-14
+
+### Added
+
+- **Interactive Extended Command Router** (`src/commands/extended.ts`,
+  `tests/extended-commands.test.ts`): bridges the v1.14 packaging engines to
+  7 terminal command families — `uv build`, `twine check`, `uv publish`
+  (`--testpypi`, `--oidc`, `--token`), `wheel check` (`--alpine`, `--macos`,
+  `--windows`), `pixi init/add`, `docker init-uv`, `diagnose`, `advise`, and
+  `audit-policy`.
+
 ## v1.14.0 — 2026-12-14
 
 ### Added

@@ -54,6 +54,7 @@ npm run build    # static bundle in dist/
 | uv | `venv`, `python list/install`, `pip install/list/freeze/uninstall`, `init`, `add` (`--dev`), `remove`, `lock`, `sync` (`--frozen`/`--locked`/`--no-dev`/`--python`), `run`, `tool`/`uvx` |
 | poetry | `new`, `add`, `install`, `lock`, `remove`, `show` (pyproject.toml + poetry.lock) |
 | shell | `pip-audit`, `pipx`, `python -c` (simulated interpreter check), `echo`, `clear` |
+| extended | `uv build`, `twine check`, `uv publish --testpypi --oidc`, `wheel check`, `pixi init/add`, `docker init-uv`, `diagnose`, `advise`, `audit-policy` (`src/commands/extended.ts`) |
 | meta | `levels`, `level <id>`, `goal`, `hint`, `solution`, `undo`, `reset`, `clear`, `sandbox` |
 
 `pip freeze` writes `requirements.txt` (same effect as `pip freeze > requirements.txt`).
@@ -110,7 +111,7 @@ src/
   core/       pure domain: types, registry, resolver, state, compare, os,
               diff, export-shell, publish, wheels, pixi, workspace, docker,
               troubleshoot, advisor, supply-chain
-  commands/   parse + execute (pip / conda / uv / shell)
+  commands/   parse + execute (pip / conda / uv / shell / extended)
   levels/     level definitions (start + goal + solution)
   viz/        SVG environment cards + dependency DAG
   ui/         app shell: terminal, toolbar, modals, inspector-modal, completion, confetti
@@ -124,10 +125,11 @@ tests/        vitest — engine, extended modules, and 74 level solutions
   and optional DFS backtracking with step-by-step `backtrackTrace` over a curated
   mock index so conflict drills work offline.
 
-## Extended Packaging Engines (v1.14.0)
+## Extended Packaging Engines (v1.14.0–v1.15.0)
 
-Pure TypeScript domain modules shipped in `src/core/` with full Vitest coverage:
+Pure TypeScript domain modules shipped in `src/core/` and `src/commands/extended.ts` with full Vitest coverage:
 
+- **Extended Command Router (`src/commands/extended.ts`)** — routes `uv build`, `twine check`, `uv publish`, `wheel check`, `pixi init/add`, `docker init-uv`, `diagnose`, `advise`, and `audit-policy`.
 - **File Diff & Inspector (`src/core/diff.ts`, `src/ui/inspector-modal.ts`)** — unified line diffs for `pyproject.toml`, `requirements.txt`, `uv.lock`, `poetry.lock`, and `environment.yml`, plus a 3-tab Inspector modal (Diff, Backtrack Trace, Export).
 - **Real-Shell Export (`src/core/export-shell.ts`)** — exports any level's solution as a runnable Bash or PowerShell script, or a `.devcontainer/devcontainer.json` config.
 - **Build & Publish (`src/core/publish.ts`)** — PEP 621 validation, sdist + wheel generation (`hatchling`, `uv_build`, `setuptools`), `twine check`, and TestPyPI/PyPI publishing with Trusted Publishing (OIDC) vs API token guidance.
