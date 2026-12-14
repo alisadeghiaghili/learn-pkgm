@@ -7,7 +7,7 @@
  * vs Alpine musllinux fallbacks to sdist compilation).
  */
 
-import type { HostOS } from './os';
+import type { Os } from './os';
 
 export interface WheelTags {
   filename: string;
@@ -21,7 +21,7 @@ export interface WheelTags {
 
 export interface TargetRuntime {
   python: string;
-  os: HostOS;
+  os: Os;
   arch?: 'x86_64' | 'arm64';
   libc?: 'glibc' | 'musl';
 }
