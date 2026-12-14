@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, afterEach } from 'vitest';
 import { compareGoal } from '../src/core/compare';
 import { parseCommand } from '../src/commands/parse';
 import { execute } from '../src/commands/exec';
 import { LEVELS } from '../src/levels/levels';
 import { stateFromStart, cloneState } from '../src/core/state';
+import { OSES, resetOs, setOs } from '../src/core/os';
 import type { ProjectState } from '../src/core/types';
 
 function runAll(state: ProjectState, lines: string[]): ProjectState {
@@ -31,6 +32,27 @@ describe('level solutions solve their goals', () => {
       expect(result.solved).toBe(true);
     });
   }
+});
+
+describe('solutions replay under every OS pick (audit 2026-12-14)', () => {
+  afterEach(() => resetOs());
+
+  it.each(OSES)('all level solutions still solve their goals with OS=%s', (os) => {
+    setOs(os);
+    for (const level of LEVELS) {
+      const start = stateFromStart(level.start);
+      const solved = runAll(start, level.solution ?? []);
+      const result = compareGoal(solved, level.goal);
+      if (!result.solved) {
+        const bad = result.checks.filter((c) => !c.ok);
+        throw new Error(
+          `${level.id} failed under ${os}:\n` +
+            bad.map((c) => `  ${c.label}: ${c.detail ?? ''}`).join('\n'),
+        );
+      }
+      expect(result.solved, `${level.id} under ${os}`).toBe(true);
+    }
+  });
 });
 
 describe('compareGoal', () => {

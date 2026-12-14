@@ -114,6 +114,27 @@ describe('TabCompleter', () => {
     pressTab(input);
     expect(input.value).toBe('zzz qqq');
   });
+
+  it('the built-in library covers the poetry track (audit 2026-12-14)', () => {
+    const { input } = setup();
+    type(input, 'poetry a');
+    pressTab(input);
+    expect(input.value).toBe('poetry add');
+    type(input, 'poetry ');
+    pressTab(input);
+    expect(input.value).toContain('poetry ');
+  });
+
+  it('the built-in library covers the audit and uv-python forms (audit 2026-12-14)', () => {
+    const { input } = setup();
+    type(input, 'pip-aud');
+    pressTab(input);
+    expect(input.value).toBe('pip-audit');
+    const other = setup();
+    type(other.input, 'uv python l');
+    pressTab(other.input);
+    expect(other.input.value).toBe('uv python list');
+  });
 });
 
 describe('TabCompleter hint (learn-dvc parity)', () => {
@@ -144,7 +165,7 @@ describe('TabCompleter hint (learn-dvc parity)', () => {
     const { input, hint, completer } = setup();
     completer.setHint('uv sync');
     type(input, 'uv ');
-    pressTab(input); // 'sync' — cycle of 8 next-words opens
+    pressTab(input); // 'sync' — the next-word cycle opens (hint first)
     pressTab(input); // 'venv' — preview line visible
     expect(hint.textContent).toContain('Tab word');
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));

@@ -57,9 +57,21 @@ const BASE_COMMANDS = [
   'uv lock',
   'uv sync',
   'uv run pytest',
+  'uv python list',
+  'uv tool install rich',
+  // poetry (track since v1.10 — audit 2026-12-14: Tab never offered it)
+  'poetry new mypkg',
+  'poetry add requests',
+  'poetry install',
+  'poetry lock',
+  'poetry remove requests',
+  'poetry show',
   // pipx
   'pipx install rich',
   'pipx list',
+  // shell extras (audit 2026-12-14)
+  'pip-audit',
+  'python -c "import sys"',
   // meta commands
   'levels',
   'level pip-01',

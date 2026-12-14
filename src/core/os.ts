@@ -121,3 +121,45 @@ export function condaSitePackages(envName: string, python: string, os: Os): stri
     ? `~\\miniconda3\\envs\\${envName}\\Lib\\site-packages`
     : `~/miniconda3/envs/${envName}/lib/python${python}/site-packages`;
 }
+
+// ── Activation equivalence (hint/solution progress) ────────────────────────
+
+/**
+ * Canonical key for an activation step — every real form collapses to
+ * `activate:<env>` so solution progress treats them as the same step:
+ * parse.ts accepts all of them (per-OS activation forms, Phase 0b), and the
+ * terminal "next command" hint must follow the learner's form, not the
+ * solution array's spelling.
+ *
+ * Returns null for anything that is not an activation command.
+ */
+export function canonicalActivation(command: string): string | null {
+  const n = command.trim().toLowerCase();
+  // source .venv/bin/activate · .venv\Scripts\activate · .venv/Scripts/activate.bat
+  // · .\.venv\Scripts\Activate.ps1 · .venv/bin/activate
+  // The prefix is `source ` or a `.\`/`./` drive-dot prefix — never a bare
+  // `.`, which would eat the leading dot of `.venv`.
+  let m = n.match(
+    /^(?:source\s+|\.[\\\/])?([^\s]+)[\\\/](?:bin|scripts)[\\\/]activate(?:\.[a-z0-9]+)?$/,
+  );
+  if (m) return `activate:${m[1]}`;
+  // Short form: activate .venv
+  m = n.match(/^activate\s+([^\s]+)$/);
+  if (m) return `activate:${m[1]}`;
+  return null;
+}
+
+/**
+ * Display-only: rewrite unix activation forms into the picked OS's form so
+ * hints and the solution reveal show the command the learner will actually
+ * type (learn-sql dialect-display parity). Windows: `source X/bin/activate`
+ * → `X\Scripts\activate`. Identity on unix picks; works inside ·-separated
+ * hint lines.
+ */
+export function adaptCommandDisplay(text: string, os: Os): string {
+  if (os !== 'windows') return text;
+  return text.replace(
+    /source\s+([^\s·|]+)\/bin\/activate/g,
+    (_m, env: string) => `${env}\\Scripts\\activate`,
+  );
+}

@@ -22,7 +22,7 @@ import { parseCommand, splitCommands } from '../commands/parse';
 import { LEVELS, SERIES, getLevel } from '../levels/levels';
 import { renderGraph } from '../viz/graph';
 import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor, seriesCopyFor } from '../i18n';
-import { OS_LABELS, OSES, getOs, isOs, setOs, type Os } from '../core/os';
+import { OS_LABELS, OSES, adaptCommandDisplay, getOs, isOs, setOs, type Os } from '../core/os';
 import { loadVisitorCount, readCachedCount, SEED_COUNT } from './visitor-counter';
 import { LessonModal, lessonStepsFromInstructions } from './lesson-modal';
 import { LevelCompleteModal } from './level-complete-modal';
@@ -686,10 +686,10 @@ export class App {
     if (lower === 'hint') {
       if (this.level) {
         // Localized hint (WP-G): the rail used to render copy.hint — the
-        // terminal is its home now.
+        // terminal is its home now. Display adapts to the OS pick.
         const hint = this.lvCopy(this.level).hint;
         if (hint) {
-          this.println(`hint: ${hint}`, 'meta');
+          this.println(`hint: ${adaptCommandDisplay(hint, getOs())}`, 'meta');
         } else {
           this.println('This level has no hint.', 'meta');
         }
@@ -712,7 +712,10 @@ export class App {
       }
       if (this.level.solution?.length) {
         this.println('Reference solution:', 'meta');
-        for (const s of this.level.solution) this.println(`  ${s}`, 'ok');
+        // Display adapts to the OS pick (audit 2026-12-14).
+        for (const s of this.level.solution) {
+          this.println(`  ${adaptCommandDisplay(s, getOs())}`, 'ok');
+        }
       } else {
         this.println('No solution stored.', 'meta');
       }
@@ -984,8 +987,11 @@ export class App {
 
     // Terminal "next command" hint (learn-dvc parity): advances as the level's
     // solution steps are executed, rewinds on undo, clears in the sandbox.
+    // Display adapts to the OS pick (audit 2026-12-14): a Windows learner sees
+    // `X\Scripts\activate`, not `source X/bin/activate`.
     const steps = this.level ? solutionProgress(this.state, this.level.solution ?? []) : [];
-    this.completer?.setHint(steps.find((s) => !s.done)?.command ?? null);
+    const next = steps.find((s) => !s.done)?.command ?? null;
+    this.completer?.setHint(next === null ? null : adaptCommandDisplay(next, getOs()));
 
     // Mobile tab status (learn-sql parity): red dot on the terminal tab while
     // the last engine run errored; live package-count badge on the graph tab
