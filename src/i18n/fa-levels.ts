@@ -11,9 +11,9 @@ export const faLevels: Record<string, LevelCopy> = {
     instructions:
       'پایتون به‌تنهایی کافی نیست — در یک محیط ایزوله نصب کنید.\n\n' +
       '1. یک virtualenv به نام `.venv` بسازید\n' +
-      '2. آن را فعال کنید\n\n' +
-      'دستورها: `python -m venv .venv` و سپس `activate .venv`',
-    hint: 'python -m venv .venv  ·  activate .venv',
+      '2. آن را با دستور واقعی سیستم‌عامل خود فعال کنید — Linux/macOS: `source .venv/bin/activate` · Windows cmd: `.venv\\Scripts\\activate` · PowerShell: `.\\.venv\\Scripts\\Activate.ps1`\n\n' +
+      'دستورها: `python -m venv .venv` سپس `source .venv/bin/activate` (شبیه‌ساز `activate .venv` کوتاه را هم می‌پذیرد)',
+    hint: 'python -m venv .venv  ·  source .venv/bin/activate',
   },
   'pip-02': {
     name: 'نصب اول',
@@ -54,10 +54,10 @@ export const faLevels: Record<string, LevelCopy> = {
     name: 'جابجایی بین محیط‌ها',
     instructions:
       '`prod` نسخه requests 2.31.0 را اجرا می‌کند — دست نزنید. قابلیت جدید به `dev` می‌رود.\n\n' +
-      '1. ‏`dev` را فعال کنید (تغییر prompt را ببینید)\n' +
+      '1. ‏`dev` را فعال کنید (`source dev/bin/activate` — Windows: `dev\\Scripts\\activate`)\n' +
       '2. ‏`rich==13.9.4` را آنجا نصب کنید\n\n' +
       'نصب در محیط اشتباه، خطای کلاسیک روز اول است — هدف هر دو محیط را بررسی می‌کند.',
-    hint: 'activate dev  ·  pip install rich==13.9.4',
+    hint: 'source dev/bin/activate  ·  pip install rich==13.9.4',
   },
   'deps-01': {
     name: 'درخت وابستگی‌ها',
@@ -277,11 +277,11 @@ export const faLevels: Record<string, LevelCopy> = {
       'محیط dev شما drift کرده: requests 2.31.0 + rich 13.7.1 — هیچ‌کس دلیلش را به خاطر نمی‌آورد. سرور باید دقیقاً پین‌های هم‌تیمی (requirements.txt ارسالی او) را اجرا کند.\n\n' +
       'یک محیط `prod` تمیز فقط از روی artifact بازسازی کنید — به dev دست نزنید:\n' +
       '1. python -m venv prod\n' +
-      '2. activate prod\n' +
+      '2. activate prod (`source prod/bin/activate` — Windows: `prod\\Scripts\\activate`)\n' +
       '3. pip install -r requirements.txt\n' +
       '4. pip freeze (requirements.txt خودش را برای prod بنویسید)\n\n' +
       'هدف بررسی می‌کند prod با پین‌ها مطابقت دارد و dev دست‌نخورده مانده. drift با بازسازی از artifact تعمیر می‌شود، نه با دستکاری محیط قدیمی.',
-    hint: 'python -m venv prod  ·  activate prod  ·  pip install -r requirements.txt  ·  pip freeze',
+    hint: 'python -m venv prod  ·  source prod/bin/activate  ·  pip install -r requirements.txt  ·  pip freeze',
   },
   'adv-07': {
     name: 'سه اکوسیستم، یک ماشین',

@@ -1,0 +1,48 @@
+# LearnPkgM — Engine Fidelity Ledger
+
+**Purpose:** every place where the simulator intentionally diverges from real tool behavior is
+listed here, with the disclosure that must appear in the level prose which uses it.
+
+**Standing rules:**
+1. Every simplification is disclosed **in the level that uses it** (the course already does this —
+   e.g. conda-05's orphan note, sec-01's "simulated digests"). This ledger tracks them.
+2. Version/advisory facts are verified against primary sources (PyPI JSON, GitHub Advisories API,
+   official docs) at implementation time — never from memory.
+3. Engine behavior changes land with engine tests in the same phase.
+
+## Command surface — real vs simulated
+
+| Area | Real behavior | Simulated behavior | Disclosure / status |
+|---|---|---|---|
+| Activation | `source .venv/bin/activate` (bash/zsh) · `.venv\Scripts\activate` (cmd) · `.\.venv\Scripts\Activate.ps1` (PowerShell) | All real forms accepted since Phase 0b; `activate X` short form also accepted as simulator convenience | Short form is convenience, never taught as the way; level solutions use real forms |
+| `python -m pip …` | Routes to pip | Routed since Phase 0b (previously silent no-op) | — |
+| `pip install pkg` (bare, installed) | "Requirement already satisfied" — **never upgrades** | Same since Phase 0c fidelity gate | Gate enforces the real rule; `-U`/`--upgrade` or explicit spec required to change versions |
+| `pip install -U pkg` | Upgrade to newest satisfying | Same | deps-08 teaches |
+| Version resolution | Backtracking constraint solver | **Greedy newest-first, no backtracking.** Real pip succeeds where the simulator conflicts (e.g. `flask werkzeug==2.3.8`: real → flask 2.3.3; sim → conflict) | Disclosed in deps-11 instructions + this row. Backtracking not simulated (cost) — taught by hand |
+| Version specifiers | `==, >=, <=, >, <, ~=, !=, *` | `==, >=, <=, >, <, ~=, *` (`!=` unverified — check before teaching) | Registry matcher: registry.ts `matchVersion` |
+| Dependency metadata | Live PyPI | Curated registry fixture (tests/fixtures/registry-metadata.json, pypi-json:2026-12-12); PEP 508 marker-conditional deps excluded by policy | registry-parity test enforces fixture drift |
+| Hashes | Real PyPI sha256 | `simulatedHash()` deterministic stand-ins | Disclosed in sec-01/02/04 prose |
+| `pip uninstall` | Removes named package only; orphans remain | Same (orphan lesson) | Disclosed in pip-04 |
+| `conda remove` | Solver often prunes now-unneeded deps | Removes only what you name | Disclosed in conda-05 |
+| conda channels | `-c`/`::` channel selection, channel priority, repodata | Channels stripped; no priority model | Honest simulation deferred to Phase 5; until then levels avoid channel semantics |
+| `uv sync` | Installs exact lock set; modern uv prunes extraneous packages (semantics changed across versions) | Installs lock set; **pruning pending Phase 2** — verify current uv docs at implementation | Prune behavior will be pinned here when landed |
+| `uv run` | Executes in project env | Simulated output line | No execution claimed |
+| `pipx` / `uv tool` | Isolated venv per tool (~/.local/share/pipx/…) | `tool-<pkg>` env in the same virtual state | Isolation *concept* is the lesson; paths simplified |
+| `pip show` Location | Real site-packages path | Simulated path (venv: `<cwd>/<env>/lib/pythonX.Y/site-packages`; conda: `~/miniconda3/envs/…`) | Added Phase 0d — seeds "an env is a directory" |
+| `pip list --outdated` | Compares against index | Registry compare (Phase 1) | — |
+| Indexes / mirrors | `pypi.org/simple`, `-i`, `pip config`, `UV_DEFAULT_INDEX` | Echo only (Phase 1): resolution unaffected | Teaching the command form, not real fetching |
+| Network | Real downloads, failures, retries | None simulated | Honesty boundary (roadmap) |
+| Env vars | VIRTUAL_ENV/PATH affect tool choice | Not modeled; `activate`/`deactivate` manage state | pip-10 teaches verification instead |
+| pip versions / self-upgrade | `python -m pip install -U pip` | pip@registry versions exist; self-upgrade narrated | pip-09 (Phase 1) |
+| Windows specifics | `py` launcher, path separators, execution policy | Separator-tolerant activation parsing; no launcher model | Fidelity note only |
+| Lesson modal steps | — (UI, not tool) | Instructions split into steps per blank-line block; a trailing block merges into the previous step **only** if it starts with `Command(s):` / `Befehl(e):` / `دستورها:` | Level-writing contract: keep briefs to intro + mission + `Commands:`-prefixed trailing note (2 steps), or accept 3 steps. app-smoke asserts pip-01's 2-step structure |
+
+## Known fidelity debts (tracked, not yet paid)
+
+| Debt | Phase | Note |
+|---|---|---|
+| Resolver backtracking | disclosed, never simulated | deps-11 teaches manual backtracking |
+| `uv sync` extraneous pruning | 2 | verify current uv semantics first |
+| conda channel model | 5 | until then, no channel-dependent goals |
+| `!=` specifier support | verify before teaching | matcher support unconfirmed |
+| `pip install git+…` / direct URLs | 5 | disclose; optional pseudo-package sim |

@@ -59,6 +59,18 @@ function needActive(): CommandResult {
 }
 
 /**
+ * Simulated site-packages location — real pip prints this in `pip show` and in
+ * "Requirement already satisfied" lines. An env is a directory; this makes it
+ * visible (Phase 0d).
+ */
+function sitePackagesPath(state: ProjectState, env: Environment): string {
+  if (env.kind === 'conda') {
+    return `~/miniconda3/envs/${env.name}/lib/python${env.python}/site-packages`;
+  }
+  return `${state.cwd}/${env.name}/lib/python${env.python}/site-packages`;
+}
+
+/**
  * Execute one packaging/shell command against project state.
  *
  * Args:
@@ -175,7 +187,42 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       if (reqs.length === 0) {
         return { state, result: fail(['ERROR: You must give at least one requirement to install']) };
       }
-      return installInto(state, env, reqs, tool, { constraints });
+      // Fidelity gate (Phase 0c): real pip NEVER upgrades a bare requirement —
+      // `pip install pkg` with pkg installed prints "Requirement already
+      // satisfied" and changes nothing. Changing a version requires
+      // -U/--upgrade or an explicit spec. See docs/ENGINE-FIDELITY.md.
+      const wantUpgrade = cmd.flags['upgrade'] === true || cmd.flags['U'] === true;
+      const satisfied: string[] = [];
+      if (!wantUpgrade) {
+        const remaining: string[] = [];
+        for (const r of reqs) {
+          const { name, specs } = parseRequirement(r);
+          const inst = env.packages[normalizeName(name)];
+          if (specs.length === 0 && inst) {
+            satisfied.push(
+              `Requirement already satisfied: ${name} in ${sitePackagesPath(state, env)} (${inst.version})`,
+            );
+          } else {
+            remaining.push(r);
+          }
+        }
+        reqs.length = 0;
+        reqs.push(...remaining);
+      }
+      if (reqs.length === 0) {
+        // Only reachable when every requirement was "already satisfied".
+        return {
+          state,
+          result: ok([
+            ...satisfied,
+            '(no changes — use -U to upgrade an installed package)',
+          ]),
+        };
+      }
+      const out = installInto(state, env, reqs, tool, { constraints });
+      return satisfied.length > 0
+        ? { state: out.state, result: { ...out.result, lines: [...satisfied, ...out.result.lines] } }
+        : out;
     }
     case 'uninstall':
     case 'remove': {
@@ -241,6 +288,7 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           `Name: ${reg?.display ?? name}`,
           `Version: ${p.version}`,
           `Summary: ${reg?.blurb ?? ''}`,
+          `Location: ${sitePackagesPath(state, env)}`,
           `Requires: ${Object.keys(reg?.deps[p.version] ?? {}).join(', ') || 'none'}`,
           `Required-by: ${p.pulledBy.join(', ') || (p.requested ? '(top-level)' : 'none')}`,
           `Installed-by: ${p.source}`,

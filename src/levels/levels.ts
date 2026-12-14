@@ -17,8 +17,8 @@ export const LEVELS: LevelDefinition[] = [
     instructions:
       'Python alone is not enough — install into an isolated environment.\n\n' +
       '1. Create a virtualenv named `.venv`\n' +
-      '2. Activate it\n\n' +
-      'Commands: `python -m venv .venv` then `activate .venv`',
+      '2. Activate it with the real command for your OS — Linux/macOS: `source .venv/bin/activate` · Windows cmd: `.venv\\Scripts\\activate` · PowerShell: `.\\.venv\\Scripts\\Activate.ps1`\n\n' +
+      'Commands: `python -m venv .venv` then `source .venv/bin/activate` (the simulator also accepts the short `activate .venv`)',
     start: { envs: [], activeEnv: null },
     goal: {
       envs: [
@@ -32,8 +32,8 @@ export const LEVELS: LevelDefinition[] = [
       activeEnv: '.venv',
     },
     par: 2,
-    hint: 'python -m venv .venv  ·  activate .venv',
-    solution: ['python -m venv .venv', 'activate .venv'],
+    hint: 'python -m venv .venv  ·  source .venv/bin/activate',
+    solution: ['python -m venv .venv', 'source .venv/bin/activate'],
   },
   {
     id: 'pip-02',
@@ -200,7 +200,7 @@ export const LEVELS: LevelDefinition[] = [
     name: 'Switch envs',
     instructions:
       '`prod` runs requests 2.31.0 — hands off. The new feature goes into `dev`.\n\n' +
-      '1. Activate `dev` (watch the prompt change)\n' +
+      '1. Activate `dev` (`source dev/bin/activate` — Windows: `dev\\Scripts\\activate`)\n' +
       '2. Install `rich==13.9.4` there\n\n' +
       'Installing into the wrong env is the classic day-one mistake — the goal checks BOTH envs.',
     start: {
@@ -236,8 +236,8 @@ export const LEVELS: LevelDefinition[] = [
       activeEnv: 'dev',
     },
     par: 2,
-    hint: 'activate dev  ·  pip install rich==13.9.4',
-    solution: ['activate dev', 'pip install rich==13.9.4'],
+    hint: 'source dev/bin/activate  ·  pip install rich==13.9.4',
+    solution: ['source dev/bin/activate', 'pip install rich==13.9.4'],
   },
 
   // ─── pip deps ─────────────────────────────────────────────────
@@ -1257,7 +1257,7 @@ export const LEVELS: LevelDefinition[] = [
       "Your dev env drifted: requests 2.31.0 + rich 13.7.1 — nobody remembers why. The server must run EXACTLY the teammate's pins (the requirements.txt they sent).\n\n" +
       'Rebuild a clean `prod` env from the artifact ALONE — do NOT touch dev:\n' +
       '1. python -m venv prod\n' +
-      '2. activate prod\n' +
+      '2. activate prod (`source prod/bin/activate` — Windows: `prod\\Scripts\\activate`)\n' +
       '3. pip install -r requirements.txt\n' +
       '4. pip freeze (write prod\'s own requirements.txt)\n\n' +
       'The goal checks prod matches the pins AND dev is untouched. Drift is fixed by rebuilding from the artifact — not by fiddling with the old env.',
@@ -1306,10 +1306,10 @@ export const LEVELS: LevelDefinition[] = [
     },
     par: 4,
     hint:
-      'python -m venv prod  ·  activate prod  ·  pip install -r requirements.txt  ·  pip freeze',
+      'python -m venv prod  ·  source prod/bin/activate  ·  pip install -r requirements.txt  ·  pip freeze',
     solution: [
       'python -m venv prod',
-      'activate prod',
+      'source prod/bin/activate',
       'pip install -r requirements.txt',
       'pip freeze',
     ],

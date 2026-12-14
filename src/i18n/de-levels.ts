@@ -11,9 +11,9 @@ export const deLevels: Record<string, LevelCopy> = {
     instructions:
       'Python allein reicht nicht — installiere in eine isolierte Umgebung.\n\n' +
       '1. Erstelle ein virtualenv namens `.venv`\n' +
-      '2. Aktiviere es\n\n' +
-      'Befehle: `python -m venv .venv` und dann `activate .venv`',
-    hint: 'python -m venv .venv  ·  activate .venv',
+      '2. Aktiviere es mit dem echten Befehl für dein OS — Linux/macOS: `source .venv/bin/activate` · Windows cmd: `.venv\\Scripts\\activate` · PowerShell: `.\\.venv\\Scripts\\Activate.ps1`\n\n' +
+      'Befehle: `python -m venv .venv` und dann `source .venv/bin/activate` (der Simulator akzeptiert auch das kurze `activate .venv`)',
+    hint: 'python -m venv .venv  ·  source .venv/bin/activate',
   },
   'pip-02': {
     name: 'Erste Installation',
@@ -54,10 +54,10 @@ export const deLevels: Record<string, LevelCopy> = {
     name: 'Umgebungen wechseln',
     instructions:
       '`prod` läuft mit requests 2.31.0 — Finger weg. Das neue Feature geht nach `dev`.\n\n' +
-      '1. Aktiviere `dev` (beobachte den Prompt)\n' +
+      '1. Aktiviere `dev` (`source dev/bin/activate` — Windows: `dev\\Scripts\\activate`)\n' +
       '2. Installiere `rich==13.9.4` dort\n\n' +
       'In die falsche Umgebung zu installieren ist der klassische Tag-eins-Fehler — das Ziel prüft BEIDE Umgebungen.',
-    hint: 'activate dev  ·  pip install rich==13.9.4',
+    hint: 'source dev/bin/activate  ·  pip install rich==13.9.4',
   },
   'deps-01': {
     name: 'Transitiver Baum',
@@ -277,11 +277,11 @@ export const deLevels: Record<string, LevelCopy> = {
       'Deine dev-Umgebung ist drift: requests 2.31.0 + rich 13.7.1 — niemand erinnert sich, warum. Der Server muss EXAKT die Pins deines Teamkollegen laufen lassen (seine requirements.txt).\n\n' +
       'Rekonstruiere eine saubere `prod`-Umgebung NUR aus dem Artifact — fasse dev NICHT an:\n' +
       '1. python -m venv prod\n' +
-      '2. activate prod\n' +
+      '2. activate prod (`source prod/bin/activate` — Windows: `prod\\Scripts\\activate`)\n' +
       '3. pip install -r requirements.txt\n' +
       '4. pip freeze (schreib prod\'s eigene requirements.txt)\n\n' +
       'Das Ziel prüft, dass prod den Pins entspricht UND dev unberührt bleibt. Drift wird durch Neuaufbau aus dem Artifact behoben, nicht durch Herumfummeln an der alten Umgebung.',
-    hint: 'python -m venv prod  ·  activate prod  ·  pip install -r requirements.txt  ·  pip freeze',
+    hint: 'python -m venv prod  ·  source prod/bin/activate  ·  pip install -r requirements.txt  ·  pip freeze',
   },
   'adv-07': {
     name: 'Drei Ökosysteme, ein Rechner',

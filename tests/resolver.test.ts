@@ -106,8 +106,9 @@ describe('uv venv --python (WP-A bug fix)', () => {
 
 describe('pip check is a real check (WP-A)', () => {
   it('passes on a consistent env', () => {
-    const s = envWith([{ name: 'requests', version: '2.32.3' }]);
-    // install normally first so deps exist
+    // Install into an empty env (real pip: a bare install over an existing
+    // package is a no-op — it does NOT repair missing deps; fidelity gate 0c).
+    const s = envWith([]);
     const installed = run(s, 'pip install requests').state;
     const out = run(installed, 'pip check');
     expect(out.result.ok).toBe(true);

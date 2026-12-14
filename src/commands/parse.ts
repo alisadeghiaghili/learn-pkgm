@@ -100,6 +100,13 @@ export function parseCommand(line: string): ParsedCommand | null {
     };
   }
 
+  // `.venv\Scripts\activate` · `.venv/Scripts/activate.bat` · `.\.venv\Scripts\Activate.ps1`
+  // · `.venv/bin/activate` — real per-OS activation forms (Phase 0b).
+  const actDir = activatePathName(tokens[0]);
+  if (actDir) {
+    return { raw, tool: 'shell', action: 'activate', args: [actDir], flags: {} };
+  }
+
   const head = tokens[0].toLowerCase();
   const tool = TOOL_NAMES[head];
   if (!tool) {
@@ -150,6 +157,17 @@ function parsePython(tokens: string[], raw: string): ParsedCommand {
       flags: {},
     };
   }
+  // python -m pip … — the most common real invocation form (Phase 0b).
+  // Re-parse WITH the pip prefix so `python -m pip check` routes to pip check,
+  // not to an unknown shell command.
+  if (mIdx >= 0 && (tokens[mIdx + 1] === 'pip' || tokens[mIdx + 1] === 'pip3')) {
+    const rest = tokens.slice(mIdx + 2);
+    if (rest.length > 0) {
+      const routed = parseCommand(`pip ${rest.join(' ')}`);
+      if (routed) return { ...routed, raw };
+    }
+    return { raw, tool: 'pip', action: '', args: [], flags: {} };
+  }
   return {
     raw,
     tool: 'shell',
@@ -157,6 +175,24 @@ function parsePython(tokens: string[], raw: string): ParsedCommand {
     args: tokens.slice(1),
     flags: {},
   };
+}
+
+/**
+ * Extract the env directory name from a real activation path:
+ *   `dir/Scripts/activate`, `dir\Scripts\activate.bat`,
+ *   `.\dir\Scripts\Activate.ps1`, `dir/bin/activate`.
+ * Returns null when the token is not an activation path.
+ */
+function activatePathName(token: string): string | null {
+  const parts = token.split(/[/\\]/);
+  for (let i = 1; i < parts.length; i++) {
+    const seg = parts[i].toLowerCase();
+    if ((seg === 'scripts' || seg === 'bin') && i + 1 < parts.length) {
+      const next = parts[i + 1].toLowerCase();
+      if (next.startsWith('activate')) return parts[i - 1] || null;
+    }
+  }
+  return null;
 }
 
 /** Long flags that are pure switches — they must never consume the next token. */
