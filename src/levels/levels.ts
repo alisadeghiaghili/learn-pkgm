@@ -239,6 +239,83 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'source dev/bin/activate  ·  pip install rich==13.9.4',
     solution: ['source dev/bin/activate', 'pip install rich==13.9.4'],
   },
+  {
+    id: 'pip-08',
+    series: 'pip-basics',
+    difficulty: 3,
+    name: 'The mirror',
+    instructions:
+      "From some networks PyPI is slow or unreachable — teams point pip at a mirror:\n\n" +
+      '  pip install -i https://mirror.example.com/simple requests\n\n' +
+      'The `-i` flag (or `pip config set global.index-url`) redirects EVERY download to the given index. ' +
+      'The simulator echoes the index it "used" — in real life the mirror must carry the same packages.\n\n' +
+      'Install requests through the mirror.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'requests', version: '2.32.3', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) => s.history.some((h) => h.includes('mirror.example.com')),
+      ],
+    },
+    par: 1,
+    hint: 'pip install -i https://mirror.example.com/simple requests',
+    solution: ['pip install -i https://mirror.example.com/simple requests'],
+  },
+  {
+    id: 'pip-09',
+    series: 'pip-basics',
+    difficulty: 3,
+    name: 'Upkeep',
+    instructions:
+      "Envs age. Two maintenance commands keep them honest:\n\n" +
+      '1. `pip list --outdated` — what has newer versions in the index\n' +
+      '2. `python -m pip install -U pip` — upgrade pip itself (the installer is a package too)\n\n' +
+      'The goal checks both ran. Upkeep is a habit, not a crisis: run it monthly, not at 3 a.m. during an incident.',
+    start: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'certifi', version: '2023.11.17' },
+            { name: 'charset-normalizer', version: '3.3.2' },
+            { name: 'idna', version: '3.7' },
+            { name: 'urllib3', version: '2.0.7' },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'requests', version: '2.31.0', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) => s.history.some((h) => /pip list --outdated/.test(h)),
+        (s) => s.history.some((h) => /python -m pip install -U pip/i.test(h)),
+      ],
+    },
+    par: 2,
+    hint: 'pip list --outdated  ·  python -m pip install -U pip',
+    solution: ['pip list --outdated', 'python -m pip install -U pip'],
+  },
 
   // ─── pip deps ─────────────────────────────────────────────────
   {
@@ -565,6 +642,48 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'pip install "flask~=2.3"',
     solution: ['pip install "flask~=2.3"'],
   },
+  {
+    id: 'deps-10',
+    series: 'pip-deps',
+    difficulty: 3,
+    name: 'The downgrade drill',
+    instructions:
+      "A hotfix needs the OLD requests 2.31.0 — the new 2.32.3 broke something downstream.\n\n" +
+      '  pip install requests==2.31.0\n\n' +
+      'Downgrade is the same mechanism as upgrade: an explicit spec re-resolves the package in place. ' +
+      'No uninstall needed — the resolver replaces what is there. (This is also why bare `pip install requests` ' +
+      'never changes versions: the fidelity gate.)',
+    start: {
+      envs: [
+        {
+          name: 'hotfix',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'certifi', version: '2024.8.30' },
+            { name: 'charset-normalizer', version: '3.4.0' },
+            { name: 'idna', version: '3.10' },
+            { name: 'urllib3', version: '2.2.3' },
+          ],
+        },
+      ],
+      activeEnv: 'hotfix',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'hotfix',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'requests', version: '2.31.0', requested: true }],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'pip install requests==2.31.0',
+    solution: ['pip install requests==2.31.0'],
+  },
 
   // ─── conda ────────────────────────────────────────────────────
   {
@@ -773,6 +892,53 @@ export const LEVELS: LevelDefinition[] = [
     par: 1,
     hint: 'pip install pandas==2.2.3',
     solution: ['pip install pandas==2.2.3'],
+  },
+  {
+    id: 'conda-07',
+    series: 'conda',
+    difficulty: 2,
+    name: 'Inventory and cleanup',
+    instructions:
+      'Before touching anything, look: what envs exist and what is inside the active one?\n\n' +
+      '1. `conda env list` — the env inventory\n' +
+      '2. `conda list` — packages in the active env\n' +
+      '3. Remove the abandoned `scratch` env: `conda env remove -n scratch`\n\n' +
+      'The goal checks you inspected AND removed the right env (and kept `geo` alive).',
+    start: {
+      envs: [
+        {
+          name: 'geo',
+          kind: 'conda',
+          python: '3.11',
+          packages: [{ name: 'gdal', version: '3.8.5', requested: true }],
+        },
+        { name: 'scratch', kind: 'conda', python: '3.12', packages: [] },
+      ],
+      activeEnv: 'geo',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'geo',
+          kind: 'conda',
+          python: '3.11',
+          packages: [{ name: 'gdal', version: '3.8.5', requested: true }],
+        },
+      ],
+      activeEnv: 'geo',
+      strictCleanup: true,
+      asserts: [
+        (s) =>
+          s.history.some(
+            (h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'conda env list',
+          ),
+        (s) =>
+          s.history.some((h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'conda list'),
+      ],
+    },
+    par: 3,
+    hint: 'conda env list  ·  conda list  ·  conda env remove -n scratch',
+    solution: ['conda env list', 'conda list', 'conda env remove -n scratch'],
   },
 
   // ─── uv ───────────────────────────────────────────────────────
@@ -1002,6 +1168,74 @@ export const LEVELS: LevelDefinition[] = [
     par: 2,
     hint: 'uv lock  ·  uv sync',
     solution: ['uv lock', 'uv sync'],
+  },
+  {
+    id: 'uv-07',
+    series: 'uv',
+    difficulty: 2,
+    name: 'uv run',
+    instructions:
+      'uv run executes a command inside the environment — no activation dance:\n\n' +
+      '1. Install pytest into the uv env\n' +
+      '2. `uv run pytest` — runs in the env, not the system python\n\n' +
+      'The goal checks pytest is installed AND that you ran it through uv (the engine remembers your commands).',
+    start: {
+      envs: [{ name: '.venv', kind: 'uv', python: '3.12' }],
+      activeEnv: '.venv',
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [{ name: 'pytest', version: '8.3.3', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) =>
+          s.history.some(
+            (h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'uv run pytest',
+          ),
+      ],
+    },
+    par: 2,
+    hint: 'uv pip install pytest  ·  uv run pytest',
+    solution: ['uv pip install pytest', 'uv run pytest'],
+  },
+  {
+    id: 'uv-08',
+    series: 'uv',
+    difficulty: 3,
+    name: 'uv pip freeze',
+    instructions:
+      "uv speaks pip's language: `uv pip freeze` lists the env as pins and — like pip freeze — writes requirements.txt.\n\n" +
+      '1. Install requests and rich into the uv env\n' +
+      '2. `uv pip freeze` → requirements.txt in the ledger\n\n' +
+      'Same artifact as `pip freeze`, different tool — the file is portable either way.',
+    start: {
+      envs: [{ name: '.venv', kind: 'uv', python: '3.12' }],
+      activeEnv: '.venv',
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+        },
+      ],
+      files: {
+        requirementsTxt: ['requests==2.32.3', 'rich==13.9.4'],
+      },
+    },
+    par: 2,
+    hint: 'uv pip install requests rich  ·  uv pip freeze',
+    solution: ['uv pip install requests rich', 'uv pip freeze'],
   },
 
   // ─── cross-tool ───────────────────────────────────────────────
@@ -1374,6 +1608,38 @@ export const LEVELS: LevelDefinition[] = [
       'pipx install rich',
     ],
   },
+  {
+    id: 'adv-08',
+    series: 'advanced',
+    difficulty: 3,
+    name: 'pipx housekeeping',
+    instructions:
+      'Tools come and go. pipx keeps an inventory:\n\n' +
+      '1. `pipx install rich` — isolated tool env\n' +
+      '2. `pipx list` — what is installed where\n\n' +
+      'The goal checks the isolated env exists AND that you ran the inventory command.',
+    start: { envs: [], activeEnv: null },
+    goal: {
+      envs: [
+        {
+          name: 'tool-rich',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'rich', version: '13.9.4', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) =>
+          s.history.some(
+            (h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'pipx list',
+          ),
+      ],
+      strictCleanup: true,
+    },
+    par: 2,
+    hint: 'pipx install rich  ·  pipx list',
+    solution: ['pipx install rich', 'pipx list'],
+  },
 
   // ─── security ─────────────────────────────────────────────────
   {
@@ -1545,7 +1811,7 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
   {
     id: 'pip-basics',
     title: 'pip basics',
-    blurb: 'venv, install, pin, uninstall, introspection, env switching',
+    blurb: 'venv, install, pin, uninstall, introspection, env switching, mirror & upkeep',
   },
   {
     id: 'pip-deps',

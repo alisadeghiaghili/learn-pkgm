@@ -354,4 +354,69 @@ export const faLevels: Record<string, LevelCopy> = {
       'pip کل تراکنش را رد می‌کند: در حالت --require-hashes هر requirement باید digest داشته باشد — یک خط ساکت، تضمین را از بین می‌برد. چیزی نصب نمی‌شود. فایل (یا مدل اعتماد) را درست کنید و دوباره تلاش کنید.',
     hint: 'pip install --require-hashes -r requirements.txt  (خطا را بخوانید)',
   },
+  'pip-08': {
+    name: 'آینه‌ی pip',
+    instructions:
+      'از بعضی شبکه‌ها PyPI کند یا غیرقابل دسترس است — تیم‌ها pip را به یک آینه (mirror) هدایت می‌کنند:\n\n' +
+      '  pip install -i https://mirror.example.com/simple requests\n\n' +
+      'پرچم `-i` (یا `pip config set global.index-url`) هر دانلود را به index داده‌شده هدایت می‌کند. ' +
+      'شبیه‌ساز index «استفاده‌شده» را طنین‌اندازی می‌کند — در دنیای واقعی آینه باید همان پکیج‌ها را داشته باشد.\n\n' +
+      'requests را از طریق آینه نصب کنید.',
+    hint: 'pip install -i https://mirror.example.com/simple requests',
+  },
+  'pip-09': {
+    name: 'نگهداری',
+    instructions:
+      'محیط‌ها پیر می‌شوند. دو دستور نگهداری آنها را صادق نگه می‌دارد:\n\n' +
+      '1. ‏`pip list --outdated` — چه چیزهایی نسخه‌ی جدیدتر در index دارند\n' +
+      '2. ‏`python -m pip install -U pip` — ارتقای خود pip (نصب‌کننده هم یک پکیج است)\n\n' +
+      'هدف بررسی می‌کند هر دو اجرا شده‌اند. نگهداری یک عادت است، نه بحران: ماهانه اجرا کنید، نه ساعت ۳ بامداد وسط حادثه.',
+    hint: 'pip list --outdated  ·  python -m pip install -U pip',
+  },
+  'deps-10': {
+    name: 'تمرین داونگرید',
+    instructions:
+      'یک hotfix به requests قدیمی 2.31.0 نیاز دارد — نسخه‌ی 2.32.3 چیزی را در downstream شکسته است.\n\n' +
+      '  pip install requests==2.31.0\n\n' +
+      'داونگرید همان مکانیزم ارتقا است: یک spec صریح، پکیج را در جا دوباره resolve می‌کند. ' +
+      'نیازی به uninstall نیست — resolver جایگزین می‌کند. (این همان دلیلی است که `pip install requests` بدون spec هرگز نسخه را عوض نمی‌کند: گیت وفاداری.)',
+    hint: 'pip install requests==2.31.0',
+  },
+  'conda-07': {
+    name: 'سرشماری و نظافت',
+    instructions:
+      'قبل از دست زدن، نگاه کنید: چه محیط‌هایی وجود دارد و داخل محیط فعال چه خبر است؟\n\n' +
+      '1. ‏`conda env list` — فهرست محیط‌ها\n' +
+      '2. ‏`conda list` — پکیج‌های محیط فعال\n' +
+      '3. محیط رهاشده‌ی `scratch` را حذف کنید: `conda env remove -n scratch`\n\n' +
+      'هدف بررسی می‌کند که هم بازبینی کردید و هم محیط درست را حذف کردید (و `geo` را زنده نگه داشتید).',
+    hint: 'conda env list  ·  conda list  ·  conda env remove -n scratch',
+  },
+  'uv-07': {
+    name: 'uv run',
+    instructions:
+      'uv run یک دستور را داخل محیط اجرا می‌کند — بدون رقص فعال‌سازی:\n\n' +
+      '1. ‏pytest را در محیط uv نصب کنید\n' +
+      '2. ‏`uv run pytest` — در محیط اجرا می‌شود، نه در python سیستم\n\n' +
+      'هدف بررسی می‌کند pytest نصب شده و از طریق uv اجرا شده است (موتور دستورات شما را به خاطر می‌سپارد).',
+    hint: 'uv pip install pytest  ·  uv run pytest',
+  },
+  'uv-08': {
+    name: 'uv pip freeze',
+    instructions:
+      'uv زبان pip را حرف می‌زند: `uv pip freeze` محیط را به‌صورت پین لیست می‌کند و — مثل pip freeze — requirements.txt می‌نویسد.\n\n' +
+      '1. ‏requests و rich را در محیط uv نصب کنید\n' +
+      '2. ‏`uv pip freeze` → requirements.txt در دفترچه‌ی فایل‌ها (ledger)\n\n' +
+      'همان artifact ‏`pip freeze`، ابزار دیگر — فایل در هر دو حالت قابل حمل است.',
+    hint: 'uv pip install requests rich  ·  uv pip freeze',
+  },
+  'adv-08': {
+    name: 'نظافت pipx',
+    instructions:
+      'ابزارها می‌آیند و می‌روند. pipx یک فهرست نگه می‌دارد:\n\n' +
+      '1. ‏`pipx install rich` — محیط ایزوله‌ی ابزار\n' +
+      '2. ‏`pipx list` — چه چیزی کجاست\n\n' +
+      'هدف بررسی می‌کند محیط ایزوله وجود دارد و دستور سرشماری را اجرا کرده‌اید.',
+    hint: 'pipx install rich  ·  pipx list',
+  },
 };

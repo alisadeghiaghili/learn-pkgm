@@ -4,6 +4,29 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.5.0 — 2026-12-14
+
+### Added
+
+- **Phase 1 — seven new levels** (habits & introspection): deps-10 "The
+  downgrade drill", uv-07 "uv run", uv-08 "uv pip freeze", conda-07 "Inventory
+  and cleanup", adv-08 "pipx housekeeping", pip-08 "The mirror", pip-09
+  "Upkeep" — each with full fa/de copies. Job story J2 (install/pin/upgrade/
+  downgrade) is now fully closed.
+- **Engine micro-adds**, each with dedicated tests (`tests/phase1.test.ts`):
+  - `pip list --outdated` — installed vs newest in the index.
+  - `conda env remove -n NAME` (alias `delete`) — refuses the active env,
+    like real conda.
+  - `-i` / `--index-url` mirror echo in the install banner — the URL is no
+    longer parsed as a requirement (it rode in args like the `-r` filename).
+- **Docs**: PKG-SYLLABUS-COVERAGE updated (J2 fully closed; 8 topics closed
+  in Phase 1; honest story recount), ENGINE-FIDELITY (Phase 1 rows marked
+  implemented).
+
+### Changed
+
+- Series blurb: pip basics now includes mirror & upkeep.
+
 ## v1.4.0 — 2026-12-14
 
 ### Added

@@ -354,4 +354,69 @@ export const deLevels: Record<string, LevelCopy> = {
       'pip lehnt die GESAMTE Transaktion ab: im --require-hashes-Modus muss jede Anforderung einen Digest tragen — eine stille Zeile zerstört die Garantie. Nichts wird installiert. Repariere die Datei (oder das Vertrauensmodell) und versuche es erneut.',
     hint: 'pip install --require-hashes -r requirements.txt  (lies den Fehler)',
   },
+  'pip-08': {
+    name: 'Der Mirror',
+    instructions:
+      'Aus manchen Netzen ist PyPI langsam oder unerreichbar — Teams lenken pip auf einen Mirror:\n\n' +
+      '  pip install -i https://mirror.example.com/simple requests\n\n' +
+      'Das `-i`-Flag (oder `pip config set global.index-url`) leitet JEDEN Download auf den angegebenen Index um. ' +
+      'Der Simulator gibt den benutzten Index aus — in der echten Welt muss der Mirror dieselben Pakete tragen.\n\n' +
+      'Installiere requests über den Mirror.',
+    hint: 'pip install -i https://mirror.example.com/simple requests',
+  },
+  'pip-09': {
+    name: 'Die Wartung',
+    instructions:
+      'Umgebungen altern. Zwei Wartungsbefehle halten sie ehrlich:\n\n' +
+      '1. `pip list --outdated` — was hat neuere Versionen im Index\n' +
+      '2. `python -m pip install -U pip` — pip selbst upgraden (der Installer ist auch ein Paket)\n\n' +
+      'Das Ziel prüft: beide wurden ausgeführt. Wartung ist eine Gewohnheit, keine Krise: monatlich ausführen, nicht um 3 Uhr nachts während eines Vorfalls.',
+    hint: 'pip list --outdated  ·  python -m pip install -U pip',
+  },
+  'deps-10': {
+    name: 'Die Downgrade-Übung',
+    instructions:
+      'Ein Hotfix braucht das ALTE requests 2.31.0 — 2.32.3 hat etwas stromabwärts kaputtgemacht.\n\n' +
+      '  pip install requests==2.31.0\n\n' +
+      'Downgrade ist derselbe Mechanismus wie Upgrade: ein explizites Spec löst das Paket inplace neu auf. ' +
+      'Kein uninstall nötig — der Resolver ersetzt, was da ist. (Deshalb ändert ein bloßes `pip install requests` ohne Spec niemals eine Version: das Fidelity-Gate.)',
+    hint: 'pip install requests==2.31.0',
+  },
+  'conda-07': {
+    name: 'Inventur und Aufräumen',
+    instructions:
+      'Bevor du anfasst, schauen: welche Umgebungen gibt es und was ist in der aktiven?\n\n' +
+      '1. `conda env list` — das Umgebungs-Inventar\n' +
+      '2. `conda list` — Pakete in der aktiven Umgebung\n' +
+      '3. Entferne die verlassene `scratch`-Umgebung: `conda env remove -n scratch`\n\n' +
+      'Das Ziel prüft: du hast inspectiert UND die richtige Umgebung entfernt (und `geo` am Leben gelassen).',
+    hint: 'conda env list  ·  conda list  ·  conda env remove -n scratch',
+  },
+  'uv-07': {
+    name: 'uv run',
+    instructions:
+      'uv run führt einen Befehl in der Umgebung aus — ohne Aktivierungs-Tanz:\n\n' +
+      '1. Installiere pytest in die uv-Umgebung\n' +
+      '2. `uv run pytest` — läuft in der Umgebung, nicht im System-python\n\n' +
+      'Das Ziel prüft: pytest installiert UND über uv ausgeführt (die Engine merkt sich deine Befehle).',
+    hint: 'uv pip install pytest  ·  uv run pytest',
+  },
+  'uv-08': {
+    name: 'uv pip freeze',
+    instructions:
+      'uv spricht die pip-Sprache: `uv pip freeze` listet die Umgebung als Pins und — wie pip freeze — schreibt requirements.txt.\n\n' +
+      '1. Installiere requests und rich in die uv-Umgebung\n' +
+      '2. `uv pip freeze` → requirements.txt im Ledger\n\n' +
+      'Dieselbe Artefakt wie `pip freeze`, anderes Tool — die Datei ist in beiden Fällen portabel.',
+    hint: 'uv pip install requests rich  ·  uv pip freeze',
+  },
+  'adv-08': {
+    name: 'pipx-Haltbarkeit',
+    instructions:
+      'Tools kommen und gehen. pipx behält ein Inventar:\n\n' +
+      '1. `pipx install rich` — isolierte Tool-Umgebung\n' +
+      '2. `pipx list` — was ist wo installiert\n\n' +
+      'Das Ziel prüft: die isolierte Umgebung existiert UND du hast den Inventar-Befehl ausgeführt.',
+    hint: 'pipx install rich  ·  pipx list',
+  },
 };

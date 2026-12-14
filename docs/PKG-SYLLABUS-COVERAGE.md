@@ -14,12 +14,17 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 
 **Graduation gate:** every story 🟢 at expected depth AND Phase 6 capstone replays green.
 
-## Headline metrics (current, pre-Phase 0)
+## Headline metrics (updated after Phase 1, 2026-12-14)
 
-- Story level: 🟢 2 / 🟡 6 / 🔴 2 (J2, J4 full · J1,J3,J5,J6,J7,J8,J9 partial · J10 missing)
-- Topic level (55-topic v1 audit): 🟢 41 / 🟡 6 / 🔴 8 → hands-on 74.5% · touched 85.5% ·
-  **weighted 80.0%** (target ≥ 85% now, ≥ 90% after Phase 3, stretch ≥ 95%)
-- Solve-replay: 40/40 levels verified via `tests/levels.test.ts` (2026-12-14, suite green).
+- Story level (honest recount): 🟢 1 (J2 fully closed) / 🟡 9 / 🔴 0.
+  (The v1 summary said "J2, J4 full" — J4 still carries the backtracking / which-env /
+  prune gaps → 🟡. The per-story tables below are the source of truth.)
+- Topic level (55-topic v1 audit, pre-Phase 1): 🟢 41 / 🟡 6 / 🔴 8 → **weighted 80.0%**.
+  Phase 1 closed 8 topics (downgrade, `--outdated`, pip self-upgrade, `uv pip freeze`,
+  conda inventory/remove, pipx inventory, mirror `-i`, `uv run` habit); exact recompute at
+  the Phase 2 audit gate. Target ≥ 85% now, ≥ 90% after Phase 3, stretch ≥ 95%.
+- Solve-replay: 47/47 levels verified via `tests/levels.test.ts` (Phase 1, suite green:
+  267/267 tests, 2026-12-14).
 
 ---
 
@@ -44,9 +49,10 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | Exact pin `==` | B | 🟢 | pip-03 |
 | Range specifiers | I | 🟢 | deps-05 |
 | Compatible release `~=` | I | 🟢 | deps-09 |
-| Upgrade `-U`/`--upgrade` | I | 🟢 | deps-08 (gate 0c makes the `-U` requirement honest) |
-| Downgrade via explicit pin | I | 🟡 → 1 | deps-10 |
-| `pip list --outdated` | B | 🔴 → 1 | pip-09 |
+| Upgrade `-U`/`--upgrade` | I | 🟢 | deps-08 (fidelity gate 0c makes the `-U` requirement honest) |
+| Downgrade via explicit pin | I | 🟢 | deps-10 (Phase 1) |
+| `pip list --outdated` | B | 🟢 | pip-09 (Phase 1) |
+| Mirror/index configuration (`-i`) | B | 🟢 | pip-08 (Phase 1) |
 | Legacy/old-era stacks | I | 🟢 | deps-03 |
 
 ## J3 — Read & write every artifact format *(expected: advanced)*
@@ -61,7 +67,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | poetry.lock | I | 🔴 → 3a | p-02/p-03 |
 | Dev vs prod dependency groups | I | 🔴 → 3b | uv-14 |
 | Extras (PEP 508) | A | 🟢 | adv-01 |
-| `uv pip freeze` (uv's pip face) | B | 🟡 → 1 | uv-08 |
+| `uv pip freeze` (uv's pip face) | B | 🟢 | uv-08 (Phase 1) |
 
 ## J4 — Diagnose & repair broken / drifted envs *(expected: advanced)*
 
@@ -69,10 +75,10 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 |---|---|---|---|
 | `pip check` introspection | I | 🟢 | pip-05, deps-07 |
 | Conflict reading + resolver constraints | A | 🟢 | deps-06, deps-07 |
-| Resolver backtracking (real pip) — honesty + manual solve | A | 🟡 → 2 | deps-11 + ENGINE-FIDELITY disclosure |
+| Resolver backtracking (real pip) — honesty + manual solve | A | 🟡 → 2 | deps-11 + ENGINE-FIDELITY disclosure (Phase 2) |
 | Orphan packages (why they exist) | I | 🟢 | pip-04 |
-| Orphan cleanup (prune vs rebuild) | A | 🟡 → 2 | uv-11 (prune), adv-06 (rebuild) |
-| "Which env am I in?" verification | B | 🔴 → 2 | pip-10 |
+| Orphan cleanup (prune vs rebuild) | A | 🟡 → 2 | uv-11 (prune, Phase 2), adv-06 (rebuild ✓) |
+| "Which env am I in?" verification | B | 🔴 → 2 | pip-10 (Phase 2) |
 | Env switching as the fix | I | 🟢 | pip-06 |
 
 ## J5 — Reproduce an env on a fresh machine / CI from the artifact alone *(expected: intermediate+)*
@@ -81,7 +87,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 |---|---|---|---|
 | Rebuild prod from requirements.txt (drift fix) | A | 🟢 | adv-06 |
 | Hash-verified install | A | 🟢 | sec-01 |
-| `uv sync --frozen` / `--locked` CI idioms | I | 🔴 → 3b | uv-13 |
+| `uv sync --frozen` / `--locked` CI idioms | I | 🔴 → 3b | uv-13 (Phase 3b) |
 | Fresh-machine semantics (no pre-installed state) | I | 🟡 | adv-06 is the proxy |
 
 ## J6 — Choose the right tool per job *(expected: intermediate)*
@@ -91,7 +97,8 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | venv/pip vs conda vs uv decision | I | 🟢 | x-01, adv-07 |
 | freeze vs lock philosophy | A | 🟢 | x-02 |
 | poetry vs uv | I | 🔴 → 3a/3b | x-03 + 3b |
-| pipx vs `uv tool`/uvx | I | 🔴 → 3b | adv-09 |
+| pipx vs `uv tool`/uvx | I | 🔴 → 3b | adv-09 (Phase 3b); pipx inventory ✓ adv-08 |
+| `uv run` execution habit | B | 🟢 | uv-07 (Phase 1) |
 | pdm/pipenv awareness | B | 🔴 → 5 | narrative or mini-track |
 | conda-only vs PyPI packages | B | 🟢 | conda-02, deps-03 |
 
@@ -100,9 +107,11 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | Topic | Depth | Status | Levels / gap |
 |---|---|---|---|
 | Orphan reality taught | I | 🟢 | pip-04, conda-05 |
-| Prune orphans (exact sync) | A | 🔴 → 2 | uv-11 |
-| `--outdated` maintenance habit | B | 🔴 → 1 | pip-09 |
-| Upgrading pip itself | B | 🔴 → 1 | pip-09 |
+| Prune orphans (exact sync) | A | 🔴 → 2 | uv-11 (Phase 2) |
+| `--outdated` maintenance habit | B | 🟢 | pip-09 (Phase 1) |
+| Upgrading pip itself | B | 🟢 | pip-09 (Phase 1) |
+| Env inventory & removal | B | 🟢 | conda-07 (Phase 1) |
+| pipx inventory | B | 🟢 | adv-08 (Phase 1) |
 | Vulnerability audit | A | 🔴 → 4 | sec-06 |
 
 ## J8 — Manage Python versions *(expected: intermediate)*

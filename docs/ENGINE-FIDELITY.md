@@ -29,8 +29,9 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | `uv run` | Executes in project env | Simulated output line | No execution claimed |
 | `pipx` / `uv tool` | Isolated venv per tool (~/.local/share/pipx/…) | `tool-<pkg>` env in the same virtual state | Isolation *concept* is the lesson; paths simplified |
 | `pip show` Location | Real site-packages path | Simulated path (venv: `<cwd>/<env>/lib/pythonX.Y/site-packages`; conda: `~/miniconda3/envs/…`) | Added Phase 0d — seeds "an env is a directory" |
-| `pip list --outdated` | Compares against index | Registry compare (Phase 1) | — |
-| Indexes / mirrors | `pypi.org/simple`, `-i`, `pip config`, `UV_DEFAULT_INDEX` | Echo only (Phase 1): resolution unaffected | Teaching the command form, not real fetching |
+| `pip list --outdated` | Compares against index | Registry compare — **implemented Phase 1** | `pip list --outdated` prints installed vs `versions[0]` |
+| `conda env remove -n` | Removes env; refuses the active one | **Implemented Phase 1** (active-env refusal modeled) | — |
+| Indexes / mirrors | `pypi.org/simple`, `-i`, `pip config`, `UV_DEFAULT_INDEX` | `-i`/`--index-url` echoed in the install banner — **implemented Phase 1**; resolution unaffected; `pip config` not modeled | Teaching the command form, not real fetching |
 | Network | Real downloads, failures, retries | None simulated | Honesty boundary (roadmap) |
 | Env vars | VIRTUAL_ENV/PATH affect tool choice | Not modeled; `activate`/`deactivate` manage state | pip-10 teaches verification instead |
 | pip versions / self-upgrade | `python -m pip install -U pip` | pip@registry versions exist; self-upgrade narrated | pip-09 (Phase 1) |

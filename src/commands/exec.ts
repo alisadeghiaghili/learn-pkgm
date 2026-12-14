@@ -142,6 +142,21 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
         }
         constraints = clines.filter((l) => l && !l.startsWith('#') && !l.startsWith('-'));
       }
+      // `-i / --index-url` (Phase 1): the mirror URL rides in args like the -r
+      // filename does — splice it out and echo it in the install banner.
+      let indexUrl: string | undefined;
+      const longI = cmd.flags['index-url'];
+      if (typeof longI === 'string') {
+        indexUrl = longI;
+        const ii = reqs.indexOf(longI);
+        if (ii >= 0) reqs.splice(ii, 1);
+      } else if (cmd.flags['i'] === true) {
+        const ui = reqs.findIndex((r) => /^https?:\/\//i.test(r));
+        if (ui >= 0) {
+          indexUrl = reqs[ui];
+          reqs.splice(ui, 1);
+        }
+      }
       // WP-H: strip `--hash=` tokens from requirement lines and verify them.
       const hashCheck: Array<{ req: string; hashes: string[] }> = [];
       for (let i = 0; i < reqs.length; i++) {
@@ -219,7 +234,7 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           ]),
         };
       }
-      const out = installInto(state, env, reqs, tool, { constraints });
+      const out = installInto(state, env, reqs, tool, { constraints, indexUrl });
       return satisfied.length > 0
         ? { state: out.state, result: { ...out.result, lines: [...satisfied, ...out.result.lines] } }
         : out;
@@ -249,6 +264,24 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
     case 'freeze': {
       if (!env) return { state, result: needActive() };
       const pkgs = listInstalled(env);
+      // `pip list --outdated` (Phase 1): installed vs newest in the index.
+      if (cmd.action === 'list' && cmd.flags['outdated'] === true) {
+        const rows: string[] = [];
+        for (const p of pkgs) {
+          const latest = getPackage(p.name)?.versions[0];
+          if (latest && latest !== p.version) {
+            rows.push(`${pad(p.name, 10)} ${pad(p.version, 8)} ${pad(latest, 8)} wheel`);
+          }
+        }
+        return {
+          state,
+          result: ok([
+            'Package    Version  Latest  Type',
+            '---------- -------  ------  ----',
+            ...rows,
+          ]),
+        };
+      }
       if (cmd.action === 'freeze') {
         const lines = pkgs.map((p) => `${p.name}==${p.version}`);
         // Simulator convention: freeze always exports to requirements.txt
@@ -550,6 +583,39 @@ function execConda(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           };
         }
         return { state, result: fail(['conda env create needs -f environment.yml']) };
+      }
+      if (sub === 'remove' || sub === 'delete') {
+        // conda env remove -n NAME (Phase 1). Real conda refuses the active env.
+        const name = (cmd.flags['name'] ?? cmd.flags['n']) as string | undefined;
+        if (!name) {
+          return { state, result: fail(['conda env remove needs -n NAME']) };
+        }
+        const target = findEnv(state, name);
+        if (!target) {
+          return { state, result: fail([`CondaValueError: environment not found: ${name}`]) };
+        }
+        if (target.id === state.activeEnvId) {
+          return {
+            state,
+            result: fail([
+              `CondaActiveEnvironmentError: cannot remove the active env '${name}' — switch or deactivate first`,
+            ]),
+          };
+        }
+        const s = cloneState(state);
+        s.envs = s.envs.filter((e) => e.id !== target.id);
+        return {
+          state: s,
+          result: ok([
+            'Collecting package metadata (current_repodata.json): done',
+            'Solving environment: done',
+            '',
+            '## Package Plan ##',
+            `  environment location: ~/miniconda3/envs/${name}`,
+            '',
+            `Removing env ${name}... done`,
+          ]),
+        };
       }
       return { state, result: fail([`Unknown conda env subcommand: ${sub}`]) };
     }
@@ -940,7 +1006,7 @@ function installInto(
   env: Environment,
   reqs: string[],
   tool: SourceTool,
-  opts: { condaStyle?: boolean; uvStyle?: boolean; constraints?: string[] } = {},
+  opts: { condaStyle?: boolean; uvStyle?: boolean; constraints?: string[]; indexUrl?: string } = {},
 ): ExecOutcome {
   const result = resolve({
     roots: reqs,
@@ -970,7 +1036,7 @@ function installInto(
   } else if (opts.uvStyle) {
     lines.push(`Resolved ${result.packages.length + result.kept.length} packages in 10ms`);
   } else {
-    lines.push(`Looking in indexes: https://pypi.org/simple`);
+    lines.push(`Looking in indexes: ${opts.indexUrl ?? 'https://pypi.org/simple'}`);
   }
 
   for (const p of result.packages) {
