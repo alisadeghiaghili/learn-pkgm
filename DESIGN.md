@@ -42,8 +42,10 @@ Linear-style game shell — not a docs site, not a marketing page.
 ## Layout
 
 - 12-column mental grid, 16px rhythm
-- Top HUD (48px): brand · mode · undo · reset · goal
-- Body: terminal (5/12) | viz canvas (4/12) | level rail (3/12)
+- Top HUD: brand · level title · language menu · hamburger nav drawer (the
+  learn-sql grouping — level actions live in the drawer, not the HUD)
+- Body: terminal | viz canvas (the level rail was removed — goal/hint/solution
+  are terminal meta commands and the levels modal)
 - Dense but breathable; max one primary action per panel
 - **Responsive (learn-sql mobile parity):** toolbar collapses to a hamburger
   drawer ≤1080px; the body stacks terminal-over-viz ≤1100px; ≤720px becomes an

@@ -21,6 +21,9 @@ All notable changes to LearnPkgM are documented here. Versioning follows
   with a 92dvh cap and 42px footer buttons; a ≤500px-tall phone hides the
   panel headers and status bar while the soft keyboard is open. Full fa/de
   copies for the new tab strings. Suite: 445 tests.
+- **Docs:** README gained a "Mobile & tablets" section and its architecture
+  tree now matches the shipped shell; DESIGN.md layout notes synced (the level
+  rail removal + the responsive breakpoints).
 
 ## v1.11.0 — 2026-12-14
 

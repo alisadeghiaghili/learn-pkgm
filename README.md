@@ -82,6 +82,16 @@ UI chrome and all level prose: **English / فارسی / Deutsch**, switchable fr
 toolbar; Persian renders RTL. English is the single source of truth for level text,
 with per-locale overrides (`src/i18n/*-levels.ts`) guarded by a parity test.
 
+## Mobile & tablets
+
+The workspace adapts to the screen (learn-sql parity): the toolbar collapses to a
+hamburger drawer ≤1080px, the terminal stacks over the graph ≤1100px, and phones
+(≤720px) get an app-style tab bar — **Terminal ↔ Graph** — with an error dot and
+a live package-count badge. Touch devices type into a 16px terminal input (no
+iOS auto-zoom), the chrome honours safe-area insets, modals go full-width on
+small phones, and a short landscape screen hides the decorative chrome so the
+soft keyboard leaves the terminal usable.
+
 ## Architecture
 
 ```
@@ -90,7 +100,7 @@ src/
   commands/   parse + execute (pip / conda / uv / shell)
   levels/     level definitions (start + goal + solution)
   viz/        SVG environment cards + dependency DAG
-  ui/         terminal, level rail, HUD
+  ui/         app shell: terminal, toolbar, modals, completion, confetti
 tests/        vitest — solutions must satisfy their own goals
 ```
 
