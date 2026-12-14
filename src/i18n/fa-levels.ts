@@ -319,4 +319,39 @@ export const faLevels: Record<string, LevelCopy> = {
       'هدف: پکیج واقعی داخل و جعلی خارج باشد.',
     hint: 'pip install requezts==1.0.0  ·  pip uninstall requezts  ·  pip install requests',
   },
+  'deps-08': {
+    name: 'رقص ارتقا',
+    instructions:
+      'محیط requests 2.31.0 را اجرا می‌کند — کار می‌کند، اما استاندارد تیم جدیدترین نسخه است.\n\n' +
+      '1. ‏`pip install --upgrade requests` (یا `-U`) — زیر همان محدودیت‌ها دوباره resolve می‌کند و در جا جایگزین می‌کند\n' +
+      '2. تغییر نسخه روی chip را تماشا کنید؛ وابستگی‌های ترانزیتی هم دنبال resolver می‌آیند\n\n' +
+      'ارتقا حذف+نصب نیست: resolver تراکنش را اتمیک نگه می‌دارد و به محدودیت‌هایی که stack نصب‌شده تحمیل می‌کند احترام می‌گذارد.',
+    hint: 'pip install --upgrade requests',
+  },
+  'deps-09': {
+    name: 'نسخه‌های سازگار',
+    instructions:
+      'پین می‌گوید «دقیقاً همین». رنج می‌گوید «یکی از این‌ها». PEP 440 شکل سومی دارد:\n\n' +
+      '  pip install "flask~=2.3"\n\n' +
+      '`~=2.3` یعنی «>=2.3 و <3.0» — هر نسخه از عصر 2.3، هرگز minor جدید. resolver نسخه 2.3.3 را برمی‌گزیند، جدیدترینی که جا می‌شود.\n\n' +
+      'Compatible release میانه‌ی راه بین over-pinning و رنج‌های باز است.',
+    hint: 'pip install "flask~=2.3"',
+  },
+  'uv-06': {
+    name: 'قفل بیات',
+    instructions:
+      'uv.lock یک SNAPshot است، نه یک پیوند زنده. این محیط از قفل ماه گذشته نصب شده — requests 2.31.0 و rich 13.7.1.\n\n' +
+      '1. ‏`uv lock` — دوباره resolve کن و uv.lock را تازه کن\n' +
+      '2. ‏`uv sync` — دقیقاً همان قفل تازه‌شده را نصب کن\n\n' +
+      'بعد از `uv lock` به‌تنهایی، محیط هنوز بیات است: قفل عوض شده ولی چیزی نصب نشده. Sync نیمه‌ی نصبِ این جفت است.',
+    hint: 'uv lock  ·  uv sync',
+  },
+  'sec-04': {
+    name: 'هش گم‌شده',
+    instructions:
+      'requirements.txt هم‌تیمی‌تان روی requests هش دارد... ولی روی rich نه.\n\n' +
+      '  pip install --require-hashes -r requirements.txt\n\n' +
+      'pip کل تراکنش را رد می‌کند: در حالت --require-hashes هر requirement باید digest داشته باشد — یک خط ساکت، تضمین را از بین می‌برد. چیزی نصب نمی‌شود. فایل (یا مدل اعتماد) را درست کنید و دوباره تلاش کنید.',
+    hint: 'pip install --require-hashes -r requirements.txt  (خطا را بخوانید)',
+  },
 };

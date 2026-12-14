@@ -496,6 +496,75 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'pip check  ·  pip install jinja2==3.1.4  ·  pip check',
     solution: ['pip check', 'pip install jinja2==3.1.4', 'pip check'],
   },
+  {
+    id: 'deps-08',
+    series: 'pip-deps',
+    difficulty: 3,
+    name: 'The upgrade dance',
+    instructions:
+      "The env runs requests 2.31.0 — it works, but the team standard is the newest.\n\n" +
+      '1. `pip install --upgrade requests` (or `-U`) — re-resolves under the SAME constraints and replaces in place\n' +
+      '2. Watch the version chip change; the transitive deps follow the resolver\n\n' +
+      'Upgrade is not uninstall+install: the resolver keeps the transaction atomic and respects the constraints the installed stack imposes.',
+    start: {
+      envs: [
+        {
+          name: 'app',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'certifi', version: '2023.11.17' },
+            { name: 'charset-normalizer', version: '3.3.2' },
+            { name: 'idna', version: '3.7' },
+            { name: 'urllib3', version: '2.0.7' },
+          ],
+        },
+      ],
+      activeEnv: 'app',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'app',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'requests', version: '2.32.3', requested: true }],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'pip install --upgrade requests',
+    solution: ['pip install --upgrade requests'],
+  },
+  {
+    id: 'deps-09',
+    series: 'pip-deps',
+    difficulty: 3,
+    name: 'Compatible releases',
+    instructions:
+      'A pin says "exactly this". A range says "any of these". PEP 440 has a third form:\n\n' +
+      '  pip install "flask~=2.3"\n\n' +
+      '`~=2.3` means ">=2.3, <3.0" — any 2.3-era release, never a new minor. The resolver picks 2.3.3, the newest version that fits.\n\n' +
+      'Compatible releases are the middle ground between over-pinning and open ranges.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'flask', version: '2.3.3', requested: true }],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'pip install "flask~=2.3"',
+    solution: ['pip install "flask~=2.3"'],
+  },
 
   // ─── conda ────────────────────────────────────────────────────
   {
@@ -882,6 +951,57 @@ export const LEVELS: LevelDefinition[] = [
     par: 1,
     hint: 'uv remove rich',
     solution: ['uv remove rich'],
+  },
+  {
+    id: 'uv-06',
+    series: 'uv',
+    difficulty: 4,
+    name: 'The stale lock',
+    instructions:
+      "uv.lock is a SNAPSHOT, not a live link. This env was installed from last month's lock — requests 2.31.0, rich 13.7.1.\n\n" +
+      '1. `uv lock` — re-resolve pyproject.toml and refresh uv.lock\n' +
+      '2. `uv sync` — install EXACTLY the refreshed lock\n\n' +
+      'After `uv lock` alone the env is still stale: the lock changed, but nothing was reinstalled. Sync is the install half of the pair.',
+    start: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'rich', version: '13.7.1', requested: true },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { name: 'app', dependencies: ['requests', 'rich'] },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.31.0' },
+            { name: 'rich', version: '13.7.1' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+          locked: true,
+        },
+      ],
+    },
+    par: 2,
+    hint: 'uv lock  ·  uv sync',
+    solution: ['uv lock', 'uv sync'],
   },
 
   // ─── cross-tool ───────────────────────────────────────────────
@@ -1375,6 +1495,50 @@ export const LEVELS: LevelDefinition[] = [
       'pip install requests',
     ],
   },
+  {
+    id: 'sec-04',
+    series: 'security',
+    difficulty: 4,
+    name: 'The missing hash',
+    instructions:
+      "Your teammate's requirements.txt carries a hash on requests... but NOT on rich.\n\n" +
+      '  pip install --require-hashes -r requirements.txt\n\n' +
+      'pip refuses the WHOLE transaction: in --require-hashes mode every requirement must carry a digest — one silent line defeats the guarantee. Nothing is installed. Fix the file (or the trust model), then retry.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+      files: {
+        requirementsIn: [
+          `requests==2.32.3 --hash=${simulatedHash('requests', '2.32.3')}`,
+          'rich==13.9.4',
+        ],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', absent: true },
+            { name: 'rich', absent: true },
+          ],
+        },
+      ],
+      asserts: [
+        (s) =>
+          s.history.some(
+            (h) =>
+              h.trim().toLowerCase().replace(/\s+/g, ' ') ===
+              'pip install --require-hashes -r requirements.txt',
+          ),
+      ],
+    },
+    par: 1,
+    hint: 'pip install --require-hashes -r requirements.txt  (read the error)',
+    solution: ['pip install --require-hashes -r requirements.txt'],
+  },
 ];
 
 export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb: string }> = [
@@ -1386,7 +1550,7 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
   {
     id: 'pip-deps',
     title: 'pip deps',
-    blurb: 'transitive trees, freeze, ranges, real conflicts, diagnosis',
+    blurb: 'transitive trees, freeze, ranges, upgrades, real conflicts, diagnosis',
   },
   {
     id: 'conda',
@@ -1396,7 +1560,7 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
   {
     id: 'uv',
     title: 'uv',
-    blurb: 'venv, project mode, lock & sync, remove',
+    blurb: 'venv, project mode, lock & sync, stale locks, remove',
   },
   {
     id: 'cross-tool',
@@ -1411,7 +1575,7 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
   {
     id: 'security',
     title: 'security',
-    blurb: 'hashes, tampering, typosquatting',
+    blurb: 'hashes, tampering, missing hashes, typosquatting',
   },
 ];
 

@@ -319,4 +319,39 @@ export const deLevels: Record<string, LevelCopy> = {
       'Das Ziel prüft: echtes Paket drin, Impostor raus.',
     hint: 'pip install requezts==1.0.0  ·  pip uninstall requezts  ·  pip install requests',
   },
+  'deps-08': {
+    name: 'Der Upgrade-Tanz',
+    instructions:
+      'Die Umgebung läuft mit requests 2.31.0 — es funktioniert, aber der Team-Standard ist die neueste Version.\n\n' +
+      '1. `pip install --upgrade requests` (oder `-U`) — löst UNTER DEMSELBEN Constraints neu auf und ersetzt inplace\n' +
+      '2. Schau auf den Versions-Chip; die transitiven Abhängigkeiten folgen dem Resolver\n\n' +
+      'Upgrade ist nicht uninstall+install: der Resolver hält die Transaktion atomar und respektiert die Constraints, die der installierte Stack auferlegt.',
+    hint: 'pip install --upgrade requests',
+  },
+  'deps-09': {
+    name: 'Kompatible Releases',
+    instructions:
+      'Ein Pin sagt "genau diese". Ein Bereich sagt "einer davon". PEP 440 hat eine dritte Form:\n\n' +
+      '  pip install "flask~=2.3"\n\n' +
+      '`~=2.3` bedeutet ">=2.3, <3.0" — beliebig viele 2.3-x-Releases, nie einen neuen Minor. Der Resolver wählt 2.3.3, die neueste passende Version.\n\n' +
+      'Kompatible Releases sind der Mittelweg zwischen Über-Pinning und offenen Bereichen.',
+    hint: 'pip install "flask~=2.3"',
+  },
+  'uv-06': {
+    name: 'Der veraltete Lock',
+    instructions:
+      "uv.lock ist ein SNAPSHOT, kein Live-Link. Diese Umgebung wurde aus dem Lock von letztem Monat installiert — requests 2.31.0, rich 13.7.1.\n\n" +
+      '1. `uv lock` — pyproject.toml neu auflösen und uv.lock auffrischen\n' +
+      '2. `uv sync` — GENAU den aufgefrischten Lock installieren\n\n' +
+      'Nach `uv lock` allein ist die Umgebung noch veraltet: der Lock hat sich geändert, aber nichts wurde neu installiert. Sync ist die Installations-Hälfte des Paares.',
+    hint: 'uv lock  ·  uv sync',
+  },
+  'sec-04': {
+    name: 'Der fehlende Hash',
+    instructions:
+      "Die requirements.txt deines Teamkollegen trägt einen Hash bei requests... aber NICHT bei rich.\n\n" +
+      '  pip install --require-hashes -r requirements.txt\n\n' +
+      'pip lehnt die GESAMTE Transaktion ab: im --require-hashes-Modus muss jede Anforderung einen Digest tragen — eine stille Zeile zerstört die Garantie. Nichts wird installiert. Repariere die Datei (oder das Vertrauensmodell) und versuche es erneut.',
+    hint: 'pip install --require-hashes -r requirements.txt  (lies den Fehler)',
+  },
 };
