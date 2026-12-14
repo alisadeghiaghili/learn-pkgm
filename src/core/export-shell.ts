@@ -9,10 +9,10 @@
 import { serializeArtifact, artifactFilename } from './diff';
 import type { ArtifactKey } from './diff';
 import type { LevelDefinition, ProjectFiles } from './types';
-import type { HostOS } from './os';
+import type { Os } from './os';
 
 export interface ExportOptions {
-  os?: HostOS;
+  os?: Os;
   includeSolution?: boolean;
 }
 
@@ -25,7 +25,7 @@ const EXPORT_FILE_KEYS: ArtifactKey[] = [
 ];
 
 /** Rewrite simulator-only convenience commands into real per-OS shell commands. */
-export function normalizeShellCommand(cmd: string, os: HostOS): string {
+export function normalizeShellCommand(cmd: string, os: Os): string {
   const trimmed = cmd.trim();
   const actMatch = /^activate\s+([^\s]+)$/.exec(trimmed);
   if (actMatch) {
@@ -48,7 +48,7 @@ export function exportLevelScript(
   level: LevelDefinition,
   options: ExportOptions = {},
 ): string {
-  const os: HostOS = options.os ?? 'linux';
+  const os: Os = options.os ?? 'linux';
   const includeSolution = options.includeSolution ?? true;
   const lines: string[] = [];
 

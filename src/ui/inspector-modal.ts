@@ -13,14 +13,14 @@ import {
   exportDevContainerJson,
   exportLevelScript,
 } from '../core/export-shell';
-import type { HostOS } from '../core/os';
+import type { Os } from '../core/os';
 import type { LevelDefinition } from '../core/types';
 
 export interface InspectorModalOptions {
   diffs: FileDiff[];
   backtrackTrace?: BacktrackStep[];
   level?: LevelDefinition | null;
-  os?: HostOS;
+  os?: Os;
   initialTab?: 'diff' | 'trace' | 'export';
 }
 
@@ -96,7 +96,7 @@ export function renderBacktrackPanel(trace?: BacktrackStep[]): HTMLElement {
 
 export function renderExportPanel(
   level: LevelDefinition | null | undefined,
-  os: HostOS = 'linux',
+  os: Os = 'linux',
 ): HTMLElement {
   const wrap = el('div', 'inspector-panel inspector-export');
   if (!level) {
@@ -116,7 +116,11 @@ export function renderExportPanel(
   );
   const scriptPre = el('pre', 'export-code', scriptText);
 
-  const devTitle = el('h4', 'export-heading', '.devcontainer/devcontainer.json');
+  const devTitle = el(
+    'h4',
+    'export-heading',
+    '.devcontainer/devcontainer.json',
+  );
   const devPre = el('pre', 'export-code', devcontainerText);
 
   wrap.appendChild(scriptTitle);
