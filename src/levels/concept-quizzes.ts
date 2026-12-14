@@ -758,4 +758,380 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
     ],
   },
+  {
+    id: 'concept-src-layout-cli',
+    title: {
+      en: '7. src/ Layout & Building CLI Tools (console_scripts)',
+      fa: '۷. ساختار src/ در برابر flat و ساخت ابزار CLI',
+      de: '7. src/-Layout & CLI-Tools (console_scripts)',
+    },
+    subtitle: {
+      en: 'Why src/ prevents broken wheel tests & how `[project.scripts]` creates commands',
+      fa: 'چرا src/ جلوی باگ تست‌ها را می‌گیرد و `[project.scripts]` چطور دستور ترمینالی می‌سازد',
+      de: 'Warum src/ Test-Bugs verhindert & wie `[project.scripts]` Befehle erzeugt',
+    },
+    steps: [
+      {
+        heading: {
+          en: 'Flat layout vs `src/` layout',
+          fa: 'تفاوت ساختار flat با ساختار `src/`',
+          de: 'Flat-Layout vs. `src/`-Layout',
+        },
+        body: {
+          en: 'In a flat layout (`my_pkg/` sits right at the repo root), running `pytest` adds the current directory to `sys.path`, so Python imports your raw local folder instead of the installed wheel — hiding missing data files or broken packaging until users install it! Placing code in `src/my_pkg/` forces tests to import the actually installed package.',
+          fa: 'در ساختار flat (وقتی پوشهٔ `my_pkg/` مستقیم در ریشهٔ پروژه است)، `pytest` پوشهٔ فعلی را وارد `sys.path` می‌کند و کد خام را به‌جای پکیج نصب‌شده import می‌کند — در نتیجه خطاهای بسته‌بندی تا زمان انتشار مخفی می‌مانند! قرار دادن کد در `src/my_pkg/` تست‌ها را مجبور می‌کند دقیقاً بستهٔ نصب‌شده را تست کنند.',
+          de: 'Im Flat-Layout importiert `pytest` oft den rohen Projektordner statt des installierten Wheels und versteckt Packaging-Fehler. `src/my_pkg/` erzwingt Tests gegen das wirklich installierte Paket.',
+        },
+      },
+      {
+        heading: {
+          en: 'Turning Python functions into CLI commands (`[project.scripts]`)',
+          fa: 'تبدیل تابع پایتون به دستور ترمینال (`[project.scripts]`)',
+          de: 'Python-Funktionen als CLI-Befehle (`[project.scripts]`)',
+        },
+        body: {
+          en: 'In `pyproject.toml`, adding `[project.scripts]` with `mycli = "my_pkg.cli:main"` tells pip/uv to generate a cross-platform executable (`mycli` on Linux/Mac, `mycli.exe` on Windows) inside `.venv/bin/` when installed — no shell scripts needed!',
+          fa: 'در `pyproject.toml` با نوشتن `[project.scripts]` و خطی مثل `mycli = "my_pkg.cli:main"`، هنگام نصب، pip/uv خودکار یک فایل اجرایی کراس‌پلتفرم (`mycli` در لینوکس/مک و `mycli.exe` در ویندوز) داخل `.venv/bin/` می‌سازد.',
+          de: '`[project.scripts]` mit `mycli = "my_pkg.cli:main"` in `pyproject.toml` erzeugt bei der Installation automatisch ein plattformübergreifendes Binary in `.venv/bin/`.',
+        },
+      },
+      {
+        heading: {
+          en: 'Editable installs (`pip install -e .`) during development',
+          fa: 'نصب Editable (`pip install -e .`) هنگام توسعه',
+          de: 'Editable Installs (`pip install -e .`) in der Entwicklung',
+        },
+        body: {
+          en: 'Running `pip install -e .` installs your `src/` package as a live link into `.venv` AND registers your `[project.scripts]` CLI commands, so every code edit takes effect immediately without reinstalling.',
+          fa: 'دستور `pip install -e .` پکیج داخل `src/` را به‌صورت لینک زنده در `.venv` نصب و دستورهای `[project.scripts]` را ثبت می‌کند تا هر تغییر در کد بدون نیاز به نصب مجدد فوراً اعمال شود.',
+          de: '`pip install -e .` verknüpft dein `src/`-Paket live im `.venv` inkl. CLI-Skripten, sodass Code-Änderungen sofort wirken.',
+        },
+      },
+    ],
+    questions: [
+      {
+        prompt: {
+          en: 'What is the main advantage of putting your package inside `src/my_pkg/` instead of the repo root?',
+          fa: 'مزیت اصلی قرار دادن پکیج داخل `src/my_pkg/` به‌جای ریشهٔ مخزن چیست؟',
+          de: 'Was ist der Hauptvorteil von `src/my_pkg/` gegenüber dem Repo-Root?',
+        },
+        options: [
+          {
+            en: 'It forces tests to import the installed package rather than accidentally importing raw files from the current directory',
+            fa: 'تست‌ها را مجبور می‌کند دقیقاً بستهٔ نصب‌شده را import کنند نه فایل‌های خام پوشهٔ فعلی را',
+            de: 'Tests importieren zwingend das installierte Paket statt versehentlich rohe Dateien aus dem Root',
+          },
+          {
+            en: 'It makes Python execute 2x faster',
+            fa: 'سرعت اجرای پایتون را ۲ برابر می‌کند',
+            de: 'Es macht Python doppelt so schnell',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'The `src/` layout catches missing package data and broken metadata during local testing before you publish to PyPI.',
+          fa: 'ساختار `src/` خطاهای بسته‌بندی و فایل‌های جاافتاده را پیش از انتشار روی PyPI در همان تست محلی آشکار می‌کند.',
+          de: 'Das `src/`-Layout deckt fehlende Paketdaten schon im lokalen Test auf.',
+        },
+      },
+      {
+        prompt: {
+          en: 'Which `pyproject.toml` table defines installable terminal commands?',
+          fa: 'کدام بخش از `pyproject.toml` دستورهای ترمینالی قابل نصب را تعریف می‌کند؟',
+          de: 'Welche Tabelle in `pyproject.toml` definiert installierbare Terminal-Befehle?',
+        },
+        options: [
+          { en: '[project.scripts]', fa: '[project.scripts]', de: '[project.scripts]' },
+          { en: '[tool.terminal]', fa: '[tool.terminal]', de: '[tool.terminal]' },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: '`[project.scripts]` (PEP 621) generates cross-platform CLI entry points automatically on install.',
+          fa: 'بخش `[project.scripts]` (استاندارد PEP 621) هنگام نصب خودکار دستورهای CLI کراس‌پلتفرم می‌سازد.',
+          de: '`[project.scripts]` (PEP 621) erzeugt plattformübergreifende CLI-Entrypoints.',
+        },
+      },
+      {
+        prompt: {
+          en: 'What does `mycli = "my_pkg.cli:main"` mean?',
+          fa: 'خط `mycli = "my_pkg.cli:main"` به چه معناست؟',
+          de: 'Was bedeutet `mycli = "my_pkg.cli:main"`?',
+        },
+        options: [
+          {
+            en: 'Running `mycli` in the terminal calls function `main()` inside module `my_pkg.cli`',
+            fa: 'اجرای `mycli` در ترمینال تابع `main()` را از ماژول `my_pkg.cli` صدا می‌زند',
+            de: '`mycli` im Terminal ruft die Funktion `main()` im Modul `my_pkg.cli` auf',
+          },
+          {
+            en: 'It downloads a package named `mycli` from PyPI',
+            fa: 'پکیجی به نام `mycli` را از PyPI دانلود می‌کند',
+            de: 'Es lädt ein Paket namens `mycli` von PyPI',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'The `module.path:function` syntax maps the CLI command name to a Python callable.',
+          fa: 'قالب `module.path:function` نام دستور ترمینالی را به یک تابع پایتونی وصل می‌کند.',
+          de: 'Die Syntax `module.path:function` verknüpft den CLI-Namen mit einer Python-Funktion.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'concept-audit-sbom',
+    title: {
+      en: '8. Security Auditing (pip-audit), CVEs & SBOMs',
+      fa: '۸. ممیزی امنیتی (pip-audit)، CVEها و SBOM',
+      de: '8. Security Auditing (pip-audit), CVEs & SBOMs',
+    },
+    subtitle: {
+      en: 'Finding vulnerabilities in transitive deps & generating compliance SBOMs',
+      fa: 'کشف آسیب‌پذیری در وابستگی‌های غیرمستقیم و تولید SBOM',
+      de: 'Schwachstellen in transitiven Abhängigkeiten finden & SBOMs erstellen',
+    },
+    steps: [
+      {
+        heading: {
+          en: 'Scanning environments with `pip-audit`',
+          fa: 'اسکن محیط با `pip-audit`',
+          de: 'Umgebungen scannen mit `pip-audit`',
+        },
+        body: {
+          en: 'Most security vulnerabilities hide in **transitive dependencies** you never explicitly installed (e.g. `urllib3` or `cryptography` pulled in by another library). Running `pip-audit` checks every installed package against the PyPA Advisory Database (OSV/CVE) and tells you which exact version fixes each vulnerability.',
+          fa: 'بیشتر آسیب‌پذیری‌ها در **وابستگی‌های غیرمستقیم** پنهان می‌شوند که خودتان مستقیماً نصب نکرده‌اید (مثل `urllib3` یا `cryptography`). دستور `pip-audit` تمام پکیج‌های محیط را با پایگاه دادهٔ PyPA/CVE تطبیق می‌دهد و دقیقاً می‌گوید کدام نسخه مشکل را حل می‌کند.',
+          de: 'Die meisten CVEs stecken in **transitiven Abhängigkeiten**. `pip-audit` prüft jedes installierte Paket gegen die PyPA/OSV-Datenbank und nennt die gepatchte Version.',
+        },
+      },
+      {
+        heading: {
+          en: 'Patching transitive CVEs safely',
+          fa: 'بستن CVEهای غیرمستقیم بدون شکستن پروژه',
+          de: 'Transitive CVEs sicher patchen',
+        },
+        body: {
+          en: 'If `pip-audit` flags a transitive package, never edit `.venv` by hand: instead update your lockfile (`uv lock --upgrade-package <pkg>` or bump the constraint in `constraints.txt`), run your test suite, and commit the updated lockfile so CI and production get the fix.',
+          fa: 'اگر `pip-audit` روی یک وابستگی غیرمستقیم هشدار داد، هرگز دستی در `.venv` دستکاری نکنید؛ بلکه lockfile را هدفمند آپدیت کنید (`uv lock --upgrade-package <pkg>` یا `constraints.txt`)، تست‌ها را اجرا کنید و lockfile جدید را کامیت کنید.',
+          de: 'Patche transitive CVEs immer über das Lockfile (`uv lock --upgrade-package <pkg>` oder `constraints.txt`), teste lokal und committe das neue Lockfile.',
+        },
+      },
+      {
+        heading: {
+          en: 'SBOM (CycloneDX / SPDX) & Provenance',
+          fa: 'تولید SBOM (CycloneDX / SPDX) و اصالت بسته',
+          de: 'SBOM (CycloneDX / SPDX) & Provenance',
+        },
+        body: {
+          en: 'An SBOM (Software Bill of Materials) is a machine-readable JSON inventory of every package, version, license, and hash shipped in your app (CycloneDX or SPDX format). Combined with PyPI attestations/provenance, security teams can prove exactly where every wheel came from within seconds when a zero-day CVE drops.',
+          fa: 'فایل SBOM (فهرست قطعات نرم‌افزار در قالب CycloneDX یا SPDX) یک گزارش JSON دقیق از تمام پکیج‌ها، نسخه‌ها، لایسنس‌ها و هش‌های اپلیکیشن شماست. در کنار Provenance، هنگام انتشار یک آسیب‌پذیری روز-صفر، تیم امنیت در چند ثانیه می‌فهمد کدام سرویس‌ها در معرض خطرند.',
+          de: 'Ein SBOM (CycloneDX/SPDX) ist eine maschinenlesbare Inventarliste aller Pakete, Versionen, Lizenzen und Hashes — unverzichtbar bei Zero-Day-CVEs und Compliance-Audits.',
+        },
+      },
+    ],
+    questions: [
+      {
+        prompt: {
+          en: 'Where do most Python supply-chain CVEs actually live?',
+          fa: 'بیشتر آسیب‌پذیری‌های (CVE) زنجیرهٔ تأمین پایتون معمولاً کجا پنهان شده‌اند؟',
+          de: 'Wo stecken die meisten Python-Supply-Chain-CVEs?',
+        },
+        options: [
+          {
+            en: 'Inside transitive dependencies pulled in indirectly by top-level packages',
+            fa: 'در وابستگی‌های غیرمستقیم (transitive) که همراه پکیج‌های اصلی نصب شده‌اند',
+            de: 'In transitiven Abhängigkeiten, die indirekt mitinstalliert wurden',
+          },
+          {
+            en: 'Only in the Python `math` standard library',
+            fa: 'فقط در ماژول استاندارد `math` پایتون',
+            de: 'Nur im Standardmodul `math`',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Tools like `pip-audit` inspect the full resolved tree — including transitive packages — against CVE/OSV advisories.',
+          fa: 'ابزارهایی مثل `pip-audit` کل درخت وابستگی (شامل غیرمستقیم‌ها) را با پایگاه‌های CVE/OSV چک می‌کنند.',
+          de: '`pip-audit` prüft den gesamten Abhängigkeitsbaum inkl. transitiver Pakete.',
+        },
+      },
+      {
+        prompt: {
+          en: 'What is the purpose of an SBOM (CycloneDX / SPDX)?',
+          fa: 'هدف از تولید SBOM (در فرمت CycloneDX یا SPDX) چیست؟',
+          de: 'Wozu dient ein SBOM (CycloneDX / SPDX)?',
+        },
+        options: [
+          {
+            en: 'A machine-readable inventory of all packages, versions, licenses, and hashes shipped in a release',
+            fa: 'فهرست ماشین‌خوان از تمام پکیج‌ها، نسخه‌ها، لایسنس‌ها و هش‌های موجود در یک انتشار',
+            de: 'Eine maschinenlesbare Inventarliste aller Pakete, Versionen, Lizenzen und Hashes eines Releases',
+          },
+          {
+            en: 'Formatting Python code automatically',
+            fa: 'فرمت کردن خودکار کدهای پایتون',
+            de: 'Automatisches Formatieren von Python-Code',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'SBOMs allow instant CVE impact checks and license compliance audits across all production services.',
+          fa: 'SBOM امکان بررسی فوری اثر CVEها و ممیزی لایسنس‌ها را در تمام سرویس‌های Production فراهم می‌کند.',
+          de: 'SBOMs ermöglichen sofortige CVE-Prüfungen und Lizenz-Audits in Production.',
+        },
+      },
+      {
+        prompt: {
+          en: 'After `pip-audit` finds a vulnerable transitive dependency, what is the right fix?',
+          fa: 'بعد از اینکه `pip-audit` یک وابستگی غیرمستقیم آسیب‌پذیر پیدا کرد، راه حل اصولی چیست؟',
+          de: 'Was ist der richtige Fix nach einem CVE-Fund in einer transitiven Abhängigkeit?',
+        },
+        options: [
+          {
+            en: 'Upgrade the package in the lockfile/constraints, run tests, and commit the updated lockfile',
+            fa: 'ارتقای هدفمند آن در lockfile یا constraints، اجرای تست‌ها و کامیت lockfile جدید',
+            de: 'Paket im Lockfile/Constraints aktualisieren, Tests ausführen und neues Lockfile committen',
+          },
+          {
+            en: 'Delete the package folder manually inside `.venv/lib/site-packages/`',
+            fa: 'حذف دستی پوشهٔ پکیج از داخل `.venv/lib/site-packages/`',
+            de: 'Den Paketordner manuell in `.venv/lib/site-packages/` löschen',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Updating the lockfile guarantees every developer, CI runner, and production container receives the patched version.',
+          fa: 'آپدیت lockfile تضمین می‌کند همهٔ برنامه‌نویسان، CI و سرورهای Production نسخهٔ امن‌شده را دریافت کنند.',
+          de: 'Das aktualisierte Lockfile stellt sicher, dass alle Umgebungen den Patch erhalten.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'concept-legacy-migration',
+    title: {
+      en: '9. Legacy Migration, pip-tools & Conda Channel Priority',
+      fa: '۹. مهاجرت از setup.py، جریان کار pip-tools و کانال‌های Conda',
+      de: '9. Legacy-Migration, pip-tools & Conda-Kanalpriorität',
+    },
+    subtitle: {
+      en: 'Modernizing old repos, `pip-compile`/`pip-sync` & `channel-priority: strict`',
+      fa: 'مدرن‌سازی مخازن قدیمی، `pip-compile`/`pip-sync` و اولویت کانال در Conda',
+      de: 'Alte Repos modernisieren, `pip-compile`/`pip-sync` & `channel-priority: strict`',
+    },
+    steps: [
+      {
+        heading: {
+          en: 'Migrating from `setup.py` to `pyproject.toml`',
+          fa: 'مهاجرت از `setup.py` قدیمی به `pyproject.toml`',
+          de: 'Migration von `setup.py` zu `pyproject.toml`',
+        },
+        body: {
+          en: 'Old repos kept metadata in executable `setup.py` files (`setup(name=..., install_requires=...)`). Moving static metadata into `[project]` in `pyproject.toml` (PEP 621) and adding `[build-system]` makes your project readable by every modern tool (pip, uv, PDM, Hatch) without executing arbitrary Python code just to read dependencies.',
+          fa: 'مخازن قدیمی متادیتا را داخل فایل اجرایی `setup.py` می‌نوشتند. انتقال متادیتای ایستا به بخش `[project]` در `pyproject.toml` (PEP 621) و تعریف `[build-system]` باعث می‌شود همهٔ ابزارهای مدرن بدون اجرای کد پایتون بتوانند وابستگی‌های پروژه را بخوانند.',
+          de: 'Das Verschieben statischer Metadaten aus `setup.py` in `[project]` in `pyproject.toml` macht Projekte für pip, uv, PDM und Hatch lesbar — ohne Codeausführung.',
+        },
+      },
+      {
+        heading: {
+          en: 'The `pip-tools` workflow (`pip-compile` & `pip-sync`)',
+          fa: 'جریان کار `pip-tools` (`pip-compile` و `pip-sync`)',
+          de: 'Der `pip-tools`-Workflow (`pip-compile` & `pip-sync`)',
+        },
+        body: {
+          en: 'In classic pip projects that cannot switch to uv/Poetry yet, `pip-tools` separates human-edited top-level dependencies (`requirements.in`) from the machine-generated locked output (`requirements.txt` via `pip-compile --generate-hashes`). Running `pip-sync` then installs AND removes packages so your venv matches `requirements.txt` 100%.',
+          fa: 'در پروژه‌های کلاسیک pip که هنوز به uv/Poetry نرفته‌اند، `pip-tools` وابستگی‌های اصلی (`requirements.in`) را از خروجی قفل‌شده (`requirements.txt` با `pip-compile --generate-hashes`) جدا می‌کند و `pip-sync` محیط را دقیقاً با آن همگام (نصب و حذف اضافی‌ها) می‌کند.',
+          de: '`pip-tools` trennt direkte Abhängigkeiten (`requirements.in`) von der gelockten `requirements.txt` (`pip-compile`). `pip-sync` synchronisiert das venv exakt — inkl. Entfernen alter Pakete.',
+        },
+      },
+      {
+        heading: {
+          en: 'Conda `channel-priority: strict` (avoiding ABI crashes)',
+          fa: 'اولویت کانال در Conda (`channel-priority: strict`)',
+          de: 'Conda `channel-priority: strict` (ABI-Crashes vermeiden)',
+        },
+        body: {
+          en: 'Mixing binary packages from `defaults` and `conda-forge` can cause subtle C++ ABI segmentation faults because they may be compiled with different compiler toolchains. Setting `conda config --set channel_priority strict` with `conda-forge` first ensures every binary comes from one consistent build stack.',
+          fa: 'ترکیب کردن باینری‌های دو کانال `defaults` و `conda-forge` می‌تواند باعث کرش‌های مرموز ABI در C++ شود چون با کامپایلرهای متفاوتی ساخته شده‌اند. تنظیم `conda config --set channel_priority strict` با اولویت `conda-forge` تضمین می‌کند همهٔ باینری‌ها از یک زنجیرهٔ سازگار نصب شوند.',
+          de: 'Das Mischen von Binaries aus `defaults` und `conda-forge` kann C++-ABI-Crashes auslösen. `channel_priority strict` mit `conda-forge` ganz oben hält den Binary-Stack konsistent.',
+        },
+      },
+    ],
+    questions: [
+      {
+        prompt: {
+          en: 'In `pip-tools`, what is the difference between `pip install -r requirements.txt` and `pip-sync`?',
+          fa: 'در `pip-tools`، تفاوت `pip install -r requirements.txt` با `pip-sync` چیست؟',
+          de: 'Was unterscheidet `pip-sync` von `pip install -r requirements.txt`?',
+        },
+        options: [
+          {
+            en: '`pip-sync` also uninstalls stale packages not listed in requirements.txt so the env matches exactly',
+            fa: '`pip-sync` پکیج‌های اضافی که در requirements.txt نیستند را هم حذف می‌کند تا محیط دقیقاً منطبق شود',
+            de: '`pip-sync` deinstalliert auch veraltete Pakete, die nicht mehr in requirements.txt stehen',
+          },
+          {
+            en: '`pip-sync` skips downloading dependencies',
+            fa: '`pip-sync` وابستگی‌ها را دانلود نمی‌کند',
+            de: '`pip-sync` lädt keine Abhängigkeiten herunter',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Unlike `pip install`, `pip-sync` guarantees zero leftover packages in your environment.',
+          fa: 'برخلاف `pip install`، دستور `pip-sync` تضمین می‌کند هیچ پکیج اضافی و جامانده‌ای در محیط باقی نماند.',
+          de: 'Anders als `pip install` entfernt `pip-sync` auch überflüssige Pakete.',
+        },
+      },
+      {
+        prompt: {
+          en: 'Why should Conda users set `channel_priority: strict` with `conda-forge` on top?',
+          fa: 'چرا کاربران Conda باید `channel_priority: strict` را با اولویت `conda-forge` فعال کنند؟',
+          de: 'Warum sollten Conda-Nutzer `channel_priority: strict` mit `conda-forge` oben setzen?',
+        },
+        options: [
+          {
+            en: 'To prevent mixing C/C++ binaries compiled with incompatible toolchains between `defaults` and `conda-forge`',
+            fa: 'برای جلوگیری از ترکیب باینری‌های C/C++ ناسازگار بین دو کانال `defaults` و `conda-forge`',
+            de: 'Um das Mischen inkompatibler C/C++-Binaries zwischen `defaults` und `conda-forge` zu verhindern',
+          },
+          {
+            en: 'To disable Python 3 support',
+            fa: 'برای غیرفعال کردن پشتیبانی از پایتون ۳',
+            de: 'Um Python 3 zu deaktivieren',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Strict channel priority keeps all native libraries compiled against the same ABI stack.',
+          fa: 'اولویت سخت‌گیرانهٔ کانال باعث می‌شود همهٔ کتابخانه‌های بومی با یک ABI سازگار نصب شوند.',
+          de: 'Strikte Kanalpriorität hält alle nativen Bibliotheken auf demselben ABI-Stack.',
+        },
+      },
+      {
+        prompt: {
+          en: 'Why is migrating from `setup.py` to `pyproject.toml` recommended?',
+          fa: 'چرا مهاجرت از `setup.py` به `pyproject.toml` توصیه می‌شود؟',
+          de: 'Warum wird die Migration von `setup.py` zu `pyproject.toml` empfohlen?',
+        },
+        options: [
+          {
+            en: 'Metadata becomes declarative and tool-agnostic without executing arbitrary Python code just to inspect dependencies',
+            fa: 'متادیتا اعلانی و مستقل از ابزار می‌شود و دیگر برای خواندن وابستگی‌ها نیازی به اجرای کد پایتون نیست',
+            de: 'Metadaten sind deklarativ und werkzeugunabhängig lesbar ohne Codeausführung',
+          },
+          {
+            en: 'Because Python 3.12 removed `.py` files',
+            fa: 'چون پایتون 3.12 فایل‌های `.py` را حذف کرده است',
+            de: 'Weil Python 3.12 `.py`-Dateien abgeschafft hat',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Declarative `pyproject.toml` (PEP 621) is safer, faster to parse, and supported by the entire Python ecosystem.',
+          fa: 'فایل اعلانی `pyproject.toml` (PEP 621) امن‌تر، سریع‌تر و مورد پشتیبانی کل اکوسیستم پایتون است.',
+          de: 'Deklaratives `pyproject.toml` (PEP 621) ist sicherer, schneller und universell unterstützt.',
+        },
+      },
+    ],
+  },
 ];
