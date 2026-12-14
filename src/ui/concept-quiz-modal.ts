@@ -4,11 +4,13 @@
  *
  * Opened either from the nav-drawer review list (all concepts) or from a
  * concept row inside the levels modal (one concept, see concept-inline.ts).
+ * Passing a quiz for the first time shows the congratulations screen.
  */
 
 import { getLocale } from '../i18n';
 import type { ConceptLesson } from '../levels/concept-quizzes';
 import { ALL_CONCEPT_LESSONS as CONCEPT_LESSONS } from '../levels/concept-placement';
+import { showConceptComplete } from './concept-complete';
 
 const STORAGE_KEY = 'learn-pkgm-concepts-solved';
 const CHANGED_EVENT = 'learn-pkgm-concepts-changed';
@@ -268,9 +270,18 @@ function openConceptModal(startId?: string): void {
           optBtn.classList.add('is-correct');
           answeredRight.add(qIdx);
           if (answeredRight.size === lesson.questions.length) {
+            const firstTime = !solved.has(lesson.id);
             solved.add(lesson.id);
             saveSolved(solved);
             feedback.textContent += ` — ${t.passed}`;
+            if (firstTime) {
+              showConceptComplete({
+                title: lesson.title[l],
+                solvedCount: CONCEPT_LESSONS.filter((x) => solved.has(x.id)).length,
+                total: CONCEPT_LESSONS.length,
+                onContinue: close,
+              });
+            }
           }
           nextBtn.hidden = false;
         } else {
