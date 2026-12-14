@@ -581,4 +581,38 @@ export const faLevels: Record<string, LevelCopy> = {
       'قانون سرانگشتی: از قبل روی uv هستید → uv tool؛ وگرنه pipx هم کاملاً کار می‌کند. هدف محیط ایزوله را بررسی می‌کند.',
     hint: 'uv tool install rich',
   },
+  'sec-05': {
+    name: 'ایندکس چه دارد؟',
+    instructions:
+      'قبل از پین کردن، ایندکس را با چشم خودت ببین:\n\n' +
+      '1. ‏`pip index versions requests` — همه‌ی نسخه‌هایی که ایندکس دارد\n' +
+      '2. جدیدترین نسخه‌ی لیست‌شده را نصب کن\n\n' +
+      'دو هشدار: `pip index` در pip واقعی آزمایشی است (عادت، درس است)، و مراقب `--extra-index-url` باش — ' +
+      'پکیج مخرب روی ایندکس اضافی می‌تواند نام‌هایی را سایه بیندازد که هرگز نباید از آن نصب می‌کردی ' +
+      '(dependency confusion). شبیه‌ساز هنگام استفاده از آن هشدار چاپ می‌کند.',
+    hint: 'pip index versions requests  ·  pip install requests==2.32.3',
+  },
+  'sec-06': {
+    name: 'چرخه‌ی audit',
+    instructions:
+      'یک گیت CI ‏pip-audit را اجرا می‌کند (پایگاه داده‌ی advisory — شبیه‌سازی‌شده؛ advisoryهای واقعی با شناسه‌های تأییدشده):\n\n' +
+      '1. ‏`pip-audit` — ‏requests 2.31.0 سه advisory را برمی‌انگیزد (گیت قرمز می‌شود)\n' +
+      '2. به جدیدترین نسخه‌ی این ایندکس ارتقا بده: `pip install requests==2.32.3`\n' +
+      '3. دوباره `pip-audit` — ببین چه چیزی باقی مانده\n\n' +
+      'جدیدترین نسخه‌ی ایندکس این شبیه‌ساز (2.32.3) ‏CVE-2024-35195 را پاک می‌کند، ولی ' +
+      'CVE-2024-47081 به 2.32.4 نیاز دارد و CVE-2026-25645 به 2.33.0 — هنوز در این ایندکس نیستند. ' +
+      'درس: «جدیدترین» یعنی «پچ‌شده» نیست. بعد از هر ارتقا دوباره audit کن و fix availability را دنبال کن.',
+    hint: 'pip-audit  ·  pip install requests==2.32.3  ·  pip-audit',
+  },
+  'sec-07': {
+    name: 'attestation دستکاری‌شده',
+    instructions:
+      'سیاست زنجیره‌ی تأمین شما attestation می‌خواهد: هر requirement پین‌شده باید attestation ' +
+      'تأییدشده‌ی به سبک sigstore داشته باشد (--require-attestations).\n\n' +
+      'requirements.txt ‏hash های معتبر دارد — ولی رکورد attestation ‏rich در مسیر جابه‌جا شده.\n\n' +
+      '  pip install --require-attestations -r requirements.txt\n\n' +
+      'pip کل تراکنش را رد می‌کند: یک attestation بد، همه چیز را آلوده می‌کند (همان atomicity هش‌ها). ' +
+      'چیزی نصب نمی‌شود.',
+    hint: 'pip install --require-attestations -r requirements.txt  (خطا را بخوانید)',
+  },
 };

@@ -16,7 +16,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 
 ## Headline metrics (updated after Phase 1, 2026-12-14)
 
-- Story level (honest recount, post-Phase 3b): 🟢 3 (J2, J3, J4 fully closed) / 🟡 7 / 🔴 0.
+- Story level (honest recount, post-Phase 4): 🟢 5 (J2, J3, J4, J7, J9 fully closed) / 🟡 5 / 🔴 0.
   (The per-story tables below are the source of truth.)
 - Topic level (55-topic v1 audit, pre-Phase 1): 🟢 41 / 🟡 6 / 🔴 8 → **weighted 80.0%**.
   Phase 1 closed 8 topics (downgrade, `--outdated`, pip self-upgrade, `uv pip freeze`,
@@ -24,8 +24,8 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
   ~6 more (backtracking honesty, orphan prune, which-env check, local install `.` vs `-e .`,
   editable goal flag); exact recompute at the Phase 3 audit gate.
   Target ≥ 85% now, ≥ 90% after Phase 3, stretch ≥ 95%.
-- Solve-replay: 64/64 levels verified via `tests/levels.test.ts` (Phase 3b, suite green:
-  369/369 tests, 2026-12-14).
+- Solve-replay: 67/67 levels verified via `tests/levels.test.ts` (Phase 4, suite green:
+  390/390 tests, 2026-12-14).
 
 ---
 
@@ -114,7 +114,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | Upgrading pip itself | B | 🟢 | pip-09 (Phase 1) |
 | Env inventory & removal | B | 🟢 | conda-07 (Phase 1) |
 | pipx inventory | B | 🟢 | adv-08 (Phase 1) |
-| Vulnerability audit | A | 🔴 → 4 | sec-06 |
+| Vulnerability audit | A | 🟢 | sec-06 (Phase 4) |
 
 ## J8 — Manage Python versions *(expected: intermediate)*
 
@@ -132,10 +132,10 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | Tampered hash → atomic refusal | A | 🟢 | sec-02 |
 | Missing hash → refusal | A | 🟢 | sec-04 |
 | Typosquatting | A | 🟢 | sec-03 |
-| `pip index versions` | B | 🔴 → 4 | sec-05 |
-| `pip-audit` + real advisories | A | 🔴 → 4 | sec-06 (fixture: GHSA-9wx4-h78v-vm56, GHSA-9hjg-9r4m-mvj7, GHSA-gc5v-m9x4-r6x2 — verified 2026-12-14) |
-| sigstore attestations | A | 🔴 → 4 | sec-07 |
-| Dependency confusion / `--extra-index-url` | A | 🔴 → 4 | sec-06 narrative + warning line |
+| `pip index versions` | B | 🟢 | sec-05 (Phase 4) |
+| `pip-audit` + real advisories | A | 🟢 | sec-06 (Phase 4); fixture: GHSA-gc5v-m9x4-r6x2, GHSA-9hjg-9r4m-mvj7, GHSA-9wx4-h78v-vm56, GHSA-j8r2-6x86-q33q, GHSA-cfj3-7x9c-4p3h — verified 2026-12-14 via GitHub Advisories API |
+| sigstore attestations | A | 🟢 | sec-07 (Phase 4); simplified model, disclosed |
+| Dependency confusion / `--extra-index-url` | A | 🟢 | sec-05 narrative + engine warning line (Phase 4) |
 
 ## J10 — Migrate a legacy project to a modern stack *(expected: advanced)*
 

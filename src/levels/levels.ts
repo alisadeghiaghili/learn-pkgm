@@ -2531,6 +2531,141 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'pip install --require-hashes -r requirements.txt  (read the error)',
     solution: ['pip install --require-hashes -r requirements.txt'],
   },
+  {
+    id: 'sec-05',
+    series: 'security',
+    difficulty: 3,
+    name: 'What does the index have?',
+    instructions:
+      'Before pinning, look at the index with your own eyes:\n\n' +
+      '1. `pip index versions requests` — every version the index carries\n' +
+      '2. Install the newest listed version\n\n' +
+      'Two warnings: `pip index` is experimental in real pip (the habit is the lesson), ' +
+      'and beware `--extra-index-url` — a malicious package on an extra index can shadow ' +
+      'names you never meant to install from it (dependency confusion). The simulator ' +
+      'prints a warning when you use it.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'requests', version: '2.32.3', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) =>
+          s.history.some(
+            (h) => h.trim().toLowerCase().replace(/\s+/g, ' ') === 'pip index versions requests',
+          ),
+      ],
+    },
+    par: 2,
+    hint: 'pip index versions requests  ·  pip install requests==2.32.3',
+    solution: ['pip index versions requests', 'pip install requests==2.32.3'],
+  },
+  {
+    id: 'sec-06',
+    series: 'security',
+    difficulty: 4,
+    name: 'The audit cycle',
+    instructions:
+      'A CI gate runs pip-audit (advisory database, simulated — real advisories, verified ids):\n\n' +
+      '1. `pip-audit` — requests 2.31.0 trips THREE advisories (the gate goes red)\n' +
+      '2. Upgrade to the newest version the index has: `pip install requests==2.32.3`\n' +
+      '3. `pip-audit` again — read what is left\n\n' +
+      "The newest version in this simulator's index (2.32.3) clears CVE-2024-35195, but " +
+      'CVE-2024-47081 needs 2.32.4 and CVE-2026-25645 needs 2.33.0 — not in this index yet. ' +
+      'The lesson: "latest" is not "patched". Re-audit after every upgrade and track fix availability.',
+    start: {
+      envs: [
+        {
+          name: 'ci',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'certifi', version: '2023.11.17' },
+            { name: 'charset-normalizer', version: '3.3.2' },
+            { name: 'idna', version: '3.7' },
+            { name: 'urllib3', version: '2.0.7' },
+          ],
+        },
+      ],
+      activeEnv: 'ci',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'ci',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'requests', version: '2.32.3', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) => s.history.filter((h) => h.trim().toLowerCase() === 'pip-audit').length >= 2,
+      ],
+    },
+    par: 3,
+    hint: 'pip-audit  ·  pip install requests==2.32.3  ·  pip-audit',
+    solution: ['pip-audit', 'pip install requests==2.32.3', 'pip-audit'],
+  },
+  {
+    id: 'sec-07',
+    series: 'security',
+    difficulty: 5,
+    name: 'The tampered attestation',
+    instructions:
+      'Your supply-chain policy requires attestations: every pinned requirement must carry ' +
+      'a verified sigstore-style attestation (--require-attestations).\n\n' +
+      "The requirements.txt has valid hashes — but rich's attestation record was swapped in transit.\n\n" +
+      '  pip install --require-attestations -r requirements.txt\n\n' +
+      'pip refuses the WHOLE transaction: one bad attestation poisons everything (same atomicity ' +
+      'as hashes). Nothing is installed.',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+      files: {
+        requirementsIn: [
+          `requests==2.32.3 --hash=${simulatedHash('requests', '2.32.3')}`,
+          `rich==13.9.4 --hash=${simulatedHash('rich', '13.9.4')}`,
+        ],
+        attestations: [
+          { package: 'requests', version: '2.32.3', digest: simulatedHash('requests', '2.32.3') },
+          { package: 'rich', version: '13.9.4', digest: `sha256:${'1'.repeat(64)}` },
+        ],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', absent: true },
+            { name: 'rich', absent: true },
+          ],
+        },
+      ],
+      asserts: [
+        (s) =>
+          s.history.some(
+            (h) =>
+              h.trim().toLowerCase().replace(/\s+/g, ' ') ===
+              'pip install --require-attestations -r requirements.txt',
+          ),
+      ],
+    },
+    par: 1,
+    hint: 'pip install --require-attestations -r requirements.txt  (read the error)',
+    solution: ['pip install --require-attestations -r requirements.txt'],
+  },
 ];
 
 export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb: string }> = [

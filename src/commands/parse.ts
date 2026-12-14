@@ -17,6 +17,7 @@ const TOOL_NAMES: Record<string, ToolKind | 'shell'> = {
   conda: 'conda',
   uv: 'uv',
   poetry: 'poetry',
+  'pip-audit': 'shell',
   python: 'shell',
   python3: 'shell',
   source: 'shell',
@@ -209,6 +210,7 @@ function activatePathName(token: string): string | null {
 /** Long flags that are pure switches — they must never consume the next token. */
 const BOOLEAN_LONG_FLAGS = new Set([
   'require-hashes',
+  'require-attestations',
   'no-deps',
   'upgrade',
   'force-reinstall',

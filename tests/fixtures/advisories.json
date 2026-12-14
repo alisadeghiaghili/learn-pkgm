@@ -1,0 +1,60 @@
+{
+  "$comment": [
+    "Advisory fixture (Phase 4) — must match src/core/advisories.ts exactly",
+    "(the parity test in tests/phase4.test.ts enforces it).",
+    "",
+    "provenance: every entry verified 2026-12-14 via the GitHub Advisories API",
+    "(https://api.github.com/advisories?affects=requests). Summary texts are",
+    "condensed from the advisory Impact sections; ranges are the API's",
+    "vulnerable_version_range / first_patched_version verbatim.",
+    "",
+    "Never add an advisory from memory — cite the GHSA id and re-verify."
+  ],
+  "advisories": [
+    {
+      "id": "GHSA-gc5v-m9x4-r6x2",
+      "cve": "CVE-2026-25645",
+      "package": "requests",
+      "vulnerable": "<2.33.0",
+      "fixed": "2.33.0",
+      "summary": "Insecure temporary file reuse in extract_zipped_paths()",
+      "severity": "medium"
+    },
+    {
+      "id": "GHSA-9hjg-9r4m-mvj7",
+      "cve": "CVE-2024-47081",
+      "package": "requests",
+      "vulnerable": "<2.32.4",
+      "fixed": "2.32.4",
+      "summary": ".netrc credentials leak via malicious URLs",
+      "severity": "medium"
+    },
+    {
+      "id": "GHSA-9wx4-h78v-vm56",
+      "cve": "CVE-2024-35195",
+      "package": "requests",
+      "vulnerable": "<2.32.0",
+      "fixed": "2.32.0",
+      "summary": "Session does not verify requests after the first request with verify=False",
+      "severity": "medium"
+    },
+    {
+      "id": "GHSA-j8r2-6x86-q33q",
+      "cve": "CVE-2023-32681",
+      "package": "requests",
+      "vulnerable": ">=2.3.0,<2.31.0",
+      "fixed": "2.31.0",
+      "summary": "Unintended leak of Proxy-Authorization header on redirects",
+      "severity": "medium"
+    },
+    {
+      "id": "GHSA-cfj3-7x9c-4p3h",
+      "cve": "CVE-2014-1829",
+      "package": "requests",
+      "vulnerable": "<2.3.0",
+      "fixed": "2.3.0",
+      "summary": "netrc password exposure via redirected Authorization header",
+      "severity": "medium"
+    }
+  ]
+}

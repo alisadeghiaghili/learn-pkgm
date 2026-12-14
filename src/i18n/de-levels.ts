@@ -588,4 +588,41 @@ export const deLevels: Record<string, LevelCopy> = {
       'prüft die isolierte Umgebung.',
     hint: 'uv tool install rich',
   },
+  'sec-05': {
+    name: 'Was hat der Index?',
+    instructions:
+      'Bevor du pinnst, sieh dir den Index mit eigenen Augen an:\n\n' +
+      '1. `pip index versions requests` — jede Version, die der Index führt\n' +
+      '2. Installiere die neueste gelistete Version\n\n' +
+      'Zwei Warnungen: `pip index` ist in echtem pip experimentell (die Gewohnheit ist die Lektion), ' +
+      'und Vorsicht mit `--extra-index-url` — ein bösartiges Paket auf einem Extra-Index kann Namen ' +
+      'schatten, aus denen du nie installieren wolltest (Dependency Confusion). Der Simulator warnt, ' +
+      'wenn du es benutzt.',
+    hint: 'pip index versions requests  ·  pip install requests==2.32.3',
+  },
+  'sec-06': {
+    name: 'Der Audit-Zyklus',
+    instructions:
+      'Ein CI-Gate führt pip-audit aus (Advisory-Datenbank — simuliert; echte Advisories, verifizierte IDs):\n\n' +
+      '1. `pip-audit` — requests 2.31.0 löst DREI Advisories aus (das Gate wird rot)\n' +
+      '2. Upgrade auf die neueste Version im Index: `pip install requests==2.32.3`\n' +
+      '3. `pip-audit` erneut — lies, was übrig ist\n\n' +
+      'Die neueste Version in diesem Simulator-Index (2.32.3) bereinigt CVE-2024-35195, aber ' +
+      'CVE-2024-47081 braucht 2.32.4 und CVE-2026-25645 braucht 2.33.0 — noch nicht in diesem Index. ' +
+      'Die Lektion: "latest" heißt nicht "gepatcht". Nach jedem Upgrade erneut auditieren und ' +
+      'Fix-Verfügbarkeit verfolgen.',
+    hint: 'pip-audit  ·  pip install requests==2.32.3  ·  pip-audit',
+  },
+  'sec-07': {
+    name: 'Die manipulierte Attestation',
+    instructions:
+      'Deine Supply-Chain-Policy verlangt Attestationen: jede gepinnte Anforderung muss eine ' +
+      'verifizierte sigstore-artige Attestation tragen (--require-attestations).\n\n' +
+      "Die requirements.txt hat gültige Hashes — aber rich's Attestations-Datensatz wurde unterwegs " +
+      'ausgetauscht.\n\n' +
+      '  pip install --require-attestations -r requirements.txt\n\n' +
+      'pip lehnt die GESAMTE Transaktion ab: eine schlechte Attestation verunreinigt alles ' +
+      '(dieselbe Atomizität wie Hashes). Nichts wird installiert.',
+    hint: 'pip install --require-attestations -r requirements.txt  (lies den Fehler)',
+  },
 };

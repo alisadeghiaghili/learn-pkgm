@@ -73,6 +73,8 @@ export interface ProjectFiles {
   requirementsIn?: string[];
   /** Constraints file for `pip install -c` (ceilings, not roots). */
   constraintsTxt?: string[];
+  /** Supply-chain attestation records checked by `--require-attestations` (Phase 4). */
+  attestations?: Array<{ package: string; version: string; digest: string }>;
 }
 
 export interface Environment {

@@ -35,6 +35,7 @@ import {
 import { parseHashes, simulatedHash } from '../core/hashes';
 import { typosquatWarning } from '../core/typosquat';
 import { resolve } from '../core/resolver';
+import { auditPackage } from '../core/advisories';
 
 export interface ExecOutcome {
   state: ProjectState;
@@ -163,6 +164,19 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           reqs.splice(ui, 1);
         }
       }
+      // `--extra-index-url` (Phase 4): dependency-confusion footgun — splice
+      // the URL out of requirements and warn (narrative in sec-05).
+      let preamble: string[] = [];
+      const extraI = cmd.flags['extra-index-url'];
+      if (typeof extraI === 'string') {
+        const ei = reqs.indexOf(extraI);
+        if (ei >= 0) reqs.splice(ei, 1);
+        preamble = [
+          'WARNING: --extra-index-url is a dependency-confusion footgun — a malicious',
+          'package on the extra index can shadow names you never meant to install from it.',
+          'Prefer a single trusted index, or per-requirement indexes. (simulated warning)',
+        ];
+      }
       // WP-H: strip `--hash=` tokens from requirement lines and verify them.
       const hashCheck: Array<{ req: string; hashes: string[] }> = [];
       for (let i = 0; i < reqs.length; i++) {
@@ -205,6 +219,41 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           }
         }
       }
+      // Supply-chain attestations (Phase 4): --require-attestations demands a
+      // matching attestation record for every pinned requirement — one bad
+      // record poisons the whole transaction (same atomicity as --require-hashes).
+      if (cmd.flags['require-attestations'] === true) {
+        const attestations = state.files.attestations ?? [];
+        for (const r of reqs) {
+          const { name, specs } = parseRequirement(r);
+          const pin = specs.find((s) => s.startsWith('=='));
+          if (!pin) continue;
+          const version = pin.slice(2);
+          const rec = attestations.find(
+            (a) => normalizeName(a.package) === normalizeName(name) && a.version === version,
+          );
+          if (!rec) {
+            return {
+              state,
+              result: fail([
+                `ERROR: no attestation found for ${name}==${version} — refusing to install.`,
+                'Supply-chain policy (--require-attestations): every requirement must',
+                'carry a verified attestation. Nothing was installed.',
+              ]),
+            };
+          }
+          const expected = simulatedHash(name, version);
+          if (rec.digest !== expected) {
+            return {
+              state,
+              result: fail([
+                `ERROR: the attestation for ${name}==${version} does not match the verified simulator digest.`,
+                'The artifact or its attestation may have been tampered with — nothing was installed.',
+              ]),
+            };
+          }
+        }
+      }
       if (reqs.length === 0) {
         return { state, result: fail(['ERROR: You must give at least one requirement to install']) };
       }
@@ -240,7 +289,7 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           ]),
         };
       }
-      const out = installInto(state, env, reqs, tool, { constraints, indexUrl });
+      const out = installInto(state, env, reqs, tool, { constraints, indexUrl, preamble });
       return satisfied.length > 0
         ? { state: out.state, result: { ...out.result, lines: [...satisfied, ...out.result.lines] } }
         : out;
@@ -364,6 +413,33 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       return {
         state,
         result: fail([...problems, `${problems.length} broken requirement(s) found.`]),
+      };
+    }
+    case 'index': {
+      // `pip index versions PKG` (Phase 4) — experimental in real pip; the
+      // index-awareness habit is the lesson (sec-05).
+      const sub = (cmd.args[0] ?? '').toLowerCase();
+      const argName = cmd.args[1] ?? '';
+      if (sub !== 'versions' || !argName) {
+        return { state, result: fail(['Usage: pip index versions PACKAGE']) };
+      }
+      const name = normalizeName(argName);
+      const reg = getPackage(name);
+      if (!reg) {
+        return {
+          state,
+          result: fail([`ERROR: No matching distribution found for ${argName}`]),
+        };
+      }
+      const installed = env?.packages[name]?.version;
+      return {
+        state,
+        result: ok([
+          `${reg.display ?? name} (${reg.versions.length} versions)`,
+          `Available versions: ${reg.versions.join(', ')}`,
+          `  INSTALLED: ${installed ?? 'not installed'}`,
+          `  LATEST:    ${reg.versions[0]}`,
+        ]),
       };
     }
     case 'help':
@@ -1524,6 +1600,7 @@ function installInto(
     constraints?: string[];
     indexUrl?: string;
     poetryStyle?: boolean;
+    preamble?: string[];
   } = {},
 ): ExecOutcome {
   const result = resolve({
@@ -1588,6 +1665,7 @@ function installInto(
     if (w) warnings.push(w);
   }
   lines.unshift(...warnings);
+  lines.unshift(...(opts.preamble ?? []));
 
   return { state: nextState, result: ok(lines) };
 }
@@ -1708,6 +1786,33 @@ function execShell(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       return {
         state,
         result: fail([`Unknown pipx subcommand: ${sub}. Try: pipx install PKG · pipx list`]),
+      };
+    }
+    case 'pip-audit': {
+      // pip-audit (Phase 4): advisory-database scan of the active env.
+      // Findings make the command FAIL (a red gate, like pip check on broken
+      // deps) — fix availability is reported per advisory.
+      const auditEnv = getActiveEnv(state);
+      if (!auditEnv) {
+        return { state, result: fail(['pip-audit: no active environment to audit.']) };
+      }
+      const findings = listInstalled(auditEnv).flatMap((p) =>
+        auditPackage(p.name, p.version),
+      );
+      if (findings.length === 0) {
+        return { state, result: ok(['No known vulnerabilities found.']) };
+      }
+      const packages = new Set(findings.map((f) => f.advisory.package)).size;
+      return {
+        state,
+        result: fail([
+          'Name       Version    ID                  Fix Available',
+          ...findings.map(
+            (f) =>
+              `${pad(f.advisory.package, 10)} ${pad(f.version, 8)} ${pad(f.advisory.cve, 20)} ${f.advisory.fixed}${f.fixInIndex ? '' : ' (not in index)'}`,
+          ),
+          `Found ${findings.length} known vulnerabilities in ${packages} package(s).`,
+        ]),
       };
     }
     case 'echo': {

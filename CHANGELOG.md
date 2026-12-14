@@ -4,6 +4,26 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.9.0 — 2026-12-14
+
+### Added
+
+- **Phase 4 — security layer 2** (3 new levels, TDD: `tests/phase4.test.ts`
+  written red first): sec-05 "What does the index have?" (`pip index versions`
+  + dependency-confusion narrative), sec-06 "The audit cycle" (`pip-audit` →
+  upgrade → re-audit; teaches "latest ≠ patched"), sec-07 "The tampered
+  attestation" (`--require-attestations` atomic refusal). Full fa/de copies.
+- **Engine**: `pip index versions PKG`; `pip-audit` shell tool backed by
+  `src/core/advisories.ts` + `tests/fixtures/advisories.json` (5 requests
+  advisories verified 2026-12-14 via the GitHub Advisories API; parity test
+  enforces fixture ↔ module); `pip install --require-attestations` with an
+  `attestations` ledger (missing/mismatched record refuses the whole
+  transaction); `--extra-index-url` spliced + dependency-confusion warning.
+- **Docs**: ENGINE-FIDELITY Phase 4 table incl. the sec-06 design deviation
+  (registry ceiling 2.32.3 → audit cycle ends on fix-availability tracking,
+  not a fake clean ending); PKG-SYLLABUS-COVERAGE — stories J7 and J9 fully
+  closed (🟢 5 / 🟡 5 / 🔴 0), 67/67 replay.
+
 ## v1.8.0 — 2026-12-14
 
 ### Added

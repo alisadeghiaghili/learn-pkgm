@@ -75,3 +75,23 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | `uv tool upgrade/uninstall` | exist | refused with an honest "not simulated" message | Engine note |
 | Dev groups (`uv add --dev`) | `[dependency-groups]` in pyproject; lock includes dev | `devDependencies` slot; lock includes dev packages; `uv sync` default installs them | uv-14 |
 | `uv sync --no-dev` | install runtime graph only, prune dev-only packages | same, via exact prune to the re-resolved runtime set | uv-14 |
+
+## Security layer 2 (Phase 4) — simplifications & design deviations
+
+| Area | Real tooling | Simulated | Disclosure |
+|---|---|---|---|
+| `pip index versions` | experimental pip command, live index | registry versions + INSTALLED/LATEST | sec-05 instructions ("the habit is the lesson") |
+| `pip-audit` | separate tool, live advisory DB (PyPI/GHSA) | 5 verified requests advisories (fixture + parity test); findings make the command FAIL (red gate, like broken `pip check`) | sec-06; fixture provenance in `tests/fixtures/advisories.json` |
+| Fix availability | pip-audit reports the patched version from PyPI | `fixed` version marked "(not in index)" when absent from the simulated registry | sec-06 teaches "latest ≠ patched" |
+| Advisory DB scope | every ecosystem package | requests only (the course's audit subject); extend via fixture + ADVISORIES together | Engine note |
+| Attestations | sigstore verification of real artifacts | `files.attestations` ledger; digest = `simulatedHash` stand-in; `--require-attestations` refuses the whole transaction on a missing/mismatched record | sec-07; flag name/model simplified — real pip attestation handling differs |
+| `--extra-index-url` | merges indexes, real resolution | URL spliced out of requirements + dependency-confusion warning; no index merging | sec-05 narrative |
+
+**Design deviation (sec-06):** the roadmap originally sketched "audit → upgrade → clean".
+The registry ceiling is requests 2.32.3, while CVE-2024-47081 needs 2.32.4 and
+CVE-2026-25645 needs 2.33.0 — so no upgrade available in the simulator reaches a clean
+audit. Adding 2.32.4/2.33.0 would churn ~20 goals/tests AND still not clear
+CVE-2026-25645 without 2.33.0. Decision: keep the registry ceiling, and turn the gap
+into the lesson — the level ends on "latest ≠ patched; re-audit and track fix
+availability", which is the honest real-world habit. The audit cycle (red → upgrade →
+re-audit) is fully exercised.
