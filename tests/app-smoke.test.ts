@@ -47,6 +47,7 @@ describe('App shell — house-style toolbar', () => {
       'goal',
       'hint',
       'solution',
+      'os',
       'undo',
       'reset',
       'sandbox',
@@ -490,5 +491,61 @@ describe('App shell — WP-F UX', () => {
     const root = mountApp();
     startLevelFromModal(root, 'adv-07');
     expect(root.querySelector('#level-title')?.textContent).toBe('Three ecosystems, one machine');
+  });
+});
+
+describe('OS picker (learn-sql dialect-modal parity)', () => {
+  function typeLine(root: HTMLElement, line: string): void {
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+    input.value = line;
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  }
+
+  it('nav button opens the OS modal with one row per OS and a current mark', () => {
+    const root = mountApp();
+    (root.querySelector('[data-action="os"]') as HTMLButtonElement).click();
+    const backdrop = root.querySelector('#os-backdrop');
+    expect(backdrop, 'os modal open').toBeTruthy();
+    expect(backdrop?.querySelector('.modal-header h2')?.textContent).toBe(
+      'Choose your operating system',
+    );
+    const rows = backdrop!.querySelectorAll<HTMLButtonElement>('[data-os]');
+    expect(rows).toHaveLength(3);
+    expect([...rows].map((r) => r.dataset.os)).toEqual(['windows', 'macos', 'linux']);
+    expect(backdrop!.querySelectorAll('.level-row.current')).toHaveLength(1);
+  });
+
+  it('picking an OS persists it, confirms in the terminal, and shapes engine output', () => {
+    const root = mountApp();
+    (root.querySelector('[data-action="os"]') as HTMLButtonElement).click();
+    const win = root.querySelector(
+      '#os-backdrop [data-os="windows"]',
+    ) as HTMLButtonElement;
+    expect(win).toBeTruthy();
+    win.click();
+    // modal closes, choice persists, terminal confirms
+    expect(root.querySelector('#os-backdrop')).toBeNull();
+    expect(localStorage.getItem('learn-pkgm-os')).toBe('windows');
+    expect(root.querySelector('#term-scroll')?.textContent).toContain('Windows');
+    // engine output now uses Windows paths
+    typeLine(root, 'uv venv');
+    expect(root.querySelector('#term-scroll')?.textContent).toContain(
+      '.venv\\Scripts\\activate',
+    );
+  });
+
+  it('Escape and backdrop click close the OS modal', () => {
+    const root = mountApp();
+    const open = (): void => {
+      (root.querySelector('[data-action="os"]') as HTMLButtonElement).click();
+    };
+    open();
+    expect(root.querySelector('#os-backdrop')).toBeTruthy();
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(root.querySelector('#os-backdrop')).toBeNull();
+    open();
+    const backdrop = root.querySelector('#os-backdrop') as HTMLElement;
+    backdrop.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    expect(root.querySelector('#os-backdrop')).toBeNull();
   });
 });

@@ -34,6 +34,14 @@ import {
 } from '../core/registry';
 import { parseHashes, simulatedHash } from '../core/hashes';
 import { typosquatWarning } from '../core/typosquat';
+import {
+  activateHint,
+  condaSitePackages,
+  getOs,
+  systemPythonPath,
+  venvPythonPath,
+  venvSitePackages,
+} from '../core/os';
 import { resolve } from '../core/resolver';
 import { auditPackage } from '../core/advisories';
 
@@ -54,24 +62,29 @@ function fail(lines: string[]): CommandResult {
 }
 
 function needActive(): CommandResult {
+  // The activation hint follows the OS picker (learn-sql dialect parity):
+  // Windows learners see Scripts\activate, macOS/Linux see bin/activate.
+  const act = activateHint('.venv', getOs());
   return fail([
     'No active environment.',
-    'Create one first:  python -m venv .venv && activate .venv',
+    `Create one first:  python -m venv .venv && ${act}`,
     '                or  conda create -n demo python=3.12 && conda activate demo',
-    '                or  uv venv && source .venv/bin/activate',
+    `                or  uv venv && ${act}`,
   ]);
 }
 
 /**
  * Simulated site-packages location — real pip prints this in `pip show` and in
  * "Requirement already satisfied" lines. An env is a directory; this makes it
- * visible (Phase 0d).
+ * visible (Phase 0d). The layout follows the OS picker: Windows envs carry
+ * `Lib\site-packages`, unix envs `lib/pythonX.Y/site-packages`.
  */
 function sitePackagesPath(state: ProjectState, env: Environment): string {
+  const os = getOs();
   if (env.kind === 'conda') {
-    return `~/miniconda3/envs/${env.name}/lib/python${env.python}/site-packages`;
+    return condaSitePackages(env.name, env.python, os);
   }
-  return `${state.cwd}/${env.name}/lib/python${env.python}/site-packages`;
+  return venvSitePackages(state.cwd, env.name, env.python, os);
 }
 
 /**
@@ -774,7 +787,7 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
         result: ok([
           `Using CPython ${py}`,
           `Creating virtual environment at: ${name}`,
-          `Activate with: source ${name}/bin/activate`,
+          `Activate with: ${activateHint(name, getOs())}`,
         ]),
       };
     }
@@ -1754,7 +1767,7 @@ function execShell(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
         result: ok([
           `Creating virtual environment at: ${name}`,
           ...(sysPkgs ? ['(simulated) system site packages: visible via PATH'] : []),
-          `Activate with: source ${name}/bin/activate  (or: activate ${name})`,
+          `Activate with: ${activateHint(name, getOs())}  (or: activate ${name})`,
         ]),
       };
     }
@@ -1897,8 +1910,12 @@ function execShell(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           ...(cmd.args.includes('-c')
             ? [
                 getActiveEnv(state)
-                  ? `sys.executable → ${state.cwd}/${getActiveEnv(state)!.name}/bin/python`
-                  : 'sys.executable → /usr/bin/python (system — no active env!)',
+                  ? `sys.executable → ${venvPythonPath(
+                      state.cwd,
+                      getActiveEnv(state)!.name,
+                      getOs(),
+                    )}`
+                  : `sys.executable → ${systemPythonPath(getOs())} (system — no active env!)`,
               ]
             : []),
         ]),

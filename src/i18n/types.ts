@@ -113,6 +113,18 @@ export interface UiCopy {
   browseLevels: string;
   /** Shown in the modal when the whole curriculum is finished. */
   allDoneMessage: string;
+  // OS picker (learn-sql dialect-modal parity): activation paths differ per OS
+  // — the learner picks Windows / macOS / Linux and the simulator shows that
+  // OS's commands. The choice never restricts which forms parse.
+  osBtn: string;
+  osTitle: string;
+  osIntro: string;
+  osWhyWindows: string;
+  osWhyMacos: string;
+  osWhyLinux: string;
+  osEngineNote: string;
+  /** Terminal confirmation after a pick — "{os}" the OS display label. */
+  osSet: string;
 }
 
 /** Localized series title/blurb override for the levels modal. */

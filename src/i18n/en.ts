@@ -103,5 +103,15 @@ export const en: Catalog = {
     baskInIt: 'Bask in it',
     browseLevels: 'Browse levels',
     allDoneMessage: 'Congrats — you finished the whole course!',
+    osBtn: 'OS',
+    osTitle: 'Choose your operating system',
+    osIntro:
+      'Activation paths differ by OS — pick your system and the simulator shows its commands. Every activation form is accepted regardless of the choice.',
+    osWhyWindows: 'cmd: `.venv\\Scripts\\activate` · PowerShell: `.venv\\Scripts\\Activate.ps1`',
+    osWhyMacos: 'zsh / bash: `source .venv/bin/activate`',
+    osWhyLinux: 'bash / zsh: `source .venv/bin/activate`',
+    osEngineNote:
+      'The choice only shapes the commands the simulator shows you — `bin/activate` and `Scripts\\activate` both work at any time.',
+    osSet: 'OS: {os}',
   },
 };

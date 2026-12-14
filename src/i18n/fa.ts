@@ -102,6 +102,16 @@ export const fa: Catalog = {
     baskInIt: 'دیدن دستاورد',
     browseLevels: 'مشاهده نقشه مراحل',
     allDoneMessage: 'تبریک! تمام مراحل دوره را تمام کردی.',
+    osBtn: 'سیستم‌عامل',
+    osTitle: 'سیستم‌عامل خود را انتخاب کنید',
+    osIntro:
+      'مسیرهای فعال‌سازی در هر سیستم‌عامل فرق دارند — سیستم خود را انتخاب کنید تا شبیه‌ساز دستورهای همان سیستم را نشان دهد. هر شکل فعال‌سازی صرف‌نظر از انتخاب، پذیرفته می‌شود.',
+    osWhyWindows: 'cmd: `.venv\\Scripts\\activate` · PowerShell: `.venv\\Scripts\\Activate.ps1`',
+    osWhyMacos: 'zsh / bash: `source .venv/bin/activate`',
+    osWhyLinux: 'bash / zsh: `source .venv/bin/activate`',
+    osEngineNote:
+      'این انتخاب فقط شکل دستورهایی را عوض می‌کند که شبیه‌ساز نشان می‌دهد — هر دو شکل `bin/activate` و `Scripts\\activate` همیشه کار می‌کنند.',
+    osSet: 'سیستم‌عامل: {os}',
   },
   series: {
     'pip-basics': {

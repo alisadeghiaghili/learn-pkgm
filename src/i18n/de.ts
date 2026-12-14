@@ -102,6 +102,16 @@ export const de: Catalog = {
     baskInIt: 'Genießen',
     browseLevels: 'Level durchsuchen',
     allDoneMessage: 'Glückwunsch — du hast den gesamten Kurs beendet!',
+    osBtn: 'OS',
+    osTitle: 'Betriebssystem wählen',
+    osIntro:
+      'Aktivierungspfade unterscheiden sich je OS — wähle dein System, und der Simulator zeigt dessen Befehle. Jede Aktivierungsform wird unabhängig von der Wahl akzeptiert.',
+    osWhyWindows: 'cmd: `.venv\\Scripts\\activate` · PowerShell: `.venv\\Scripts\\Activate.ps1`',
+    osWhyMacos: 'zsh / bash: `source .venv/bin/activate`',
+    osWhyLinux: 'bash / zsh: `source .venv/bin/activate`',
+    osEngineNote:
+      'Die Wahl bestimmt nur, welche Befehle der Simulator anzeigt — `bin/activate` und `Scripts\\activate` funktionieren jederzeit.',
+    osSet: 'OS: {os}',
   },
   series: {
     'pip-basics': {

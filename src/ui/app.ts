@@ -22,6 +22,7 @@ import { parseCommand, splitCommands } from '../commands/parse';
 import { LEVELS, SERIES, getLevel } from '../levels/levels';
 import { renderGraph } from '../viz/graph';
 import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor, seriesCopyFor } from '../i18n';
+import { OS_LABELS, OSES, getOs, isOs, setOs, type Os } from '../core/os';
 import { loadVisitorCount, readCachedCount, SEED_COUNT } from './visitor-counter';
 import { LessonModal, lessonStepsFromInstructions } from './lesson-modal';
 import { LevelCompleteModal } from './level-complete-modal';
@@ -154,6 +155,7 @@ export class App {
             <button type="button" data-action="goal" id="btn-goal">${escapeHtml(u.goal)}</button>
             <button type="button" data-action="hint" id="btn-hint">${escapeHtml(u.hint)}</button>
             <button type="button" data-action="solution" id="btn-solution">${escapeHtml(u.solution)}</button>
+            <button type="button" data-action="os" id="btn-os">${escapeHtml(u.osBtn)}</button>
             <button type="button" class="nav-btn-undo" data-action="undo" id="btn-undo">${escapeHtml(u.undo)}</button>
             <button type="button" data-action="reset">${escapeHtml(u.reset)}</button>
             <button type="button" data-action="sandbox" id="btn-sandbox">${escapeHtml(u.sandboxBtn)}</button>
@@ -332,6 +334,7 @@ export class App {
           this.closeCompleteModal();
           this.closeUiGuide();
           this.closeWelcome();
+          this.closeOsModal();
         }
       });
     }
@@ -377,6 +380,11 @@ export class App {
         break;
       case 'solution':
         this.handleMeta('solution');
+        break;
+      case 'os':
+        // learn-sql dialect-button parity: the OS picker is a setting, always
+        // available (also in the sandbox) — it shapes engine output, not goals.
+        this.openOsModal();
         break;
       case 'undo':
         this.handleMeta('undo');
@@ -1029,6 +1037,73 @@ export class App {
 
   private closeLevelsModal(): void {
     this.root.querySelector('#levels-backdrop')?.remove();
+  }
+
+  // ── OS picker (learn-sql DialectModal parity) ────────────────────────────
+
+  private openOsModal(): void {
+    this.closeOsModal();
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    backdrop.id = 'os-backdrop';
+    backdrop.setAttribute('role', 'presentation');
+    backdrop.innerHTML = this.osModalHtml();
+    this.root.appendChild(backdrop);
+    // Click on the backdrop itself (not the dialog) closes it.
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) this.closeOsModal();
+    });
+    backdrop.querySelectorAll<HTMLElement>('[data-close-os]').forEach((btn) => {
+      btn.addEventListener('click', () => this.closeOsModal());
+    });
+    backdrop.querySelectorAll<HTMLButtonElement>('[data-os]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const os = btn.dataset.os;
+        this.closeOsModal();
+        if (isOs(os)) {
+          setOs(os);
+          this.println(ui().osSet.replace('{os}', OS_LABELS[os]), 'meta');
+        }
+      });
+    });
+    backdrop.querySelector<HTMLElement>('[data-close-os]')?.focus();
+  }
+
+  private closeOsModal(): void {
+    this.root.querySelector('#os-backdrop')?.remove();
+  }
+
+  /** Radio-group rows (learn-sql DialectModal): label + per-OS activation note. */
+  private osModalHtml(): string {
+    const u = ui();
+    const current = getOs();
+    const why: Record<Os, string> = {
+      windows: u.osWhyWindows,
+      macos: u.osWhyMacos,
+      linux: u.osWhyLinux,
+    };
+    const rows = OSES.map(
+      (os) => `
+        <button type="button" role="radio" aria-checked="${current === os}" class="level-row os-row${current === os ? ' current' : ''}" data-os="${os}">
+          <span class="id">${OS_LABELS[os]}</span>
+          <span class="name">${escapeHtml(why[os])}</span>
+        </button>`,
+    ).join('');
+    return `
+      <div class="modal levels-modal os-modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(u.osTitle)}">
+        <div class="modal-header">
+          <h2>${escapeHtml(u.osTitle)}</h2>
+          <button type="button" data-close-os>${escapeHtml(u.close)}</button>
+        </div>
+        <div class="modal-body">
+          <p class="pick-challenge-p">${escapeHtml(u.osIntro)}</p>
+          <div class="level-list" role="radiogroup" aria-label="${escapeHtml(u.osTitle)}">${rows}</div>
+          <p class="pick-challenge-p">${escapeHtml(u.osEngineNote)}</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="primary" data-close-os>${escapeHtml(u.close)}</button>
+        </div>
+      </div>`;
   }
 
   private recordBest(id: string, cmds: number): void {
