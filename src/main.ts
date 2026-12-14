@@ -14,6 +14,7 @@ import '@fontsource/vazirmatn/600.css';
 import '@fontsource/vazirmatn/700.css';
 
 import './styles/main.css';
+import { hideBootSplash } from './boot';
 import { App } from './ui/app';
 
 const root = document.querySelector<HTMLElement>('#app');
@@ -22,3 +23,9 @@ if (!root) {
 }
 
 new App(root);
+
+// The app is client-only and mounts synchronously, so the boot splash (see
+// index.html) can go as soon as the workspace is live. The timer is a hard
+// fallback: a failed mount must never wedge the page behind the splash.
+hideBootSplash();
+window.setTimeout(hideBootSplash, 25_000);

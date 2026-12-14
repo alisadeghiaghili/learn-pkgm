@@ -3,12 +3,350 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0F1419" />
     <title>LearnPkgM — pip · conda · uv</title>
     <meta name="description" content="Interactive package & environment management tutorial for pip, conda, and uv — see dependency graphs change under every command." />
     <!-- No external webfont requests (WP-F): fonts are self-hosted via @fontsource
          (IBM Plex Sans/Mono + Vazirmatn, imported in src/main.ts), same as learn-sql. -->
+    <style>
+      /* ── Boot splash ──────────────────────────────────────────────
+         Self-contained on purpose: it paints from index.html before
+         the app bundle and fonts arrive, so there is never a blank
+         flash. Palette mirrors DESIGN.md tokens. The app dismisses
+         it (src/boot.ts) once the workspace is ready. */
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background:
+          radial-gradient(900px 520px at 50% 30%, rgba(245, 165, 36, 0.06), transparent 65%),
+          repeating-linear-gradient(0deg, rgba(231, 236, 241, 0.025) 0 1px, transparent 1px 44px),
+          repeating-linear-gradient(90deg, rgba(231, 236, 241, 0.025) 0 1px, transparent 1px 44px),
+          #0f1419;
+        transition:
+          opacity 0.45s ease,
+          visibility 0.45s;
+      }
+      #boot-splash.bs-done {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .bs-term {
+        width: min(540px, 100%);
+        background: #1a2128;
+        border: 1px solid #2c3844;
+        border-radius: 10px;
+        box-shadow:
+          0 30px 90px rgba(0, 0, 0, 0.6),
+          0 0 140px rgba(245, 165, 36, 0.07);
+        overflow: hidden;
+        animation: bs-rise 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+      }
+      @keyframes bs-rise {
+        from {
+          opacity: 0;
+          transform: translateY(10px) scale(0.985);
+        }
+      }
+
+      .bs-titlebar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 14px;
+        background: #24303a;
+        border-bottom: 1px solid #2c3844;
+        font-family: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+      }
+      .bs-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        opacity: 0.9;
+      }
+      .bs-titlebar-text {
+        margin-inline-start: 8px;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #8b9aab;
+        letter-spacing: 0.04em;
+      }
+      .bs-version {
+        margin-inline-start: auto;
+        font-size: 11px;
+        color: #6b7a8a;
+      }
+
+      .bs-screen {
+        padding: 22px 24px 20px;
+        font-family: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+      }
+
+      .bs-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .bs-logo {
+        width: 38px;
+        height: 38px;
+        flex: none;
+        filter: drop-shadow(0 0 14px rgba(245, 165, 36, 0.3));
+      }
+      .bs-brand-name {
+        display: block;
+        font:
+          600 19px/1.2 'IBM Plex Sans',
+          system-ui,
+          sans-serif;
+        color: #e7ecf1;
+      }
+      .bs-tagline {
+        display: block;
+        margin-top: 3px;
+        font:
+          400 11.5px/1.4 'IBM Plex Sans',
+          system-ui,
+          sans-serif;
+        color: #8b9aab;
+      }
+
+      .bs-log {
+        display: grid;
+        gap: 7px;
+        margin-bottom: 18px;
+      }
+      .bs-line {
+        display: flex;
+        gap: 9px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: #e7ecf1;
+        opacity: 0;
+        animation: bs-in 0.3s ease forwards;
+      }
+      .bs-line:nth-child(1) {
+        animation-delay: 0.15s;
+      }
+      .bs-line:nth-child(2) {
+        animation-delay: 0.45s;
+      }
+      .bs-line:nth-child(3) {
+        animation-delay: 0.75s;
+      }
+      .bs-line:nth-child(4) {
+        animation-delay: 1.05s;
+      }
+      .bs-line:nth-child(5) {
+        animation-delay: 1.35s;
+      }
+      .bs-line:nth-child(6) {
+        animation-delay: 1.65s;
+      }
+      @keyframes bs-in {
+        from {
+          opacity: 0;
+          transform: translateY(3px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .bs-mark {
+        color: #3ddc97;
+      }
+      .bs-cmd {
+        color: #8b9aab;
+      }
+      .bs-cmd .bs-mark {
+        color: #8b9aab;
+      }
+      .bs-fun {
+        color: #5b8def;
+      }
+
+      .bs-progress {
+        height: 4px;
+        border-radius: 99px;
+        background: #24303a;
+        overflow: hidden;
+        margin-bottom: 14px;
+      }
+      .bs-progress-fill {
+        position: relative;
+        height: 100%;
+        width: 12%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #f5a524, #5b8def);
+        animation: bs-fill 8s cubic-bezier(0.3, 0.5, 0.4, 1) forwards;
+      }
+      .bs-progress-fill::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+        transform: translateX(-100%);
+        animation: bs-shimmer 1.4s ease-in-out infinite;
+      }
+      @keyframes bs-fill {
+        45% {
+          width: 48%;
+        }
+        75% {
+          width: 68%;
+        }
+        100% {
+          width: 82%;
+        }
+      }
+      @keyframes bs-shimmer {
+        to {
+          transform: translateX(100%);
+        }
+      }
+
+      .bs-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        color: #8b9aab;
+      }
+      .bs-prompt {
+        color: #f5a524;
+        font-weight: 600;
+      }
+      .bs-cursor {
+        width: 8px;
+        height: 15px;
+        border-radius: 1px;
+        background: #f5a524;
+        animation: bs-blink 1.1s infinite;
+      }
+      @keyframes bs-blink {
+        0%,
+        55% {
+          opacity: 1;
+        }
+        56%,
+        100% {
+          opacity: 0;
+        }
+      }
+      .bs-noscript {
+        margin-top: 12px;
+        font-size: 12px;
+        color: #ff6b6b;
+      }
+
+      @media (max-width: 480px) {
+        .bs-screen {
+          padding: 18px 16px 16px;
+        }
+        .bs-line,
+        .bs-status {
+          font-size: 12px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash {
+          transition: none;
+        }
+        .bs-term,
+        .bs-line,
+        .bs-progress-fill,
+        .bs-progress-fill::after,
+        .bs-cursor {
+          animation: none;
+        }
+        .bs-line {
+          opacity: 1;
+        }
+        .bs-progress-fill {
+          width: 45%;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot-splash" role="status">
+      <div class="bs-term">
+        <div class="bs-titlebar" aria-hidden="true">
+          <span class="bs-dot" style="background: #ff6b6b"></span>
+          <span class="bs-dot" style="background: #f5a524"></span>
+          <span class="bs-dot" style="background: #3ddc97"></span>
+          <span class="bs-titlebar-text">learnpkgm — boot</span>
+          <span class="bs-version">__APP_VERSION__</span>
+        </div>
+        <div class="bs-screen">
+          <div class="bs-brand">
+            <svg class="bs-logo" viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" rx="14" fill="#16202A" />
+              <path
+                d="M32 11 L51 21.5 v21 L32 53 L13 42.5 v-21 Z"
+                fill="none"
+                stroke="#F5A524"
+                stroke-width="2.5"
+                stroke-linejoin="round"
+              />
+              <path d="M13 21.5 L32 32 L51 21.5" fill="none" stroke="#F5A524" stroke-width="2.5" stroke-linejoin="round" />
+              <path d="M32 32 V53" fill="none" stroke="#F5A524" stroke-width="2.5" />
+              <path d="M22.5 16.2 L41.5 26.8" fill="none" stroke="#5B8DEF" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+            <div>
+              <span class="bs-brand-name">LearnPkgM</span>
+              <span class="bs-tagline">interactive package &amp; env tutorial</span>
+            </div>
+          </div>
+          <div class="bs-log">
+            <span class="bs-line bs-cmd"
+              ><span class="bs-mark">&gt;</span
+              ><span>init learnpkgm --mode interactive</span></span
+            >
+            <span class="bs-line"
+              ><span class="bs-mark">✓</span
+              ><span>environment registry ready</span></span
+            >
+            <span class="bs-line"
+              ><span class="bs-mark">✓</span
+              ><span>pip · conda · uv detected</span></span
+            >
+            <span class="bs-line"
+              ><span class="bs-mark">✓</span
+              ><span>resolver cache warm</span></span
+            >
+            <span class="bs-line bs-cmd"
+              ><span class="bs-mark">&gt;</span
+              ><span>building dependency graph</span></span
+            >
+            <span class="bs-line bs-fun"
+              >&gt; pip install joy --upgrade</span
+            >
+          </div>
+          <div class="bs-progress" aria-hidden="true"><div class="bs-progress-fill"></div></div>
+          <div class="bs-status">
+            <span class="bs-prompt" aria-hidden="true">$</span>
+            <span>opening package console</span>
+            <span class="bs-cursor" aria-hidden="true"></span>
+          </div>
+          <noscript>
+            <div class="bs-noscript">LearnPkgM needs JavaScript — please enable it and reload.</div>
+          </noscript>
+        </div>
+      </div>
+    </div>
+    <script>
+      // Stamp the splash start time so boot.ts can enforce a minimum
+      // visible time (avoids a flicker on fast loads).
+      window.__bsT0 = Date.now();
+    </script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
