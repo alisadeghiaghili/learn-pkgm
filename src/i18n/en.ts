@@ -37,7 +37,7 @@ export const en: Catalog = {
     statCmds: 'cmds',
     welcome1: 'LearnPkgM — package & environment golf',
     welcome2: 'sandbox mode · type `help` · `levels` to start learning',
-    welcomeTry: 'Try: pip install flask==3.0.3',
+    welcomeTry: 'Try: python -m venv .venv → source .venv/bin/activate → pip install flask==3.0.3',
     noLevelLesson: 'No level active — start one from the levels list first.',
     welcomeTitle: 'Welcome to Learn PkgM',
     welcomeTitleHtml: 'Welcome to Learn <span>PkgM</span>',

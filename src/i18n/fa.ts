@@ -36,7 +36,7 @@ export const fa: Catalog = {
     statCmds: 'دستورها',
     welcome1: 'LearnPkgM — گلفِ پکیج و محیط',
     welcome2: 'حالت سندباکس · `help` را بنویسید · `levels` برای شروع یادگیری',
-    welcomeTry: 'امتحان کنید: pip install flask==3.0.3',
+    welcomeTry: 'امتحان کنید: python -m venv .venv → source .venv/bin/activate → pip install flask==3.0.3',
     noLevelLesson: 'هیچ لولی فعال نیست — اول از فهرست لول‌ها یکی را شروع کنید.',
     welcomeTitle: 'Welcome to Learn PkgM',
     welcomeTitleHtml: 'Welcome to Learn <span>PkgM</span>',
