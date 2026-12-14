@@ -4,6 +4,26 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.6.0 — 2026-12-14
+
+### Added
+
+- **Phase 2 — five new levels** (hygiene, build layer & mental models):
+  deps-11 "When the resolver gives up" (manual backtracking — with the honest
+  disclosure that this simulator's resolver is greedy), uv-11 "Prune the
+  orphans" (exact-sync cleanup), pip-10 "Which env am I in?" (sys.executable
+  verification), adv-10 "Build your package" (`pip install .`), adv-11
+  "Editable vs regular" (the editable flag is gradeable now). Job story J4
+  (diagnose & repair) is fully closed.
+- **Engine**: `uv sync` prunes extraneous packages (exact sync, with a
+  "Removed N extraneous package(s)" line); `pip install .` builds and
+  installs the local project non-editable (wheel narrative); `python -c`
+  prints the simulated `sys.executable` of the active env (system python
+  when none); `GoalPackage.editable` is honored by goal comparison.
+- **Docs**: PKG-SYLLABUS-COVERAGE updated (J4 fully closed; 52/52 replay),
+  ENGINE-FIDELITY (exact-sync caveat pinned: astral docs unreachable at
+  implementation time — re-verify against current uv docs).
+
 ## v1.5.0 — 2026-12-14
 
 ### Added
