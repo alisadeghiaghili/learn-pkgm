@@ -194,6 +194,9 @@ function renderEnvCard(
 </g>`;
 }
 
+const DAG_NODE_H = 34;
+const DAG_ROW_GAP = 42;
+
 /** Height of the dependency-DAG container for `env` (shared with the canvas
  *  layout so the SVG can size itself around the DAG — issue #2). */
 function depDagHeight(env: Environment): number {
@@ -201,7 +204,7 @@ function depDagHeight(env: Environment): number {
   if (pkgs.length === 0) return 64;
   const requested = pkgs.filter((p) => p.requested).length;
   const transitive = pkgs.filter((p) => !p.requested).length;
-  return 36 + Math.max(requested, transitive, 1) * 34 + 12;
+  return 36 + Math.max(requested, transitive, 1) * DAG_ROW_GAP + 12;
 }
 
 function renderDepDag(env: Environment, x: number, y: number, w: number): string {
@@ -216,8 +219,8 @@ function renderDepDag(env: Environment, x: number, y: number, w: number): string
   const requested = pkgs.filter((p) => p.requested);
   const transitive = pkgs.filter((p) => !p.requested);
   const nodeW = 100;
-  const nodeH = 28;
-  const rowGap = 34;
+  const nodeH = DAG_NODE_H;
+  const rowGap = DAG_ROW_GAP;
   const height = depDagHeight(env);
 
   const pos = new Map<string, { x: number; y: number }>();
@@ -259,8 +262,8 @@ function renderDepDag(env: Environment, x: number, y: number, w: number): string
     const stroke = p.requested ? COLORS.accent : COLORS.dep;
     lines.push(
       `<g class="dag-node ${p.requested ? 'dag-requested' : 'dag-dep'}"><rect x="${pt.x}" y="${pt.y}" width="${nodeW}" height="${nodeH}" rx="6" fill="${fill}" stroke="${stroke}"/>
-      <text x="${pt.x + nodeW / 2}" y="${pt.y + 18}" text-anchor="middle" fill="${COLORS.ink}" font-size="10">${escapeXml(truncate(p.name, 12))}</text>
-      <text x="${pt.x + nodeW / 2}" y="${pt.y + 28}" text-anchor="middle" fill="${COLORS.muted}" font-size="8">${escapeXml(p.version)}</text></g>`,
+      <text x="${pt.x + nodeW / 2}" y="${pt.y + 14}" text-anchor="middle" fill="${COLORS.ink}" font-size="10">${escapeXml(truncate(p.name, 12))}</text>
+      <text x="${pt.x + nodeW / 2}" y="${pt.y + 27}" text-anchor="middle" fill="${COLORS.muted}" font-size="8">${escapeXml(p.version)}</text></g>`,
     );
   }
 
