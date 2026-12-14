@@ -24,6 +24,23 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 - **License** — now Apache License 2.0 (matching learn-sql): LICENSE file
   added, `package.json` license field and README badge/section updated.
 
+### Fixed
+
+- **Lesson instructions render as vertical lists** (#3):
+  `lessonStepsFromInstructions` now splits each blank-line block into
+  individual lines before rendering, so numbered/bulleted steps appear one
+  `<li>` per step instead of a single run-on paragraph. Regression:
+  `tests/lesson-modal.test.ts`. (e5ed8a2)
+- **Visualization containers auto-size** (#2): env cards now grow to fit
+  their package chips — chips and the "+N more" line always stay inside the
+  card — and the SVG canvas height is computed from the card rows plus the
+  dependency DAG, so nothing overflows or gets clipped. Regression:
+  `tests/viz-graph.test.ts`. (e5ed8a2)
+- **Dependency packages get their own color** (#1): transitive packages
+  render in violet (DAG nodes and env-card chips) against the amber
+  requested accent, with a requested/dependency legend in the DAG.
+  Regression: `tests/viz-graph.test.ts`. (e5ed8a2)
+
 ## v1.9.0 — 2026-12-14
 
 ### Added

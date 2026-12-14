@@ -106,6 +106,19 @@ tests/        vitest — solutions must satisfy their own goals
 | conda vs pip | `gdal` refuses pip, accepts conda |
 | project metadata | pyproject.toml + uv add/remove |
 
+## Acknowledgments
+
+A big thank you to everyone who opened issues and helped make LearnPkgM
+better:
+
+- [**Melika Bahmanabadi**](https://github.com/MelikaBahmanabadi) for three
+  precise, reproducible reports that sharpened the course: dependency
+  packages now get their own colors in the visualization (#1), environment
+  cards and the SVG canvas resize to fit their packages instead of letting
+  chips overflow (#2), and lesson instructions render as vertical bullet
+  lists instead of run-on lines (#3). Every fix ships with a regression
+  test.
+
 ## License
 
 Released under the [Apache License 2.0](./LICENSE).
