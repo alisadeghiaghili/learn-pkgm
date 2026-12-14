@@ -4,6 +4,27 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.13.1 — 2026-12-14
+
+### Fixed
+
+- **Post-release audit of commands & hints (TDD: `tests/os-hints.test.ts`
+  written red first)** — the OS picker exposed three gaps:
+  - **Next-command hint stuck on the unix form:** solution progress matched
+    solution lines literally, so a learner activating with
+    `.venv\Scripts\activate` (or the short `activate X`) never advanced the
+    terminal hint. Every real activation form now canonicalizes to
+    `activate:<env>` — the hint follows the learner's form, matching the
+    parser's separator-tolerant philosophy.
+  - **Hints ignored the OS pick:** the next-command hint, the `hint` meta
+    command, and the revealed reference solution now display activation in
+    the picked OS's form (`X\Scripts\activate` under Windows).
+  - **Tab completion never offered the poetry track** (shipped in v1.10),
+    `uv python` / `uv tool`, `pip-audit`, or `python -c` — the built-in
+    vocabulary covers them now.
+- **Audit net:** all level solutions replay under every OS pick
+  (windows/macos/linux) in `tests/levels.test.ts`; suite: 488 tests.
+
 ## v1.13.0 — 2026-12-14
 
 ### Added
