@@ -1,12 +1,17 @@
 /**
  * Concept & Quiz Modal — Stepped deep-dive lessons + interactive scenario MCQs
  * with instant explanations and localStorage progress persistence.
+ *
+ * Opened either from the nav-drawer review list (all concepts) or from a
+ * concept row inside the levels modal (one concept, see concept-inline.ts).
  */
 
 import { getLocale } from '../i18n';
-import { CONCEPT_LESSONS, type ConceptLesson } from '../levels/concept-quizzes';
+import type { ConceptLesson } from '../levels/concept-quizzes';
+import { ALL_CONCEPT_LESSONS as CONCEPT_LESSONS } from '../levels/concept-placement';
 
 const STORAGE_KEY = 'learn-pkgm-concepts-solved';
+const CHANGED_EVENT = 'learn-pkgm-concepts-changed';
 
 function loadSolved(): Set<string> {
   try {
@@ -23,6 +28,11 @@ function saveSolved(solved: Set<string>): void {
   } catch {
     /* ignore storage quota errors */
   }
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
+export function isConceptSolved(id: string): boolean {
+  return loadSolved().has(id);
 }
 
 function loc(): 'en' | 'fa' | 'de' {
@@ -33,7 +43,7 @@ function loc(): 'en' | 'fa' | 'de' {
 function labels(l: 'en' | 'fa' | 'de') {
   if (l === 'fa') {
     return {
-      btn: '📖 مفاهیم و آزمون',
+      btn: '\u{1F4D6} مرور مفاهیم و آزمون',
       title: 'مفاهیم عمیق و آزمون تستی (۰ تا ۱۰۰)',
       solved: 'تکمیل شد',
       start: 'شروع درس و آزمون',
@@ -41,6 +51,7 @@ function labels(l: 'en' | 'fa' | 'de') {
       next: 'بعدی',
       toQuiz: 'شروع آزمون تستی',
       list: 'فهرست مفاهیم',
+      close: 'بستن',
       passed: 'آفرین! همهٔ سؤالات این مبحث را درست پاسخ دادید.',
       correct: 'درست!',
       wrong: 'دوباره بررسی کنید:',
@@ -48,7 +59,7 @@ function labels(l: 'en' | 'fa' | 'de') {
   }
   if (l === 'de') {
     return {
-      btn: '📖 Konzepte & Quiz',
+      btn: '\u{1F4D6} Konzepte & Quiz (Übersicht)',
       title: 'Tiefgehende Konzepte & Quiz (0–100)',
       solved: 'Gelöst',
       start: 'Lektion & Quiz starten',
@@ -56,13 +67,14 @@ function labels(l: 'en' | 'fa' | 'de') {
       next: 'Weiter',
       toQuiz: 'Zum Quiz',
       list: 'Übersicht',
+      close: 'Schließen',
       passed: 'Stark! Alle Fragen zu diesem Konzept richtig beantwortet.',
       correct: 'Richtig!',
       wrong: 'Nicht ganz:',
     };
   }
   return {
-    btn: '📖 Concepts & Quiz',
+    btn: '\u{1F4D6} Concepts & Quiz (review)',
     title: 'Deep Concepts & Quiz (0-to-100)',
     solved: 'Solved',
     start: 'Start Lesson & Quiz',
@@ -70,13 +82,14 @@ function labels(l: 'en' | 'fa' | 'de') {
     next: 'Next',
     toQuiz: 'Start Quiz',
     list: 'All Concepts',
+    close: 'Close',
     passed: 'Well done! You answered every question in this concept correctly.',
     correct: 'Correct!',
     wrong: 'Not quite:',
   };
 }
 
-function openConceptModal(): void {
+function openConceptModal(startId?: string): void {
   document.querySelector('.concept-overlay')?.remove();
   const l = loc();
   const t = labels(l);
@@ -99,9 +112,10 @@ function openConceptModal(): void {
 
   function renderList(): void {
     modal.innerHTML = '';
+    const done = CONCEPT_LESSONS.filter((x) => solved.has(x.id)).length;
     const header = document.createElement('div');
     header.className = 'modal-header';
-    header.innerHTML = `<h2 class="modal-title">${t.title} (${solved.size}/${CONCEPT_LESSONS.length})</h2>`;
+    header.innerHTML = `<h2 class="modal-title">${t.title} (${done}/${CONCEPT_LESSONS.length})</h2>`;
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'modal-close';
@@ -162,10 +176,12 @@ function openConceptModal(): void {
     const backBtn = document.createElement('button');
     backBtn.type = 'button';
     backBtn.className = 'concept-btn-sec';
-    backBtn.textContent = stepIdx === 0 ? t.list : t.back;
+    backBtn.textContent = stepIdx === 0 ? (startId ? t.close : t.list) : t.back;
     backBtn.addEventListener('click', () => {
-      if (stepIdx === 0) renderList();
-      else renderLesson(lesson, stepIdx - 1);
+      if (stepIdx === 0) {
+        if (startId) close();
+        else renderList();
+      } else renderLesson(lesson, stepIdx - 1);
     });
     footer.appendChild(backBtn);
 
@@ -217,8 +233,11 @@ function openConceptModal(): void {
     const listBtn = document.createElement('button');
     listBtn.type = 'button';
     listBtn.className = 'concept-btn-sec';
-    listBtn.textContent = t.list;
-    listBtn.addEventListener('click', renderList);
+    listBtn.textContent = startId ? t.close : t.list;
+    listBtn.addEventListener('click', () => {
+      if (startId) close();
+      else renderList();
+    });
     footer.appendChild(listBtn);
 
     const nextBtn = document.createElement('button');
@@ -226,10 +245,12 @@ function openConceptModal(): void {
     nextBtn.className = 'concept-btn-primary';
     nextBtn.hidden = true;
     const isLastQ = qIdx === lesson.questions.length - 1;
-    nextBtn.textContent = isLastQ ? t.list : t.next;
+    nextBtn.textContent = isLastQ ? (startId ? t.close : t.list) : t.next;
     nextBtn.addEventListener('click', () => {
-      if (isLastQ) renderList();
-      else renderQuiz(lesson, qIdx + 1, answeredRight);
+      if (isLastQ) {
+        if (startId) close();
+        else renderList();
+      } else renderQuiz(lesson, qIdx + 1, answeredRight);
     });
     footer.appendChild(nextBtn);
 
@@ -265,8 +286,15 @@ function openConceptModal(): void {
     modal.appendChild(footer);
   }
 
-  renderList();
+  const start = startId ? CONCEPT_LESSONS.find((x) => x.id === startId) : undefined;
+  if (start) renderLesson(start, 0);
+  else renderList();
   document.body.appendChild(overlay);
+}
+
+/** Open one concept lesson directly (used by the concept rows in the levels modal). */
+export function openConceptLesson(id: string): void {
+  openConceptModal(id);
 }
 
 function injectButton(root: HTMLElement): void {
@@ -278,7 +306,7 @@ function injectButton(root: HTMLElement): void {
   btn.id = 'btn-concept-quizzes';
   btn.className = 'tb-btn';
   btn.textContent = labels(loc()).btn;
-  btn.addEventListener('click', openConceptModal);
+  btn.addEventListener('click', () => openConceptModal());
 
   const extBtn = drawer.querySelector('#btn-extended-lab');
   if (extBtn) drawer.insertBefore(btn, extBtn);

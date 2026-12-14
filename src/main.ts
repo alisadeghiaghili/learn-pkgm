@@ -20,6 +20,7 @@ import { App } from './ui/app';
 import { mountExtendedLauncher } from './ui/extended-launcher';
 import { mountMobileQuickbar } from './ui/mobile-quickbar';
 import { mountConceptQuizzes } from './ui/concept-quiz-modal';
+import { mountConceptInline } from './ui/concept-inline';
 import { mountLessonAutoOpen } from './ui/lesson-autoopen';
 
 const root = document.querySelector<HTMLElement>('#app');
@@ -31,6 +32,7 @@ new App(root);
 mountExtendedLauncher(root);
 mountMobileQuickbar(root);
 mountConceptQuizzes(root);
+mountConceptInline(root);
 mountLessonAutoOpen(root);
 
 // The app is client-only and mounts synchronously, so the boot splash (see
