@@ -4,6 +4,42 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.14.0 — 2026-12-14
+
+### Added
+
+- **PEP 440 `!=` & wildcard (`==1.2.*`) specifiers + DFS backtracking resolver**
+  (`src/core/registry.ts`, `src/core/resolver.ts`): optional backtracking mode
+  with step-by-step `backtrackTrace` (`try`, `conflict`, `backtrack`, `accept`)
+  so conflict drills can explain *why* a version was rejected.
+- **File Diff Engine & 3-Tab Inspector Modal** (`src/core/diff.ts`,
+  `src/ui/inspector-modal.ts`): unified line diffs across `pyproject.toml`,
+  `requirements.txt`, `uv.lock`, `poetry.lock`, and `environment.yml`, plus a
+  reusable Inspector modal (Diff, Backtrack Trace, Export).
+- **Real-Shell & Devcontainer Export** (`src/core/export-shell.ts`): export any
+  level solution to a runnable Bash or PowerShell script, or a
+  `.devcontainer/devcontainer.json` config.
+- **Package Build & Publish Engine** (`src/core/publish.ts`): PEP 621
+  validation, sdist + wheel generation (`hatchling`, `uv_build`, `setuptools`),
+  `twine check`, and TestPyPI/PyPI publishing with Trusted Publishing (OIDC)
+  vs API token guidance.
+- **PEP 425 Wheel ABI & Platform Compatibility Engine** (`src/core/wheels.ts`):
+  parses wheel filenames and explains `manylinux` (`glibc`) vs Alpine
+  `musllinux` fallbacks to compiling from `sdist`.
+- **Pixi Cross-Ecosystem Engine** (`src/core/pixi.ts`): unified `conda-forge` +
+  PyPI `pixi.toml` manifest rendering and multi-platform `pixi.lock` summaries.
+- **uv Workspaces & Monorepo Engine** (`src/core/workspace.ts`):
+  `[tool.uv.workspace]` + `[tool.uv.sources]` rendering, topological build
+  ordering, and circular dependency detection.
+- **Python Dockerfile Linter & Multi-Stage `uv` Builder** (`src/core/docker.ts`):
+  diagnoses layer-cache busting, Alpine `musl`, unfrozen installs, and root
+  execution, and generates clean multi-stage `uv` Dockerfiles.
+
+### Fixed
+
+- **Documentation accuracy**: corrected PDM/PEP 582 deferral note, synced
+  `docs/GRADUATE-CHECKLIST.md`, `DESIGN.md` font notes, and `README.md`.
+
 ## v1.13.2 — 2026-12-14
 
 ### Changed
