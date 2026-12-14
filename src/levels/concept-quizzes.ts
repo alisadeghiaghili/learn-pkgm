@@ -390,4 +390,372 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
     ],
   },
+  {
+    id: 'concept-peps-modern',
+    title: {
+      en: '4. Modern PEPs: 621, 723, 735 & 751 (pylock.toml)',
+      fa: '۴. استانداردهای مدرن پایتون (PEP 621، 723، 735 و 751)',
+      de: '4. Moderne PEPs: 621, 723, 735 & 751 (pylock.toml)',
+    },
+    subtitle: {
+      en: 'Library vs App, dependency-groups, inline scripts & tool-agnostic lockfiles',
+      fa: 'تفاوت کتابخانه و اپلیکیشن، dependency-groups، اسکریپت خودکفا و pylock.toml',
+      de: 'Library vs. App, dependency-groups, Inline-Skripte & pylock.toml',
+    },
+    steps: [
+      {
+        heading: {
+          en: 'PEP 621 & Library vs Application',
+          fa: 'PEP 621 و تفاوت کتابخانه با اپلیکیشن',
+          de: 'PEP 621 & Library vs. Application',
+        },
+        body: {
+          en: 'PEP 621 standardized `[project]` in `pyproject.toml` so uv, PDM, Hatch, and Poetry all read the same metadata. Golden rule: reusable **libraries** declare wide compatible version ranges (e.g. `requests>=2.28,<3`) so users don’t hit conflicts; **applications** commit an exact lockfile so every deploy is identical.',
+          fa: 'استاندارد PEP 621 بخش `[project]` در `pyproject.toml` را بین uv، PDM، Hatch و Poetry یکسان کرد. قانون طلایی: **کتابخانه‌ها** بازهٔ نسخهٔ منعطف (مثل `requests>=2.28,<3`) می‌نویسند تا برای کاربران تضاد نسازند؛ اما **اپلیکیشن‌ها** فایل قفل دقیق (lockfile) کامیت می‌کنند تا همهٔ سرورها دقیقاً یکسان باشند.',
+          de: 'PEP 621 vereinheitlicht `[project]` in `pyproject.toml`. Faustregel: **Libraries** nutzen flexible Versionsbereiche (`>=2.28,<3`), **Apps** committen exakte Lockfiles für identische Deployments.',
+        },
+      },
+      {
+        heading: {
+          en: 'PEP 735 (`[dependency-groups]`) & PEP 723 (Inline Scripts)',
+          fa: 'PEP 735 (`[dependency-groups]`) و PEP 723 (اسکریپت خودکفا)',
+          de: 'PEP 735 (`[dependency-groups]`) & PEP 723 (Inline-Skripte)',
+        },
+        body: {
+          en: 'PEP 735 introduces `[dependency-groups]` (like `dev`, `test`, `lint`) strictly for development — unlike `optional-dependencies`, they are NOT published into your wheel metadata. PEP 723 lets a single `.py` file declare its own dependencies inside a `# /// script` comment block so `uv run script.py` runs it anywhere with zero manual venv setup.',
+          fa: 'PEP 735 بخش `[dependency-groups]` را برای وابستگی‌های توسعه (مثل `dev` و `test`) آورد که برخلاف `extras` داخل متادیتای wheel منتشر نمی‌شوند. PEP 723 هم اجازه می‌دهد یک فایل `.py` تکی وابستگی‌هایش را در کامنت `# /// script` بنویسد تا با `uv run script.py` بدون ساخت venv اجرا شود.',
+          de: 'PEP 735 trennt Dev-Tools in `[dependency-groups]` sauber von Wheel-Metadaten. PEP 723 erlaubt `# /// script`-Blöcke direkt in einzelnen `.py`-Dateien für `uv run script.py`.',
+        },
+      },
+      {
+        heading: {
+          en: 'PEP 751 (`pylock.toml`) & PDM',
+          fa: 'PEP 751 (`pylock.toml`) و نقش PDM',
+          de: 'PEP 751 (`pylock.toml`) & PDM',
+        },
+        body: {
+          en: 'Until 2025, every tool had its own proprietary lockfile (`poetry.lock`, `uv.lock`, `pdm.lock`). PEP 751 standardized `pylock.toml` — a tool-agnostic, hash-verified lockfile format separating **Lockers** (like PDM or uv that resolve and write `pylock.toml`) from **Installers** (like pip or cloud builders that install directly from it).',
+          fa: 'تا سال ۲۰۲۵ هر ابزار فرمت قفل اختصاصی خودش را داشت (`poetry.lock`، `uv.lock`، `pdm.lock`). استاندارد PEP 751 فایل `pylock.toml` را به‌عنوان قفل استاندارد و مستقل از ابزار (با هش امنیتی) معرفی کرد تا **Lockerها** (مثل PDM که اولین پشتیبان کاملش بود) از **Installerها** (مثل pip یا سرورهای ابری) جدا شوند.',
+          de: 'PEP 751 standardisiert `pylock.toml` als werkzeugunabhängiges Lockfile mit Hashes — es trennt **Locker** (z. B. PDM als Vorreiter) von **Installern** (z. B. pip oder Cloud-Builder).',
+        },
+      },
+    ],
+    questions: [
+      {
+        prompt: {
+          en: 'Why should a reusable Python library avoid pinning exact `==` versions in `pyproject.toml`?',
+          fa: 'چرا یک کتابخانهٔ پایتونی نباید در `pyproject.toml` نسخه‌ها را با `==` دقیق قفل کند؟',
+          de: 'Warum sollte eine Python-Library keine exakten `==`-Pins in `pyproject.toml` setzen?',
+        },
+        options: [
+          {
+            en: 'Exact pins create unsolvable dependency conflicts when combined with other libraries in a user’s app',
+            fa: 'قفل دقیق باعث تضاد غیرقابل‌حل با سایر کتابخانه‌ها در پروژهٔ کاربران می‌شود',
+            de: 'Exakte Pins verursachen unlösbare Konflikte mit anderen Libraries in Nutzer-Apps',
+          },
+          {
+            en: 'PyPI rejects any package that contains `==`',
+            fa: 'سایت PyPI هر پکیجی که `==` داشته باشد را رد می‌کند',
+            de: 'PyPI lehnt Pakete mit `==` grundsätzlich ab',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Libraries declare compatible ranges; applications pin exact versions via a lockfile.',
+          fa: 'کتابخانه‌ها بازهٔ سازگار اعلام می‌کنند؛ اپلیکیشن‌ها با lockfile نسخهٔ دقیق می‌بندند.',
+          de: 'Libraries nutzen kompatible Bereiche; Apps pinnen exakt über ein Lockfile.',
+        },
+      },
+      {
+        prompt: {
+          en: 'What problem does PEP 723 (`# /// script`) solve?',
+          fa: 'استاندارد PEP 723 (`# /// script`) چه مشکلی را حل می‌کند؟',
+          de: 'Welches Problem löst PEP 723 (`# /// script`)?',
+        },
+        options: [
+          {
+            en: 'Declaring dependencies directly inside a standalone `.py` script so tools like `uv run` execute it reproducibly',
+            fa: 'اعلام وابستگی‌ها داخل خود یک فایل `.py` تکی تا ابزارهایی مثل `uv run` آن را بدون venv دستی اجرا کنند',
+            de: 'Abhängigkeiten direkt in einem einzelnen `.py`-Skript deklarieren für `uv run`',
+          },
+          {
+            en: 'Compiling C extensions without a compiler',
+            fa: 'کامپایل کردن افزونه‌های C بدون کامپایلر',
+            de: 'C-Extensions ohne Compiler kompilieren',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'PEP 723 makes single-file utility scripts self-contained and shareable without a separate requirements.txt.',
+          fa: 'PEP 723 اسکریپت‌های تک‌فایله را خودکفا و قابل اشتراک‌گذاری بدون نیاز به requirements.txt جداگانه می‌کند.',
+          de: 'PEP 723 macht Ein-Datei-Skripte eigenständig und teilbar ohne separate requirements.txt.',
+        },
+      },
+      {
+        prompt: {
+          en: 'What is `pylock.toml` (PEP 751)?',
+          fa: 'فایل `pylock.toml` (استاندارد PEP 751) چیست؟',
+          de: 'Was ist `pylock.toml` (PEP 751)?',
+        },
+        options: [
+          {
+            en: 'The official tool-agnostic Python lockfile standard with hashes, separating lockers from installers',
+            fa: 'فرمت رسمی و مستقل از ابزار برای lockfile در پایتون با هش امنیتی که Locker را از Installer جدا می‌کند',
+            de: 'Der offizielle, werkzeugunabhängige Python-Lockfile-Standard mit Hashes',
+          },
+          {
+            en: 'A replacement for Python virtual environments',
+            fa: 'جایگزینی برای محیط‌های مجازی پایتون',
+            de: 'Ein Ersatz für virtuelle Umgebungen',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'PEP 751 lets any compliant locker (like PDM) generate `pylock.toml` and any compliant installer deploy it.',
+          fa: 'PEP 751 اجازه می‌دهد هر Locker استاندارد (مثل PDM) فایل `pylock.toml` بسازد و هر Installer آن را نصب کند.',
+          de: 'PEP 751 ermöglicht, dass jeder Locker (z. B. PDM) `pylock.toml` schreibt und jeder Installer es nutzt.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'concept-dep-confusion',
+    title: {
+      en: '5. Private Indexes, Air-gapped & Dependency Confusion',
+      fa: '۵. رجیستری خصوصی، نصب آفلاین و حملهٔ Dependency Confusion',
+      de: '5. Private Indexes, Air-gapped & Dependency Confusion',
+    },
+    subtitle: {
+      en: 'Why `--extra-index-url` can get your company hacked, and how to defend',
+      fa: 'چرا `--extra-index-url` می‌تواند شرکت شما را هک کند و چطور جلویش را بگیریم',
+      de: 'Warum `--extra-index-url` gefährlich ist und wie man sich schützt',
+    },
+    steps: [
+      {
+        heading: {
+          en: '`--index-url` vs `--extra-index-url`',
+          fa: 'تفاوت حیاتی `--index-url` با `--extra-index-url`',
+          de: '`--index-url` vs. `--extra-index-url`',
+        },
+        body: {
+          en: '`--index-url` REPLACES PyPI completely with your private company registry. `--extra-index-url` ADDS your private registry alongside public PyPI — and pip checks BOTH indexes and installs whichever has the **highest version number**!',
+          fa: 'فلگ `--index-url` رجیستری PyPI را کاملاً با رجیستری خصوصی شرکت جایگزین می‌کند. اما `--extra-index-url` رجیستری خصوصی را کنار PyPI عمومی اضافه می‌کند و pip از بین هر دو، **بالاترین شماره نسخه** را نصب می‌کند!',
+          de: '`--index-url` ersetzt PyPI komplett durch deine private Registry. `--extra-index-url` fügt sie nur hinzu — pip prüft BEIDE und installiert die **höchste Versionsnummer**!',
+        },
+      },
+      {
+        heading: {
+          en: 'How Dependency Confusion attacks work',
+          fa: 'حملهٔ Dependency Confusion چطور اتفاق می‌افتد؟',
+          de: 'Wie Dependency-Confusion-Angriffe funktionieren',
+        },
+        body: {
+          en: 'Suppose your company has an internal package `acme-auth==1.2.0` on a private registry, and CI uses `--extra-index-url`. An attacker registers `acme-auth==99.0.0` on public PyPI. Because `99.0.0 > 1.2.0`, pip silently downloads and executes the attacker’s malicious package! Defense: use a single proxy `--index-url` (Artifactory/Devpi) + hash-pinned lockfiles.',
+          fa: 'فرض کنید شرکت شما پکیج داخلی `acme-auth==1.2.0` را روی رجیستری خصوصی دارد و CI از `--extra-index-url` استفاده می‌کند. مهاجم پکیج `acme-auth==99.0.0` را روی PyPI عمومی ثبت می‌کند؛ چون `99.0.0 > 1.2.0` است، pip بی‌سروصدا کد مخرب مهاجم را نصب می‌کند! دفاع: استفاده از یک پروکسی واحد با `--index-url` و قفل هش.',
+          de: 'Hat deine Firma intern `acme-auth==1.2.0` und nutzt `--extra-index-url`, lädt ein Angreifer `acme-auth==99.0.0` auf PyPI hoch — pip installiert still die Schadsoftware. Schutz: ein zentraler Proxy per `--index-url` + Hash-Lockfile.',
+        },
+      },
+      {
+        heading: {
+          en: 'Air-gapped (Offline) Installs',
+          fa: 'نصب کاملاً آفلاین (Air-gapped)',
+          de: 'Air-gapped (Offline-)Installationen',
+        },
+        body: {
+          en: 'In high-security servers with no internet access, you pre-fetch wheels on a connected machine using `pip download -r requirements.txt -d ./wheelhouse`, transfer the folder, and install completely offline with `pip install --no-index --find-links=./wheelhouse -r requirements.txt`.',
+          fa: 'در سرورهای امنیتی بدون اینترنت، روی یک سیستم متصل همهٔ wheelها را با `pip download -r requirements.txt -d ./wheelhouse` دانلود می‌کنید، پوشه را منتقل می‌کنید و روی سرور آفلاین با `pip install --no-index --find-links=./wheelhouse -r requirements.txt` نصب می‌کنید.',
+          de: 'Auf Offline-Servern lädst du Wheels vorab per `pip download -r requirements.txt -d ./wheelhouse` herunter und installierst sie mit `pip install --no-index --find-links=./wheelhouse -r requirements.txt`.',
+        },
+      },
+    ],
+    questions: [
+      {
+        prompt: {
+          en: 'Why is `--extra-index-url` vulnerable to Dependency Confusion?',
+          fa: 'چرا `--extra-index-url` در برابر حملهٔ Dependency Confusion آسیب‌پذیر است؟',
+          de: 'Warum ist `--extra-index-url` anfällig für Dependency Confusion?',
+        },
+        options: [
+          {
+            en: 'pip compares both public PyPI and the private index and picks whichever has the higher version number',
+            fa: 'pip هر دو رجیستری عمومی و خصوصی را مقایسه می‌کند و هرکدام شماره نسخهٔ بالاتری داشته باشد نصب می‌کند',
+            de: 'pip vergleicht PyPI und privaten Index und wählt die höhere Versionsnummer',
+          },
+          {
+            en: 'It disables HTTPS encryption',
+            fa: 'رمزنگاری HTTPS را غیرفعال می‌کند',
+            de: 'Es deaktiviert HTTPS',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'An attacker can publish a higher version of your internal package name on public PyPI and hijack installs.',
+          fa: 'مهاجم می‌تواند با انتشار نسخهٔ بالاتر از نام پکیج داخلی شما روی PyPI عمومی، نصب را برباید.',
+          de: 'Ein Angreifer kann eine höhere Version des internen Paketnamens auf PyPI veröffentlichen.',
+        },
+      },
+      {
+        prompt: {
+          en: 'Which flags install packages from a local `wheelhouse/` directory with zero network calls?',
+          fa: 'کدام فلگ‌ها پکیج‌ها را کاملاً آفلاین از پوشهٔ محلی `wheelhouse/` نصب می‌کنند؟',
+          de: 'Welche Flags installieren Pakete komplett offline aus einem lokalen `wheelhouse/`-Ordner?',
+        },
+        options: [
+          { en: '--no-index --find-links=./wheelhouse', fa: '--no-index --find-links=./wheelhouse', de: '--no-index --find-links=./wheelhouse' },
+          { en: '--offline --local-only', fa: '--offline --local-only', de: '--offline --local-only' },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: '`--no-index` disables PyPI lookups and `--find-links` points pip to your local wheel directory.',
+          fa: '`--no-index` جستجو در PyPI را خاموش می‌کند و `--find-links` مسیر پوشهٔ محلی wheelها را به pip می‌دهد.',
+          de: '`--no-index` schaltet PyPI ab und `--find-links` verweist auf den lokalen Ordner.',
+        },
+      },
+      {
+        prompt: {
+          en: 'What is the safest way to consume both private and public packages in a company?',
+          fa: 'امن‌ترین روش استفاده هم‌زمان از پکیج‌های خصوصی و عمومی در یک شرکت چیست؟',
+          de: 'Was ist der sicherste Weg für private und öffentliche Pakete in einer Firma?',
+        },
+        options: [
+          {
+            en: 'Route everything through a single private proxy (`--index-url`) that prioritizes internal namespaces + lockfile hashes',
+            fa: 'عبور همهٔ درخواست‌ها از یک پروکسی خصوصی واحد (`--index-url`) با اولویت namespace داخلی + قفل هش',
+            de: 'Ein einziger privater Proxy (`--index-url`) mit internem Namespace-Vorrang + Lockfile-Hashes',
+          },
+          {
+            en: 'Pass three `--extra-index-url` flags',
+            fa: 'استفاده از چند فلگ `--extra-index-url`',
+            de: 'Mehrere `--extra-index-url`-Flags kombinieren',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'A single proxy registry prevents public PyPI from shadowing internal package names.',
+          fa: 'یک پروکسی واحد جلوی سایه انداختن PyPI عمومی روی نام پکیج‌های داخلی را می‌گیرد.',
+          de: 'Ein einzelner Proxy verhindert, dass öffentliches PyPI interne Paketnamen überschattet.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'concept-uv-modern',
+    title: {
+      en: '6. Modern Tool Matrix: uvx, uv python, Docker & Pixi',
+      fa: '۶. ماتریس ابزارهای مدرن: uvx، Docker و Pixi',
+      de: '6. Moderne Tool-Matrix: uvx, uv python, Docker & Pixi',
+    },
+    subtitle: {
+      en: 'Choosing the right tool in 2026 + fast deterministic Docker layers',
+      fa: 'انتخاب ابزار درست در ۲۰۲۶ + کش هوشمند لایه‌های Docker',
+      de: 'Das richtige Tool in 2026 wählen + schnelle Docker-Layer',
+    },
+    steps: [
+      {
+        heading: {
+          en: '`uvx`, `uv tool` & `uv python`',
+          fa: 'ابزارهای `uvx`، `uv tool` و `uv python`',
+          de: '`uvx`, `uv tool` & `uv python`',
+        },
+        body: {
+          en: 'Modern `uv` replaces more than just `pip`: `uv python install 3.12` and `uv python pin 3.12` manage Python interpreters themselves (replacing pyenv). `uvx ruff check .` runs CLI tools in an ephemeral isolated env (replacing pipx), and `uv tool install` installs global CLIs cleanly.',
+          fa: 'ابزار `uv` مدرن فراتر از `pip` است: با `uv python install 3.12` و `uv python pin` خود نسخهٔ پایتون را مدیریت می‌کنید (جایگزین pyenv). با `uvx ruff check .` ابزارهای CLI را موقت و ایزوله اجرا می‌کنید (جایگزین pipx) و با `uv tool install` آن‌ها را تمیز و سراسری نصب می‌کنید.',
+          de: 'Modernes `uv` ersetzt auch pyenv (`uv python install/pin`) und pipx (`uvx` für temporäre CLI-Tools, `uv tool install` für globale CLIs).',
+        },
+      },
+      {
+        heading: {
+          en: 'Fast Docker Layers with `--frozen` & `--no-install-project`',
+          fa: 'کش سریع لایه‌های Docker با `--frozen` و `--no-install-project`',
+          de: 'Schnelle Docker-Layer mit `--frozen` & `--no-install-project`',
+        },
+        body: {
+          en: 'In a Dockerfile, copy ONLY `pyproject.toml` and `uv.lock` first, then run `uv sync --frozen --no-dev --no-install-project`. Only AFTER that copy your application source code. That way Docker caches all dependencies and doesn’t re-download packages on every single code edit!',
+          fa: 'در Dockerfile اول فقط `pyproject.toml` و `uv.lock` را کپی کنید و `uv sync --frozen --no-dev --no-install-project` بزنید؛ و تازه بعدش سورس‌کد را کپی کنید. این‌طوری Docker لایهٔ وابستگی‌ها را کش می‌کند و با هر تغییر کوچک در کد، پکیج‌ها از نو دانلود نمی‌شوند!',
+          de: 'Kopiere im Dockerfile zuerst nur `pyproject.toml` + `uv.lock` und führe `uv sync --frozen --no-dev --no-install-project` aus — erst danach den Quellcode. So bleiben Abhängigkeiten im Docker-Cache.',
+        },
+      },
+      {
+        heading: {
+          en: '2026 Decision Matrix: uv vs Poetry vs PDM vs Pixi/Conda',
+          fa: 'ماتریس انتخاب ابزار در ۲۰۲۶: uv، Poetry، PDM و Pixi/Conda',
+          de: '2026 Entscheidungsmatrix: uv vs. Poetry vs. PDM vs. Pixi/Conda',
+        },
+        body: {
+          en: '• **uv**: default choice for 90% of pure-Python apps, APIs, and monorepos (fastest resolver + Python manager).\n• **Pixi / Conda**: essential when you need non-Python system binaries (CUDA, GDAL, R, C++ toolchains) locked per project.\n• **Poetry / PDM / Hatch**: great standards-based alternatives (PDM leads on PEP 751 `pylock.toml`; Hatch shines as a PEP 517 build backend).',
+          fa: '• **uv**: انتخاب اول برای ۹۰٪ پروژه‌های پایتون، APIها و Monorepoها (سریع‌ترین resolver + مدیریت پایتون).\n• **Pixi / Conda**: ضروری برای وقتی که باینری‌های غیرپایتونی (CUDA، GDAL، کتابخانه‌های C/C++) دارید.\n• **Poetry / PDM / Hatch**: گزینه‌های استاندارد عالی (PDM پیشرو در `pylock.toml` و Hatch عالی برای Build Backend).',
+          de: '• **uv**: Standard für die meisten Python-Apps & Monorepos.\n• **Pixi / Conda**: unverzichtbar für Nicht-Python-Binaries (CUDA, GDAL, C++).\n• **Poetry / PDM / Hatch**: starke Standard-Alternativen (PDM für `pylock.toml`, Hatch als Build-Backend).',
+        },
+      },
+    ],
+    questions: [
+      {
+        prompt: {
+          en: 'Why do Dockerfiles run `uv sync --frozen --no-install-project` BEFORE copying the app source code?',
+          fa: 'چرا در Dockerfile دستور `uv sync --frozen --no-install-project` را قبل از کپی کردن سورس‌کد اجرا می‌کنند؟',
+          de: 'Warum läuft `uv sync --frozen --no-install-project` im Dockerfile VOR dem Kopieren des Quellcodes?',
+        },
+        options: [
+          {
+            en: 'So Docker caches the dependency layer and skips reinstalling packages when only source code changes',
+            fa: 'تا Docker لایهٔ پکیج‌ها را کش کند و با هر تغییر سورس‌کد، همهٔ وابستگی‌ها دوباره نصب نشوند',
+            de: 'Damit Docker den Dependency-Layer cached und Pakete bei Code-Änderungen nicht neu lädt',
+          },
+          {
+            en: 'Because Docker cannot copy Python files and TOML files in the same image',
+            fa: 'چون Docker نمی‌تواند فایل پایتون و TOML را در یک ایمیج کپی کند',
+            de: 'Weil Docker Python- und TOML-Dateien nicht gemeinsam kopieren kann',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Separating dependency installation from `COPY . .` keeps rebuilds instant whenever `uv.lock` hasn’t changed.',
+          fa: 'جدا کردن نصب وابستگی‌ها از `COPY . .` باعث می‌شود تا وقتی `uv.lock` عوض نشده، بیلد Docker در چند ثانیه تمام شود.',
+          de: 'Die Trennung von Dependency-Install und `COPY . .` macht Rebuilds blitzschnell.',
+        },
+      },
+      {
+        prompt: {
+          en: 'Which tool is best suited when your ML project needs exact CUDA + C++ system binaries alongside Python packages?',
+          fa: 'کدام ابزار برای پروژهٔ ML که کنار پایتون به باینری‌های دقیق CUDA و C++ نیاز دارد مناسب‌تر است؟',
+          de: 'Welches Tool eignet sich am besten für ML-Projekte mit exakten CUDA- & C++-Binaries?',
+        },
+        options: [
+          { en: 'Pixi or Conda (conda-forge)', fa: 'Pixi یا Conda (conda-forge)', de: 'Pixi oder Conda (conda-forge)' },
+          { en: 'pipx', fa: 'pipx', de: 'pipx' },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Conda and Pixi manage both Python and non-Python native binaries (CUDA, cuDNN, FFmpeg, GDAL) in one lockable environment.',
+          fa: 'Conda و Pixi هم پکیج‌های پایتون و هم باینری‌های سیستمی (CUDA، FFmpeg، GDAL) را در یک محیط قفل‌شده مدیریت می‌کنند.',
+          de: 'Conda und Pixi verwalten Python- und native System-Binaries gemeinsam.',
+        },
+      },
+      {
+        prompt: {
+          en: 'What does `uvx ruff check .` do?',
+          fa: 'دستور `uvx ruff check .` چه کاری انجام می‌دهد؟',
+          de: 'Was macht `uvx ruff check .`?',
+        },
+        options: [
+          {
+            en: 'Runs `ruff` in a temporary isolated environment without adding it to your project dependencies',
+            fa: 'ابزار `ruff` را در یک محیط ایزولهٔ موقت اجرا می‌کند بدون اینکه به وابستگی‌های پروژه اضافه شود',
+            de: 'Führt `ruff` in einer temporären isolierten Umgebung aus, ohne Projektabhängigkeiten zu ändern',
+          },
+          {
+            en: 'Uninstalls ruff from your operating system',
+            fa: 'ابزار ruff را از سیستم‌عامل حذف می‌کند',
+            de: 'Deinstalliert ruff vom Betriebssystem',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: '`uvx` (alias for `uv tool run`) executes CLI tools cleanly on demand.',
+          fa: '`uvx` (مخفف `uv tool run`) ابزارهای خط فرمان را تمیز و بدون آلوده‌کردن محیط اجرا می‌کند.',
+          de: '`uvx` (Alias für `uv tool run`) startet CLI-Tools sauber bei Bedarf.',
+        },
+      },
+    ],
+  },
 ];
