@@ -30,12 +30,10 @@ const CHIPS: QuickChip[] = [
   { label: 'help', insert: 'help', kind: 'meta' },
 ];
 
-export function mountMobileQuickbar(root: HTMLElement): void {
+function injectQuickbar(root: HTMLElement): void {
   if (root.querySelector('.mobile-quickbar')) return;
 
-  const input = root.querySelector<HTMLInputElement>(
-    '#cmd, input.cmd-input, .terminal input[type="text"], input[type="text"]',
-  );
+  const input = root.querySelector<HTMLInputElement>('#term-input');
   if (!input) return;
 
   const bar = document.createElement('div');
@@ -62,6 +60,18 @@ export function mountMobileQuickbar(root: HTMLElement): void {
     bar.appendChild(btn);
   }
 
-  const anchor = input.closest('form, .prompt-row, .term-input, .input-row') ?? input;
-  anchor.parentElement?.insertBefore(bar, anchor);
+  const row = input.closest('.term-input-row') ?? input;
+  row.parentElement?.insertBefore(bar, row);
+}
+
+export function mountMobileQuickbar(root: HTMLElement): void {
+  injectQuickbar(root);
+
+  // Re-inject automatically if App.mount() rebuilds root.innerHTML on language switch
+  const observer = new MutationObserver(() => {
+    if (!root.querySelector('.mobile-quickbar') && root.querySelector('#term-input')) {
+      injectQuickbar(root);
+    }
+  });
+  observer.observe(root, { childList: true });
 }
