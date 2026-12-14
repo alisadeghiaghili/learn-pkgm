@@ -14,7 +14,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 
 **Graduation gate:** every story 🟢 at expected depth AND Phase 6 capstone replays green.
 
-## Headline metrics (updated after Phase 6, 2026-12-14)
+## Headline metrics (updated after Phase 5, 2026-12-14)
 
 - Story level (honest recount, post-Phase 5): 🟢 8 (J1–J5, J7–J9 fully closed) / 🟡 2 (J6, J10) / 🔴 0.
   (The per-story tables below are the source of truth.)
