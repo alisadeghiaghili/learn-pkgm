@@ -354,6 +354,39 @@ describe('App shell — WP-F UX', () => {
     expect(root.querySelector('#levels-backdrop')).toBeNull();
   });
 
+  it('? help button opens the interactive UI guide (learn-sql parity)', () => {
+    const root = mountApp();
+    const helpBtn = root.querySelector('.help-btn') as HTMLButtonElement;
+    expect(helpBtn.getAttribute('title')).toBe('UI Guide');
+    helpBtn.click();
+
+    const backdrop = root.querySelector('#ui-guide-backdrop');
+    expect(backdrop?.querySelector('.modal')).toBeTruthy();
+    expect(backdrop?.querySelector('.modal-header h2')?.textContent).toBe('UI Guide');
+    // One section per live region, each with its own Highlight button.
+    const items = root.querySelectorAll('#ui-guide-backdrop .ui-help-item');
+    expect(items.length).toBeGreaterThanOrEqual(5);
+    expect(root.querySelectorAll('#ui-guide-backdrop [data-guide-highlight]')).toHaveLength(
+      items.length,
+    );
+    // Intro paragraph + footer tour button.
+    expect(backdrop?.querySelector('.ui-help-intro')).toBeTruthy();
+    expect(backdrop?.querySelector('[data-guide-tour]')).toBeTruthy();
+
+    // Highlighting one region paints its overlay box and fades the modal out
+    // (it reopens on its own timer — learn-sql closeForTour behavior).
+    const terminalBtn = root.querySelector(
+      '#ui-guide-backdrop [data-guide-highlight="terminal"]',
+    ) as HTMLButtonElement;
+    terminalBtn.click();
+    expect(backdrop?.classList.contains('is-closing')).toBe(true);
+    expect(document.querySelectorAll('.ui-tour-box').length).toBeGreaterThanOrEqual(1);
+
+    // Escape closes the guide outright (cancels the pending reopen).
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(root.querySelector('#ui-guide-backdrop')).toBeNull();
+  });
+
   it('fa mode renders Persian level prose end to end (WP-G)', () => {
     const root = mountApp();
     (root.querySelector('[data-lang="fa"]') as HTMLButtonElement).click();

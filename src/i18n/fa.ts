@@ -53,6 +53,11 @@ export const fa: Catalog = {
     back: 'قبلی',
     next: 'بعدی',
     start: 'شروع حل تمرین',
+    uiGuideTitle: 'راهنمای رابط کاربری',
+    uiGuideIntro:
+      'هر بخش از صفحه چه کاری انجام می‌دهد و چطور استفاده می‌شود را ببینید. با «هایلایت» می‌توانید بخش موردنظر را روی صفحه مشخص کنید.',
+    uiGuideHighlight: 'هایلایت',
+    uiGuideHowTo: 'نحوه استفاده:',
   },
   series: {
     'pip-basics': {

@@ -20,6 +20,7 @@ import { renderGraph } from '../viz/graph';
 import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor, seriesCopyFor } from '../i18n';
 import { loadVisitorCount, readCachedCount, SEED_COUNT } from './visitor-counter';
 import { LessonModal, lessonStepsFromInstructions } from './lesson-modal';
+import { UiGuideModal } from './ui-guide';
 
 const GH_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
 const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
@@ -49,6 +50,7 @@ export class App {
   private sessionRestored = false;
   private globalEventsBound = false;
   private lessonModal: LessonModal | null = null;
+  private uiGuide: UiGuideModal | null = null;
 
   constructor(private root: HTMLElement) {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
@@ -59,8 +61,9 @@ export class App {
 
   /** (Re)build the DOM. Called once at start and again on language switch. */
   private mount(): void {
-    // mount() wipes root.innerHTML — any open lesson dialog goes with it.
+    // mount() wipes root.innerHTML — any open lesson dialog / UI guide goes with it.
     this.lessonModal = null;
+    this.uiGuide = null;
     this.root.innerHTML = this.shellHtml();
     this.bind();
     if (!this.sessionRestored) {
@@ -118,7 +121,7 @@ export class App {
               <svg class="visitor-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0-2.21-2.69-4-6-4s-6 1.79-6 4v1h12v-1zm-1.07 0H3.07C3.56 11.83 5.48 11 8 11s4.44.83 4.93 2z"/></svg>
               <span class="visitor-count" id="visitor-count" dir="ltr"></span>
             </span>
-            <button type="button" class="help-btn" data-action="help" title="${escapeHtml(u.help)}" aria-label="${escapeHtml(u.help)}">?</button>
+            <button type="button" class="help-btn" data-action="help" title="${escapeHtml(u.uiGuideTitle)}" aria-label="${escapeHtml(u.uiGuideTitle)}">?</button>
             <div class="drawer-meta-links">
               <a class="tb-link gh" href="${GH_URL}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(u.githubTitle)}" aria-label="${escapeHtml(u.githubTitle)}">${GH_MARK}</a>
               <div class="support-menu">
@@ -267,6 +270,7 @@ export class App {
           this.closeNav();
           this.closeLevelsModal();
           this.closeLessonModal();
+          this.closeUiGuide();
         }
       });
     }
@@ -328,7 +332,10 @@ export class App {
         this.handleMeta('sandbox');
         break;
       case 'help':
-        this.handleMeta('help');
+        // learn-sql parity: the `?` button opens the interactive UI guide
+        // modal (region list + highlight tour), not terminal text. The
+        // `help` / `?` terminal meta command still prints the command list.
+        this.openUiGuide();
         break;
       default:
         break;
@@ -365,6 +372,18 @@ export class App {
   private closeLessonModal(): void {
     this.lessonModal?.close();
     this.lessonModal = null;
+  }
+
+  /** `?` help button → interactive UI guide (learn-sql UiGuideModal parity). */
+  private openUiGuide(): void {
+    this.closeUiGuide();
+    this.uiGuide = new UiGuideModal(this.root);
+    this.uiGuide.open();
+  }
+
+  private closeUiGuide(): void {
+    this.uiGuide?.close();
+    this.uiGuide = null;
   }
 
   private toggleNav(): void {

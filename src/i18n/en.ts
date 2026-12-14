@@ -54,5 +54,10 @@ export const en: Catalog = {
     back: 'Back',
     next: 'Next',
     start: 'Start Challenge',
+    uiGuideTitle: 'UI Guide',
+    uiGuideIntro:
+      'See what each part of the screen does and how to use it. Use Highlight to point it out on the page.',
+    uiGuideHighlight: 'Highlight',
+    uiGuideHowTo: 'How to use:',
   },
 };

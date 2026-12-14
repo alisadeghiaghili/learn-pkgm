@@ -53,6 +53,11 @@ export const de: Catalog = {
     back: 'Zurück',
     next: 'Weiter',
     start: 'Herausforderung starten',
+    uiGuideTitle: 'UI-Guide',
+    uiGuideIntro:
+      'Sieh dir an, was jeder Bereich der Oberfläche tut und wie du ihn nutzt. Mit „Hervorheben“ wird der Bereich auf der Seite markiert.',
+    uiGuideHighlight: 'Hervorheben',
+    uiGuideHowTo: 'So geht’s:',
   },
   series: {
     'pip-basics': {

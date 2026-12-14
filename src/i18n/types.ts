@@ -62,6 +62,11 @@ export interface UiCopy {
   back: string;
   next: string;
   start: string;
+  // UI guide (? help button — learn-sql UiGuideModal parity)
+  uiGuideTitle: string;
+  uiGuideIntro: string;
+  uiGuideHighlight: string;
+  uiGuideHowTo: string;
 }
 
 /** Localized series title/blurb override for the levels modal. */
