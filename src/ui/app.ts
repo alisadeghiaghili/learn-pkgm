@@ -111,7 +111,7 @@ export class App {
             <button type="button" data-action="solution" id="btn-solution">${escapeHtml(u.solution)}</button>
             <button type="button" class="nav-btn-undo" data-action="undo" id="btn-undo">${escapeHtml(u.undo)}</button>
             <button type="button" data-action="reset">${escapeHtml(u.reset)}</button>
-            <button type="button" data-action="sandbox" id="btn-sandbox" class="ghost">${escapeHtml(u.sandboxBtn)}</button>
+            <button type="button" data-action="sandbox" id="btn-sandbox">${escapeHtml(u.sandboxBtn)}</button>
             <!-- Visitor count sits between Sandbox and Help, per the learn-sql
                  product decision — same toolbar grouping as the nav buttons. -->
             <span class="tb-stat visitors" id="visitor-stat" title="${escapeHtml(u.visitorsTitle)}">

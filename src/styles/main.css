@@ -239,18 +239,16 @@ body {
   color: var(--ink);
 }
 
-/* Ghost (sandbox) button: keep the normal ink text — only the raised fill is
-   dropped (learn-sql `button.ghost { background: transparent }`), so it never
-   reads as disabled while a level is active. The generic hover above gives it
-   the same accent highlight as the other nav buttons. */
-.nav-drawer button.ghost {
-  background: transparent;
-}
+/* The Sandbox button keeps the standard raised fill while a level is active —
+   the ghost/transparent treatment (learn-sql `button.ghost`) read as
+   "disabled" next to the filled nav buttons even though the button is
+   enabled (UX report 2026-12-14). The mode state is carried entirely by the
+   red "you are here" glow below, never by a fill-less look. */
 
 /* The Sandbox button glows red while the user is in sandbox mode, so the
    current mode is unmistakable at a glance — a prominent red tint + halo
    (learn-sql), instead of the subtle "active" tint. */
-.nav-drawer button.ghost.is-active {
+.nav-drawer button.is-active {
   background: rgba(231, 111, 81, 0.22);
   border-color: var(--danger);
   color: #ff9d7a;
@@ -261,7 +259,7 @@ body {
 /* The Sandbox button is disabled while already in sandbox mode, but it must
    stay fully lit as the "you are here" indicator instead of fading like the
    other disabled buttons (Goal / Lesson / Hint / Solution / Undo). */
-.nav-drawer button.ghost.is-active:disabled {
+.nav-drawer button.is-active:disabled {
   opacity: 1;
 }
 

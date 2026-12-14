@@ -95,6 +95,11 @@ describe('App shell — house-style toolbar', () => {
     expect(root.querySelector('#btn-solution')?.hasAttribute('disabled')).toBe(false);
     expect(root.querySelector('#btn-sandbox')?.hasAttribute('disabled')).toBe(false);
     expect(root.querySelector('#btn-sandbox')?.classList.contains('is-active')).toBe(false);
+    // The sandbox button must not carry the ghost/transparent treatment while
+    // a level is active — it read as "disabled" next to the filled nav
+    // buttons even though it is enabled (UX report 2026-12-14). It keeps the
+    // standard raised fill; the red is-active glow marks sandbox mode only.
+    expect(root.querySelector('#btn-sandbox')?.className).not.toContain('ghost');
   });
 
   it('support button toggles the dropdown (learn-sql menu pattern)', () => {
