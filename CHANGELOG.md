@@ -8,6 +8,18 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 
 ### Added
 
+- **Phase 5 — breadth** (3 new levels, TDD: `tests/phase5.test.ts` written red
+  first): uv-15 "The interpreter shelf" (`uv python list/install`), conda-08
+  "Channels" (`-c conda-forge` / `conda-forge::gdal`, channel recorded and
+  goal-checkable), pip-11 "Seeing the system" (`venv --system-site-packages`).
+  Full fa/de copies.
+- **Engine**: `uv python list/install` (managed shelf); conda channel recording
+  (`-c` flag + `channel::pkg` syntax, shown in `conda list`);
+  `--system-site-packages` recorded on the env; `GoalPackage.channel` and
+  `GoalEnv.systemSite` goal checks.
+- **Docs**: PKG-SYLLABUS-COVERAGE — J1 and J8 fully closed (🟢 8 / 🟡 2 / 🔴 0),
+  73/73 replay, 430 tests; ENGINE-FIDELITY Phase 5 table incl. the pdm
+  deferral rationale (PEP 582 `__pypackages__` ≠ venv model).
 - **Phase 6 — capstone series** (3 graduation drills, auto replay-verified):
   cap-01 "The fresh machine" (legacy requirements.txt → venv → install →
   freeze round-trip), cap-02 "One lock, two worlds" (`uv sync` dev +

@@ -42,6 +42,9 @@ export interface ExecOutcome {
   result: CommandResult;
 }
 
+/** Managed-interpreter shelf for `uv python list/install` (Phase 5, simulated). */
+const MANAGED_PYTHONS = ['3.13', '3.12', '3.11', '3.10', '3.9'];
+
 function ok(lines: string[] = []): CommandResult {
   return { ok: true, lines };
 }
@@ -552,9 +555,27 @@ function execConda(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       if (cmd.args.length === 0) {
         return { state, result: fail(['CondaError: nothing to install']) };
       }
-      // strip channel prefixes like conda-forge::gdal
-      const reqs = cmd.args.map((a) => a.includes('::') ? a.split('::')[1] : a);
-      return installInto(state, env, reqs, tool, { condaStyle: true });
+      // Channel extraction (Phase 5): `channel::pkg` syntax wins per-package;
+      // otherwise `-c CHANNEL` applies to the whole command. (conda's -c is a
+      // channel; pip's -c is a constraints file — the parser maps both to the
+      // same flag, so each tool reads it its own way. One channel per command
+      // is recorded — real conda tracks it per package; disclosed.)
+      const flagChannel = cmd.flags['constraint'];
+      const reqs: string[] = [];
+      let channel: string | undefined;
+      for (const a of cmd.args) {
+        // The -c value rides in args like the -r filename does (parser quirk).
+        if (typeof flagChannel === 'string' && a === flagChannel) continue;
+        if (a.includes('::')) {
+          const [ch, pkg] = a.split('::');
+          channel = ch;
+          reqs.push(pkg);
+        } else {
+          reqs.push(a);
+        }
+      }
+      if (!channel && typeof flagChannel === 'string') channel = flagChannel;
+      return installInto(state, env, reqs, tool, { condaStyle: true, channel });
     }
     case 'remove':
     case 'uninstall': {
@@ -595,7 +616,10 @@ function execConda(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           '# packages in environment at ~/miniconda3/envs/' + env.name + ':',
           '#',
           '# Name                    Version                   Build  Channel',
-          ...pkgs.map((p) => `${pad(p.name, 22)}${pad(p.version, 26)}          pypi`),
+          ...pkgs.map(
+            (p) =>
+              `${pad(p.name, 22)}${pad(p.version, 26)}          ${p.channel ?? (p.source === 'conda' ? 'defaults' : 'pypi')}`,
+          ),
         ]),
       };
     }
@@ -752,6 +776,46 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           `Creating virtual environment at: ${name}`,
           `Activate with: source ${name}/bin/activate`,
         ]),
+      };
+    }
+    case 'python': {
+      // `uv python list` / `uv python install` (Phase 5) — the managed
+      // interpreter shelf. Real uv auto-downloads missing interpreters on
+      // demand; the explicit commands give learners control.
+      const sub = (cmd.args[0] ?? '').toLowerCase();
+      if (sub === 'list' || sub === '') {
+        return {
+          state,
+          result: ok([
+            'Available managed CPython builds (simulated shelf):',
+            ...MANAGED_PYTHONS.map((v) => `  CPython ${v}`),
+            '(uv auto-downloads missing interpreters on demand; `uv python install` prefetches)',
+          ]),
+        };
+      }
+      if (sub === 'install') {
+        const ver = cmd.args[1];
+        if (!ver || !/^\d+\.\d+$/.test(ver)) {
+          return { state, result: fail(['error: `uv python install` needs a version, e.g. 3.11']) };
+        }
+        if (!MANAGED_PYTHONS.includes(ver)) {
+          return {
+            state,
+            result: fail([`error: no managed CPython ${ver} (known: ${MANAGED_PYTHONS.join(', ')})`]),
+          };
+        }
+        return {
+          state,
+          result: ok([
+            `Search for CPython ${ver}...`,
+            `Downloading CPython ${ver} (managed install, simulated)`,
+            `Installed Python ${ver}.0 (simulated)`,
+          ]),
+        };
+      }
+      return {
+        state,
+        result: fail([`Unknown uv python subcommand: ${sub}. Try: list, install`]),
       };
     }
     case 'pip': {
@@ -1601,6 +1665,7 @@ function installInto(
     indexUrl?: string;
     poetryStyle?: boolean;
     preamble?: string[];
+    channel?: string;
   } = {},
 ): ExecOutcome {
   const result = resolve({
@@ -1621,7 +1686,7 @@ function installInto(
     };
   }
 
-  const nextState = applyResolved(state, result.packages, tool);
+  const nextState = applyResolved(state, result.packages, tool, opts.channel);
   const lines: string[] = [];
 
   if (opts.condaStyle) {
@@ -1677,13 +1742,18 @@ function execShell(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       if (findEnv(state, name)) {
         return { state, result: fail([`Error: [Errno 17] File exists: '${name}'`]) };
       }
+      // `--system-site-packages` (Phase 5): the flag is recorded on the env
+      // (PATH visibility itself is not modeled — disclosed in ENGINE-FIDELITY).
+      const sysPkgs = cmd.args.includes('--system-site-packages');
       const env = makeEnv({ name, kind: 'venv', python: '3.12' });
+      if (sysPkgs) env.systemSite = true;
       const s = cloneState(state);
       s.envs.push(env);
       return {
         state: s,
         result: ok([
           `Creating virtual environment at: ${name}`,
+          ...(sysPkgs ? ['(simulated) system site packages: visible via PATH'] : []),
           `Activate with: source ${name}/bin/activate  (or: activate ${name})`,
         ]),
       };

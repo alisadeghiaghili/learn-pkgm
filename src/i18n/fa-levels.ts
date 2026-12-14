@@ -650,4 +650,40 @@ export const faLevels: Record<string, LevelCopy> = {
       'هدف پروژه‌ی مهاجرت‌شده، ابزار ایزوله و گیت CI را بررسی می‌کند.',
     hint: 'uv init  ·  uv add requests==2.32.3 rich==13.9.4  ·  uv tool install rich  ·  uv sync --locked',
   },
+  'pip-11': {
+    name: 'دیدن سیستم',
+    instructions:
+      'بعضی ابزارها به پکیج‌هایی نیاز دارند که در پایتون سیستم زندگی می‌کنند ' +
+      '(ابزارهای distro، kernelهای Jupyter):\n\n' +
+      '  python -m venv .venv --system-site-packages\n\n' +
+      'این venv می‌تواند پکیج‌های نصب‌شده‌ی سیستم را از طریق PATH ببیند — دریچه ' +
+      'خروجی وقتی ایزوله‌سازی زیاد است. venv ساده را ترجیح بده؛ وقتی می‌دانی چرا، ' +
+      'به این برس.\n\n' +
+      '1. venv را با پرچم بساز\n' +
+      '2. فعالش کن\n\n' +
+      'هدف بررسی می‌کند پرچم روی محیط ثبت شده است.',
+    hint: 'python -m venv .venv --system-site-packages  ·  source .venv/bin/activate',
+  },
+  'conda-08': {
+    name: 'کانال‌ها',
+    instructions:
+      'پکیج‌های conda از کانال‌ها می‌آیند. ‏`defaults` ‏(Anaconda) پیش‌فرض است؛ ' +
+      'conda-forge کانال جامعه است — پکیج‌های جدیدتر، به‌روزرسانی سریع‌تر.\n\n' +
+      '1. ‏`conda create -n geo python=3.11`\n' +
+      '2. ‏`conda install -c conda-forge gdal` — کانال را صریح پین کن (یا `conda-forge::gdal`)\n\n' +
+      'هدف gdal و کانال ثبت‌شده‌اش را بررسی می‌کند. conda واقعی کانال را per-package ' +
+      'با repodata کامل ردیابی می‌کند؛ شبیه‌ساز یک کانال per-command ثبت می‌کند (افشا شده).',
+    hint: 'conda create -n geo python=3.11  ·  conda install -c conda-forge gdal',
+  },
+  'uv-15': {
+    name: 'قفسه‌ی interpreterها',
+    instructions:
+      'uv خودش نسخه‌های پایتون را مدیریت می‌کند. قفسه:\n\n' +
+      '1. ‏`uv python list` — چه buildهای مدیریتی CPython موجودند\n' +
+      '2. ‏`uv python install 3.11` — یک interpreter مشخص را پیش‌دریافت کن\n' +
+      '3. ‏`uv venv --python 3.11` — محیط را روی آن بساز\n\n' +
+      'uv واقعی interpreterهای غایب را خودکار دانلود می‌کند — دستورهای صریح ' +
+      'کنترل (و بازتولیدپذیری CI) را می‌دهند.',
+    hint: 'uv python list  ·  uv python install 3.11  ·  uv venv --python 3.11',
+  },
 };

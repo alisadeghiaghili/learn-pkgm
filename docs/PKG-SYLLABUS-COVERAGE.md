@@ -16,7 +16,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 
 ## Headline metrics (updated after Phase 6, 2026-12-14)
 
-- Story level (honest recount, post-Phase 6): 🟢 6 (J2, J3, J4, J5, J7, J9 fully closed) / 🟡 4 (J1, J6, J8, J10) / 🔴 0.
+- Story level (honest recount, post-Phase 5): 🟢 8 (J1–J5, J7–J9 fully closed) / 🟡 2 (J6, J10) / 🔴 0.
   (The per-story tables below are the source of truth.)
 - Topic level (55-topic v1 audit, pre-Phase 1): 🟢 41 / 🟡 6 / 🔴 8 → **weighted 80.0%**.
   Phase 1 closed 8 topics (downgrade, `--outdated`, pip self-upgrade, `uv pip freeze`,
@@ -24,8 +24,8 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
   ~6 more (backtracking honesty, orphan prune, which-env check, local install `.` vs `-e .`,
   editable goal flag); exact recompute at the Phase 3 audit gate.
   Target ≥ 85% now, ≥ 90% after Phase 3, stretch ≥ 95%.
-- Solve-replay: 70/70 levels verified via `tests/levels.test.ts` (Phase 6, suite green:
-  410/410 tests, 2026-12-14).
+- Solve-replay: 73/73 levels verified via `tests/levels.test.ts` (Phase 5, suite green:
+  430/430 tests, 2026-12-14).
 
 ---
 
@@ -38,9 +38,10 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | Activate / switch envs (real per-OS forms) | B | 🟢 | pip-01/06/adv-06 teach real per-OS forms (Phase 0b); `activate X` kept as disclosed convenience |
 | `python -m pip` invocation form | B | 🟢 | Phase 0b routing + tests/phase0.test.ts |
 | Python version selection (`uv venv --python`, `conda python=X`) | I | 🟢 | adv-05, conda-01 |
-| `uv python install` / pyenv (interpreter management) | B | 🟡 | narrative in adv-05 only |
+| `uv python install` / pyenv (interpreter management) | B | 🟢 | uv-15 (Phase 5) — `uv python list/install` + shelf lesson |
 | requires-python / "server has 3.9" | A | 🟢 | uv-12 (Phase 3b); uv sync gate + --python fix |
-| Project init (uv init; poetry new) | I | 🟡 | uv-03 ✓; poetry → 3a |
+| Project init (uv init; poetry new) | I | 🟢 | uv-03 ✓; p-01 ✓ (Phase 3a) |
+| venv with `--system-site-packages` | B | 🟢 | pip-11 (Phase 5) |
 | Local project install (`pip install .` vs `-e .`) | I | 🟢 | adv-10, adv-11 (Phase 2); editable flag gradeable in goals |
 
 ## J2 — Install / pin / upgrade / downgrade with confidence *(expected: intermediate+)*
@@ -101,7 +102,8 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | poetry vs uv | I | 🟡 | poetry taught via p-series + x-03 (Phase 3a); uv-vs-poetry decision level → 3b |
 | pipx vs `uv tool`/uvx | I | 🟢 | adv-09 (Phase 3b); pipx inventory ✓ adv-08 |
 | `uv run` execution habit | B | 🟢 | uv-07 (Phase 1) |
-| pdm/pipenv awareness | B | 🔴 → 5 | narrative or mini-track |
+| Conda channel awareness (conda-forge vs defaults) | B | 🟢 | conda-08 (Phase 5); channel recorded + goal-checkable |
+| pdm/pipenv awareness | B | 🔴 → 5 | DEFERRED — PEP 582 `__pypackages__` model ≠ our venv model (see ENGINE-FIDELITY) |
 | conda-only vs PyPI packages | B | 🟢 | conda-02, deps-03 |
 
 ## J7 — Keep envs healthy *(expected: intermediate+)*
@@ -121,7 +123,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | Topic | Depth | Status | Levels / gap |
 |---|---|---|---|
 | Per-env Python pinning | B | 🟢 | adv-05, conda-01 |
-| Interpreter fetching (uv python / pyenv) | I | 🟡 | narrative only |
+| Interpreter fetching (uv python / pyenv) | I | 🟢 | uv-15 (Phase 5) |
 | requires-python metadata | A | 🟢 | uv-12 (Phase 3b) |
 
 ## J9 — Supply-chain safety *(expected: advanced)*

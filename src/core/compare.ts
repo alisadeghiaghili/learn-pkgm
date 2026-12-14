@@ -67,6 +67,13 @@ export function compareGoal(state: ProjectState, goal: LevelGoal): CompareResult
       });
     }
 
+    if (goalEnv.systemSite !== undefined) {
+      checks.push({
+        label: `env ${goalEnv.name} system-site-packages`,
+        ok: !!env.systemSite === goalEnv.systemSite,
+      });
+    }
+
   }
 
   if (goal.strictCleanup) {
@@ -154,6 +161,14 @@ function comparePackage(
       label: `${label} (editable=${gp.editable})`,
       ok: false,
       detail: `editable=${!!inst.editable}`,
+    });
+    return checks;
+  }
+  if (gp.channel !== undefined && inst.channel !== gp.channel) {
+    checks.push({
+      label: `${label} (channel=${gp.channel})`,
+      ok: false,
+      detail: `channel=${inst.channel ?? '(none)'}`,
     });
     return checks;
   }

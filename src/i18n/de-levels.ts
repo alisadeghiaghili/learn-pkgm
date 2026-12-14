@@ -660,4 +660,41 @@ export const deLevels: Record<string, LevelCopy> = {
       'Das Ziel prüft das migrierte Projekt, das isolierte Tool und das CI-Gate.',
     hint: 'uv init  ·  uv add requests==2.32.3 rich==13.9.4  ·  uv tool install rich  ·  uv sync --locked',
   },
+  'pip-11': {
+    name: 'Das System sehen',
+    instructions:
+      'Manche Tools brauchen Pakete, die im SYSTEM-python leben (Distro-Tools, ' +
+      'Jupyter-Kernels):\n\n' +
+      '  python -m venv .venv --system-site-packages\n\n' +
+      'Das venv kann dann systeminstallierte Pakete über PATH sehen — das ' +
+      'Schlupfloch, wenn Isolation zu viel ist. Bevorzuge einfache venvs; nutze ' +
+      'das, wenn du weißt, warum.\n\n' +
+      '1. Erstelle das venv mit dem Flag\n' +
+      '2. Aktiviere es\n\n' +
+      'Das Ziel prüft, dass das Flag an der Umgebung aufgezeichnet ist.',
+    hint: 'python -m venv .venv --system-site-packages  ·  source .venv/bin/activate',
+  },
+  'conda-08': {
+    name: 'Kanäle',
+    instructions:
+      'Conda-Pakete kommen aus Kanäle. `defaults` (Anaconda) ist der Standard; ' +
+      'conda-forge ist der Community-Kanal — neuere Pakete, schnellere Updates.\n\n' +
+      '1. `conda create -n geo python=3.11`\n' +
+      '2. `conda install -c conda-forge gdal` — Kanal explizit pinnen (oder `conda-forge::gdal`)\n\n' +
+      'Das Ziel prüft gdal UND seinen aufgezeichneten Kanal. Echtes conda trackt ' +
+      'Kanäle pro Paket mit vollständiger Repodata; der Simulator zeichnet einen ' +
+      'Kanal pro Befehl auf (offengelegt).',
+    hint: 'conda create -n geo python=3.11  ·  conda install -c conda-forge gdal',
+  },
+  'uv-15': {
+    name: 'Das Interpreter-Regal',
+    instructions:
+      'uv verwaltet Python-Versionen selbst. Das Regal:\n\n' +
+      '1. `uv python list` — welche verwalteten CPython-Builds verfügbar sind\n' +
+      '2. `uv python install 3.11` — einen bestimmten Interpreter vorladen\n' +
+      '3. `uv venv --python 3.11` — die Umgebung darauf erstellen\n\n' +
+      'Echtes uv lädt fehlende Interpreter on demand herunter — die expliziten ' +
+      'Befehle geben Kontrolle (und CI-Reproduzierbarkeit).',
+    hint: 'uv python list  ·  uv python install 3.11  ·  uv venv --python 3.11',
+  },
 };

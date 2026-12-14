@@ -47,6 +47,8 @@ export interface InstalledPackage {
   pulledBy: string[];
   /** True for `pip install -e .` editable (development-mode) installs. */
   editable?: boolean;
+  /** Conda channel recorded at install time (`-c` / `channel::pkg`). */
+  channel?: string;
 }
 
 export interface ProjectFiles {
@@ -86,6 +88,8 @@ export interface Environment {
   locked: boolean;
   /** uv project env (created by `uv init` / `uv add`) */
   isProject: boolean;
+  /** True for `python -m venv --system-site-packages`. */
+  systemSite?: boolean;
 }
 
 export interface ProjectState {
@@ -108,6 +112,8 @@ export interface GoalPackage {
   absent?: boolean;
   /** When defined, the installed package's editable flag must match (pip install -e .). */
   editable?: boolean;
+  /** When defined, the installed package's conda channel must match. */
+  channel?: string;
 }
 
 export interface GoalEnv {
@@ -116,6 +122,8 @@ export interface GoalEnv {
   python?: string;
   packages: GoalPackage[];
   locked?: boolean;
+  /** When defined, the env's system-site-packages flag must match. */
+  systemSite?: boolean;
 }
 
 export type GoalFileKey = keyof ProjectFiles;

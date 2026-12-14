@@ -348,6 +348,35 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'python -c "import sys; print(sys.executable)"',
     solution: ['python -c "import sys; print(sys.executable)"'],
   },
+  {
+    id: 'pip-11',
+    series: 'pip-basics',
+    difficulty: 3,
+    name: 'Seeing the system',
+    instructions:
+      'Some tools need packages that live in the SYSTEM python (distro tools, ' +
+      'Jupyter kernels):\n\n' +
+      '  python -m venv .venv --system-site-packages\n\n' +
+      'The venv can then see system-installed packages through PATH — the escape ' +
+      'hatch when isolation is too much. Prefer plain venvs; reach for this when ' +
+      'you know why.\n\n' +
+      '1. Create the venv with the flag\n' +
+      '2. Activate it\n\n' +
+      'The goal checks the flag is recorded on the env.',
+    start: { envs: [], activeEnv: null },
+    goal: {
+      envs: [
+        { name: '.venv', kind: 'venv', python: '3.12', systemSite: true, packages: [] },
+      ],
+      activeEnv: '.venv',
+    },
+    par: 2,
+    hint: 'python -m venv .venv --system-site-packages  ·  source .venv/bin/activate',
+    solution: [
+      'python -m venv .venv --system-site-packages',
+      'source .venv/bin/activate',
+    ],
+  },
 
   // ─── pip deps ─────────────────────────────────────────────────
   {
@@ -1008,6 +1037,40 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'conda env list  ·  conda list  ·  conda env remove -n scratch',
     solution: ['conda env list', 'conda list', 'conda env remove -n scratch'],
   },
+  {
+    id: 'conda-08',
+    series: 'conda',
+    difficulty: 3,
+    name: 'Channels',
+    instructions:
+      'Conda packages come from channels. `defaults` (Anaconda) is the default; ' +
+      'conda-forge is the community channel — newer packages, faster updates.\n\n' +
+      '1. `conda create -n geo python=3.11`\n' +
+      '2. `conda install -c conda-forge gdal` — pin the channel explicitly (or `conda-forge::gdal`)\n\n' +
+      'The goal checks gdal AND its recorded channel. Real conda tracks channels ' +
+      'per package with full repodata; the simulator records one channel per ' +
+      'command (disclosed).',
+    start: { envs: [], activeEnv: null },
+    goal: {
+      envs: [
+        {
+          name: 'geo',
+          kind: 'conda',
+          python: '3.11',
+          packages: [
+            { name: 'gdal', version: '3.8.5', requested: true, channel: 'conda-forge' },
+          ],
+        },
+      ],
+      activeEnv: 'geo',
+    },
+    par: 2,
+    hint: 'conda create -n geo python=3.11  ·  conda install -c conda-forge gdal',
+    solution: [
+      'conda create -n geo python=3.11',
+      'conda install -c conda-forge gdal',
+    ],
+  },
 
   // ─── uv ───────────────────────────────────────────────────────
   {
@@ -1521,6 +1584,34 @@ export const LEVELS: LevelDefinition[] = [
     par: 1,
     hint: 'uv sync --no-dev',
     solution: ['uv sync --no-dev'],
+  },
+  {
+    id: 'uv-15',
+    series: 'uv',
+    difficulty: 3,
+    name: 'The interpreter shelf',
+    instructions:
+      'uv manages Python versions itself. The shelf:\n\n' +
+      '1. `uv python list` — what managed CPython builds are available\n' +
+      '2. `uv python install 3.11` — prefetch a specific interpreter\n' +
+      '3. `uv venv --python 3.11` — create the env on it\n\n' +
+      'Real uv auto-downloads missing interpreters on demand — the explicit ' +
+      'commands give you control (and CI reproducibility).',
+    start: { envs: [], activeEnv: null },
+    goal: {
+      envs: [{ name: '.venv', kind: 'uv', python: '3.11', packages: [] }],
+      activeEnv: '.venv',
+      asserts: [
+        (s) => s.history.some((h) => h.trim() === 'uv python install 3.11'),
+      ],
+    },
+    par: 3,
+    hint: 'uv python list  ·  uv python install 3.11  ·  uv venv --python 3.11',
+    solution: [
+      'uv python list',
+      'uv python install 3.11',
+      'uv venv --python 3.11',
+    ],
   },
   {
     id: 'p-01',

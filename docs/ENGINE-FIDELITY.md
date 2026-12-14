@@ -95,3 +95,15 @@ CVE-2026-25645 without 2.33.0. Decision: keep the registry ceiling, and turn the
 into the lesson — the level ends on "latest ≠ patched; re-audit and track fix
 availability", which is the honest real-world habit. The audit cycle (red → upgrade →
 re-audit) is fully exercised.
+
+## Breadth (Phase 5) — simplifications & deferrals
+
+| Area | Real tooling | Simulated | Disclosure |
+|---|---|---|---|
+| `uv python list/install` | real managed-interpreter shelf (downloads CPython builds) | fixed shelf (3.9–3.13), install = output only; uv auto-download on `uv venv --python` is the real behavior and already modeled | uv-15 instructions |
+| conda channels | per-package channel tracking, full repodata, channel priority | ONE channel per command (`-c` or `channel::pkg`), recorded on installed packages; `conda list` shows it; no repodata/priority | conda-08 instructions |
+| `-c` flag collision | conda: channel; pip: constraints file | parser maps both short `-c` to one flag; each tool reads it its own way (conda install reads it as channel; pip install as constraints) | Engine note |
+| `--system-site-packages` | venv sees system site-packages via PATH | flag recorded on the env + goal-checkable; PATH visibility itself not modeled | pip-11 instructions |
+| pdm/pipenv | pdm defaults to PEP 582 `__pypackages__` (no venv!) | DEFERRED — modeling pdm honestly needs a different env model than our venv-based one; a venv-configured pdm would be a half-truth | J6 stays 🟡 until then |
+| uv workspaces | `[tool.uv.workspace]` monorepos | DEFERRED (advanced, engine complexity) | — |
+| `pip install git+…` | direct references | disclose-only (no level) | — |

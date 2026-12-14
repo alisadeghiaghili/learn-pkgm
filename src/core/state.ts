@@ -83,6 +83,7 @@ export function applyResolved(
   state: ProjectState,
   resolved: ResolvedPackage[],
   source: SourceTool,
+  channel?: string,
 ): ProjectState {
   const next = cloneState(state);
   const env = getActiveEnv(next);
@@ -94,6 +95,7 @@ export function applyResolved(
       requested: pkg.requested,
       source,
       pulledBy: pkg.pulledBy,
+      ...(channel ? { channel } : {}),
     };
   }
   // Re-mark: if a package becomes requested later, update flag
