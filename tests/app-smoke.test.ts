@@ -92,7 +92,9 @@ describe('App shell — house-style toolbar', () => {
     expect(root.querySelector('#btn-lesson')?.hasAttribute('disabled')).toBe(false);
     expect(root.querySelector('#btn-goal')?.hasAttribute('disabled')).toBe(false);
     expect(root.querySelector('#btn-hint')?.hasAttribute('disabled')).toBe(false);
-    expect(root.querySelector('#btn-solution')?.hasAttribute('disabled')).toBe(false);
+    // Solution stays locked in a fresh level too — learn-sql gate: it unlocks
+    // only after the learner's first failed attempt (see the gate test below).
+    expect(root.querySelector('#btn-solution')?.hasAttribute('disabled')).toBe(true);
     expect(root.querySelector('#btn-sandbox')?.hasAttribute('disabled')).toBe(false);
     expect(root.querySelector('#btn-sandbox')?.classList.contains('is-active')).toBe(false);
     // The sandbox button must not carry the ghost/transparent treatment while
@@ -100,6 +102,45 @@ describe('App shell — house-style toolbar', () => {
     // buttons even though it is enabled (UX report 2026-12-14). It keeps the
     // standard raised fill; the red is-active glow marks sandbox mode only.
     expect(root.querySelector('#btn-sandbox')?.className).not.toContain('ghost');
+  });
+
+  it('solution gate: locked until the first failed attempt, re-locked on reset (learn-sql parity)', () => {
+    const root = mountApp();
+    startLevelFromModal(root, 'pip-01');
+    const solBtn = root.querySelector('#btn-solution') as HTMLButtonElement;
+    const term = () => root.querySelector('#term-scroll')?.textContent ?? '';
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+    const type = (cmd: string) => {
+      input.value = cmd;
+      input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    };
+
+    // Locked at level start, with the explanatory title.
+    expect(solBtn.hasAttribute('disabled')).toBe(true);
+    expect(solBtn.getAttribute('title')).toBe(
+      'The solution unlocks after your first failed attempt',
+    );
+
+    // The typed `solution` command is gated too — no reveal while locked.
+    type('solution');
+    expect(term()).toContain('The solution unlocks after your first failed attempt');
+    expect(term()).not.toContain('Reference solution:');
+
+    // A command error counts as the first failed attempt → the button unlocks.
+    type('pip install requests'); // no active env → error
+    expect(solBtn.hasAttribute('disabled')).toBe(false);
+
+    // Unlocked: `solution` reveals the reference solution.
+    type('solution');
+    expect(term()).toContain('Reference solution:');
+
+    // Reset re-locks for a fresh attempt…
+    type('reset');
+    expect(solBtn.hasAttribute('disabled')).toBe(true);
+
+    // …and a correct-but-incomplete command (goal miss) unlocks again.
+    type('python -m venv .venv');
+    expect(solBtn.hasAttribute('disabled')).toBe(false);
   });
 
   it('support button toggles the dropdown (learn-sql menu pattern)', () => {

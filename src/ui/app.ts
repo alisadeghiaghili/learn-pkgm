@@ -56,6 +56,14 @@ export class App {
   private uiGuide: UiGuideModal | null = null;
   /** The welcome card shows once per page load (a locale switch must not re-open it). */
   private welcomeShown = false;
+  /**
+   * Solution gate (learn-sql parity): at least one failed attempt — a command
+   * error or a goal miss — in the current level. Starting or resetting a level
+   * re-locks it; a page reload re-locks too (the flag is not persisted, exactly
+   * like learn-sql). Anti-laziness: the reference solution is not reachable
+   * before the learner has tried.
+   */
+  private failedOnce = false;
 
   constructor(private root: HTMLElement) {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
@@ -505,12 +513,17 @@ export class App {
       if (this.undoStack.length > 50) this.undoStack.shift();
       const out = execute(this.state, cmd);
       this.state = out.state;
+      // Solution gate (learn-sql): a command error is a failed attempt.
+      if (out.result.error) this.failedOnce = true;
       for (const lineText of out.result.lines) {
         this.println(lineText, out.result.error ? 'err' : 'out');
       }
     }
-    this.refresh();
+    // checkWin before refresh: a goal miss sets the solution-gate flag
+    // (failedOnce) so the toolbar refresh below renders the Solution button
+    // unlocked in the same keystroke — learn-sql parity.
     this.checkWin();
+    this.refresh();
     this.persistSession();
     this.focusInput();
   }
@@ -591,7 +604,17 @@ export class App {
     }
 
     if (lower === 'solution') {
-      if (this.level?.solution?.length) {
+      if (!this.level) {
+        this.println('No solution stored.', 'meta');
+        return 'handled';
+      }
+      if (!this.failedOnce) {
+        // Same gate as the Solution button (learn-sql): no answer before the
+        // learner's first failed attempt.
+        this.println(ui().solutionLocked, 'meta');
+        return 'handled';
+      }
+      if (this.level.solution?.length) {
         this.println('Reference solution:', 'meta');
         for (const s of this.level.solution) this.println(`  ${s}`, 'ok');
       } else {
@@ -633,6 +656,8 @@ export class App {
   private startLevel(lv: LevelDefinition): void {
     this.level = lv;
     this.undoStack = [];
+    // Solution gate (learn-sql): a fresh visit starts locked.
+    this.failedOnce = false;
     this.state = stateFromStart(lv.start);
     const copy = this.lvCopy(lv);
     this.println(`— level ${lv.id}: ${copy.name} —`, 'meta');
@@ -716,7 +741,12 @@ export class App {
   private checkWin(): void {
     if (!this.level) return;
     const result = compareGoal(this.state, this.level.goal);
-    if (!result.solved) return;
+    if (!result.solved) {
+      // Solution gate (learn-sql): a run that misses the goal counts as a
+      // failed attempt and unlocks the solution for the rest of this visit.
+      this.failedOnce = true;
+      return;
+    }
     // Best command count improves on every win, even for already-solved levels.
     this.recordBest(this.level.id, this.state.commandCount);
     if (this.solvedIds.has(this.level.id)) return;
@@ -770,7 +800,14 @@ export class App {
     this.setNavButton('#btn-lesson', !inLevel, sandboxOnlyTitle);
     this.setNavButton('#btn-goal', !inLevel, sandboxOnlyTitle);
     this.setNavButton('#btn-hint', !inLevel, sandboxOnlyTitle);
-    this.setNavButton('#btn-solution', !inLevel, sandboxOnlyTitle);
+    // Solution gate (learn-sql): locked in the sandbox, and in a level until
+    // the learner's first failed attempt (command error or goal miss).
+    const solutionLocked = !inLevel || !this.failedOnce;
+    this.setNavButton(
+      '#btn-solution',
+      solutionLocked,
+      inLevel && !this.failedOnce ? u.solutionLocked : sandboxOnlyTitle,
+    );
     const canUndo = this.undoStack.length > 0;
     this.setNavButton('#btn-undo', !canUndo, canUndo ? undefined : u.undoNothing);
     const sandboxBtn = this.root.querySelector<HTMLButtonElement>('#btn-sandbox');

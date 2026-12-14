@@ -8,6 +8,15 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 
 ### Added
 
+- **Solution gate (learn-sql parity)**: the Solution nav button and the typed
+  `solution` command stay locked until the learner's first failed attempt in
+  the current level — a command error or a run that misses the goal. Starting
+  or resetting a level re-locks; the locked button carries the explanatory
+  title ("The solution unlocks after your first failed attempt", en/fa/de).
+  Anti-laziness: no peeking at the reference solution before trying.
+- **Goal engine**: `GoalPackage` can now assert the `editable` flag — a goal
+  can distinguish `pip install -e .` (editable) from a regular local build.
+  Groundwork for the editable-install levels; no level goal uses it yet.
 - **Phase 1 — seven new levels** (habits & introspection): deps-10 "The
   downgrade drill", uv-07 "uv run", uv-08 "uv pip freeze", conda-07 "Inventory
   and cleanup", adv-08 "pipx housekeeping", pip-08 "The mirror", pip-09

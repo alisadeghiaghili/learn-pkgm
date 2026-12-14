@@ -31,7 +31,9 @@ export interface UiCopy {
   visitorsLabel: string;
   sandboxNoGoal: string;
   undoNothing: string;
-  par: string;
+  /** Solution gate (learn-sql parity): locked until the first failed attempt. */
+  solutionLocked: string;
+  idealCmds: string;
   // status bar
   solved: string;
   inProgress: string;
