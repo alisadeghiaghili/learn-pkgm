@@ -16,6 +16,7 @@
 import type { LevelDefinition, ProjectState } from '../core/types';
 import { cloneState, stateFromStart, getActiveEnv } from '../core/state';
 import { compareGoal } from '../core/compare';
+import { solutionProgress } from '../core/solution';
 import { execute } from '../commands/exec';
 import { parseCommand, splitCommands } from '../commands/parse';
 import { LEVELS, SERIES, getLevel } from '../levels/levels';
@@ -915,6 +916,11 @@ export class App {
         ? u.solved
         : u.inProgress
       : u.ready;
+
+    // Terminal "next command" hint (learn-dvc parity): advances as the level's
+    // solution steps are executed, rewinds on undo, clears in the sandbox.
+    const steps = this.level ? solutionProgress(this.state, this.level.solution ?? []) : [];
+    this.completer?.setHint(steps.find((s) => !s.done)?.command ?? null);
   }
 
   // ── Levels modal (learn-sql LevelsModal parity) ─────────────────────────

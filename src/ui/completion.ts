@@ -108,6 +108,8 @@ export interface CompleterOptions {
 }
 
 export class TabCompleter {
+  /** Next-command guidance from the app (learn-dvc setHint parity). */
+  private hint: string | null = null;
   /** Candidates for the *current word*, cycled by repeated Tab. */
   private wordCycle: string[] = [];
   private wordIdx = 0;
@@ -127,11 +129,17 @@ export class TabCompleter {
     this.input.addEventListener('input', () => this.syncGhost());
   }
 
+  /** Next-command guidance: shown as a `Next: …` line and offered first. */
+  setHint(command: string | null): void {
+    this.hint = command ?? null;
+    this.renderHintLine();
+  }
+
   /** Clear the cycle state (after Enter / history navigation) and re-sync. */
   reset(): void {
     this.wordCycle = [];
     this.wordKey = '';
-    this.hideCycleHint();
+    this.renderHintLine();
     this.syncGhost();
   }
 
@@ -173,6 +181,12 @@ export class TabCompleter {
       if (!w) return;
       if (!words.includes(w)) words.push(w);
     };
+    // The hint's next word comes first when its head matches (learn-dvc).
+    if (this.hint) {
+      const hw = this.hint.split(/\s+/);
+      const okHead = head.every((h, i) => hw[i] === h);
+      if (okHead) push(hw[head.length]);
+    }
     for (const cmd of matches) {
       push(cmd.split(/\s+/)[head.length]);
     }
@@ -258,6 +272,19 @@ export class TabCompleter {
     const { head, current, afterSpace } = parseLine(value);
     const posKey = head.join(' ');
 
+    if (!value && this.hint) {
+      // First Tab from empty input: type the hint's first word (learn-dvc).
+      const firstWord = this.hint.split(/\s+/)[0]!;
+      this.input.value = firstWord;
+      this.wordCycle = [firstWord];
+      this.wordIdx = 0;
+      this.wordKey = firstWord;
+      this.input.focus();
+      this.syncGhost();
+      this.renderHintLine();
+      return;
+    }
+
     // Continue an existing cycle only while the committed word is untouched.
     const continueCycle =
       this.wordCycle.length > 0 &&
@@ -268,7 +295,7 @@ export class TabCompleter {
     if (continueCycle) {
       this.wordIdx = (this.wordIdx + 1) % this.wordCycle.length;
       this.commitWord(head, this.wordCycle[this.wordIdx]!);
-      this.showCyclePreview();
+      this.renderHintLine();
       return;
     }
 
@@ -287,7 +314,7 @@ export class TabCompleter {
       this.wordCycle = nextOptions;
       this.wordIdx = 0;
       this.commitWord([...head, current], nextOptions[0]!);
-      this.showCyclePreview();
+      this.renderHintLine();
       return;
     }
 
@@ -300,7 +327,7 @@ export class TabCompleter {
     this.wordCycle = options;
     this.wordIdx = 0;
     this.commitWord(head, options[0]!);
-    this.showCyclePreview();
+    this.renderHintLine();
   }
 
   /** Write the committed word into the input, caret at the end, ghost synced. */
@@ -317,16 +344,25 @@ export class TabCompleter {
     this.syncGhost();
   }
 
-  private showCyclePreview(): void {
+  /**
+   * The hint element shows at most one line: the Tab cycle preview while a
+   * cycle is open, otherwise the next-command guidance, otherwise hidden.
+   */
+  private renderHintLine(): void {
     if (this.wordCycle.length > 1 && this.hintEl) {
       const preview = this.wordCycle.slice(0, 6).join(' · ');
       this.hintEl.hidden = false;
       this.hintEl.innerHTML = `Tab word <strong>${this.wordIdx + 1}/${this.wordCycle.length}</strong>: <code>${escapeHtml(preview)}</code>${
         this.wordCycle.length > 6 ? ' …' : ''
       }`;
-    } else {
-      this.hideCycleHint();
+      return;
     }
+    if (this.hint && this.hintEl) {
+      this.hintEl.hidden = false;
+      this.hintEl.innerHTML = `Next: <code>${escapeHtml(this.hint)}</code> · Tab fills word`;
+      return;
+    }
+    this.hideCycleHint();
   }
 
   private hideCycleHint(): void {
@@ -345,7 +381,7 @@ export class TabCompleter {
       this.input.value = '';
       this.wordCycle = [];
       this.wordKey = '';
-      this.hideCycleHint();
+      this.renderHintLine();
       this.syncGhost();
     }
   }

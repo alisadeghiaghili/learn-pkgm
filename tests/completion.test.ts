@@ -115,3 +115,41 @@ describe('TabCompleter', () => {
     expect(input.value).toBe('zzz qqq');
   });
 });
+
+describe('TabCompleter hint (learn-dvc parity)', () => {
+  it('setHint shows the Next line in the hint element', () => {
+    const { hint, completer } = setup();
+    completer.setHint('uv sync');
+    expect(hint.hidden).toBe(false);
+    expect(hint.textContent).toContain('uv sync');
+  });
+
+  it('the hint word is offered ahead of the library candidates', () => {
+    const { input, completer } = setup();
+    completer.setHint('uv sync');
+    type(input, 'uv ');
+    pressTab(input);
+    // Library order would offer 'venv' first; the hint wins.
+    expect(input.value).toBe('uv sync');
+  });
+
+  it('Tab on empty input types the hint first word', () => {
+    const { input, completer } = setup();
+    completer.setHint('pip install requests');
+    pressTab(input);
+    expect(input.value).toBe('pip');
+  });
+
+  it('the hint line returns after Esc clears a cycle preview', () => {
+    const { input, hint, completer } = setup();
+    completer.setHint('uv sync');
+    type(input, 'uv ');
+    pressTab(input); // 'sync' — cycle of 8 next-words opens
+    pressTab(input); // 'venv' — preview line visible
+    expect(hint.textContent).toContain('Tab word');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(input.value).toBe('');
+    expect(hint.textContent).toContain('uv sync');
+    expect(hint.hidden).toBe(false);
+  });
+});
