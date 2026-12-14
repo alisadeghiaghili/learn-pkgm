@@ -12,7 +12,7 @@ roadmap phase in `docs/PKG-SYLLABUS-COVERAGE.md`; this page mirrors them.
 | J3 | Read & write every artifact format (requirements.txt, pyproject, uv.lock, poetry.lock, environment.yml, dev groups) | deps-02/04, adv-01/03, uv-03/04/06/08, conda-03/04, p-02/03/04, uv-14 | 🟢 |
 | J4 | Diagnose & repair broken / drifted envs | pip-05, deps-06/07/11, uv-11, pip-10, adv-06 | 🟢 |
 | J5 | Reproduce an env on a fresh machine / CI from the artifact alone | adv-06, sec-01, uv-13, cap-01 | 🟢 |
-| J6 | Choose the right tool per job (venv/pip, conda, uv, poetry, pipx/uv tool) | x-01/02/03/05, adv-07/09, p-series, cap-03 | 🟡 — poetry vs uv taught (x-02/x-03/x-05); pdm/pipenv deferred (PEP 582 model) |
+| J6 | Choose the right tool per job (venv/pip, conda, uv, poetry, pipx/uv tool) | x-01/02/03/05, adv-07/09, p-series, cap-03 | 🟡 — poetry vs uv taught (x-02/x-03/x-05); pdm/pipenv/pixi deferred on scope priority |
 | J7 | Keep envs healthy (orphans, outdated, upkeep, audits) | pip-04/09, conda-05/07, adv-08/11, uv-11/14, sec-06 | 🟢 |
 | J8 | Manage Python versions | adv-05, conda-01, uv-12 | 🟡 — interpreter fetching narrative only |
 | J9 | Supply-chain safety (hashes, typosquat, audit, attestations, confusion) | sec-01..07, pip-08 | 🟢 |
@@ -30,9 +30,10 @@ Read this before calling yourself a graduate of the *real world*:
 - **Private registry infrastructure** — devpi/Nexus/Artifactory, auth, enterprise proxies.
 - **Platform scar tissue** — OS-specific activation quirks beyond the taught three forms,
   wheel ABI/platform tags, musl vs glibc, Windows `py` launcher edge cases.
-- **Publishing** — twine/build/upload/PyPI trust (deliberate scope boundary; a future
-  separate course).
-- **Resolver backtracking** — taught *by hand* (deps-11), not simulated in the engine.
+- **Publishing** — twine/build/upload/PyPI trust (deliberate scope boundary; planned for
+  Phase 9).
+- **Resolver backtracking** — currently taught *by hand* (deps-11); engine backtracking
+  planned for Phase 8.
 - **Concurrent/multi-user environments** and team-scale lockfile merge conflicts.
 
 A simulator gets you to ~90% of daily package-management work fluently. The last 10% is
