@@ -1,0 +1,135 @@
+/**
+ * Extended Level Pack (Phase 18).
+ *
+ * Eight real-world scenarios powered by the Phase 9–17 engines:
+ * - Build & Publish (uv build, twine check, uv publish --oidc)
+ * - Binary Wheels & Alpine musl compatibility (wheel check)
+ * - Pixi hybrid conda-forge + PyPI manifests
+ * - Multi-stage uv Dockerfiles
+ * - Real-world error diagnosis (PEP 668), tool advisor, and supply-chain policy audits
+ */
+
+import type { LevelDefinition } from '../core/types';
+
+export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
+  {
+    id: 'build-01',
+    series: 'advanced',
+    name: 'Build & verify sdist + wheel',
+    difficulty: 2,
+    par: 2,
+    instructions:
+      'Build both a source distribution (sdist) and a pure-Python wheel from pyproject.toml using `uv build`, then validate the distribution metadata with `twine check`.',
+    start: {
+      files: {
+        pyprojectToml: {
+          name: 'demo-pkg',
+          dependencies: ['requests'],
+          requiresPython: '>=3.11',
+        },
+      },
+    },
+    goal: { envs: [] },
+    hint: 'Run `uv build` first, then `twine check`.',
+    solution: ['uv build', 'twine check'],
+  },
+  {
+    id: 'build-02',
+    series: 'advanced',
+    name: 'Trusted Publishing to TestPyPI',
+    difficulty: 3,
+    par: 2,
+    instructions:
+      'Build your package and publish it to TestPyPI using OIDC Trusted Publishing (no long-lived API tokens).',
+    start: {
+      files: {
+        pyprojectToml: {
+          name: 'demo-pkg',
+          dependencies: ['requests'],
+          requiresPython: '>=3.11',
+        },
+      },
+    },
+    goal: { envs: [] },
+    hint: 'Use `uv publish --testpypi --oidc` after `uv build`.',
+    solution: ['uv build', 'uv publish --testpypi --oidc'],
+  },
+  {
+    id: 'wheel-01',
+    series: 'advanced',
+    name: 'Why Alpine compiles NumPy from source',
+    difficulty: 3,
+    par: 1,
+    instructions:
+      'Check whether `numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` is compatible with an Alpine Linux container (`--alpine`, musl libc).',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `wheel check numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl --alpine`.',
+    solution: ['wheel check numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl --alpine'],
+  },
+  {
+    id: 'pixi-01',
+    series: 'conda',
+    name: 'Hybrid conda-forge + PyPI with Pixi',
+    difficulty: 2,
+    par: 2,
+    instructions:
+      'Initialize a Pixi manifest for `sci-lab` and add a PyPI dependency (`fastapi`) alongside conda-forge packages.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Use `pixi init sci-lab` and `pixi add fastapi --pypi`.',
+    solution: ['pixi init sci-lab', 'pixi add fastapi --pypi'],
+  },
+  {
+    id: 'docker-01',
+    series: 'uv',
+    name: 'Production multi-stage uv Dockerfile',
+    difficulty: 2,
+    par: 1,
+    instructions:
+      'Generate a hardened, layer-cached multi-stage Dockerfile for a `uv` project using `python:3.12-slim` and `uv sync --frozen --no-dev`.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `docker init-uv`.',
+    solution: ['docker init-uv'],
+  },
+  {
+    id: 'ops-01',
+    series: 'cross-tool',
+    name: 'Diagnose PEP 668 externally-managed-environment',
+    difficulty: 2,
+    par: 1,
+    instructions:
+      'Debian/Ubuntu refuses `pip install` into system Python with `externally-managed-environment`. Diagnose the safe fix without using `--break-system-packages`.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `diagnose externally-managed-environment`.',
+    solution: ['diagnose externally-managed-environment'],
+  },
+  {
+    id: 'advise-01',
+    series: 'cross-tool',
+    name: 'Choose the right tool for native C/CUDA stacks',
+    difficulty: 1,
+    par: 1,
+    instructions:
+      'Ask the packaging tool advisor which modern manager fits a team that needs non-Python native libraries (C/CUDA/GDAL).',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `advise --native`.',
+    solution: ['advise --native'],
+  },
+  {
+    id: 'sec-08',
+    series: 'security',
+    name: 'Audit supply-chain policy & dependency confusion',
+    difficulty: 4,
+    par: 1,
+    instructions:
+      'Run the supply-chain policy auditor on a suspicious install of `request` with `--extra-index-url` to catch both typosquatting and dependency-confusion risk.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `audit-policy request --extra-index-url`.',
+    solution: ['audit-policy request --extra-index-url'],
+  },
+];
