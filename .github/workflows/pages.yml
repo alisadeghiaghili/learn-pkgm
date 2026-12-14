@@ -41,32 +41,85 @@ jobs:
         run: npm run build
 
       - name: Bake visitor count into dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Optional PAT (repo scope) for the traffic API — GITHUB_TOKEN is
+          # tried first and the step degrades gracefully when it is refused.
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
         run: |
           set -u
-          # abacus.jasoncameron.dev is the live counter backend (the same
-          # service learn-sql uses). visitorbadge.io — the previous source —
-          # answers 403 to datacenter clients behind a Cloudflare gate, so CI
-          # could never read it; abacus answers 200 with CORS `*`.
+          # Three signals feed the same-origin counter.json the app falls back
+          # to when abacus.jasoncameron.dev is unreachable from a visitor's
+          # network (e.g. regional filtering of Cloudflare ranges in Iran):
+          #   1. abacus   — the live shared counter browsers HIT directly.
+          #                Reachable from CI even when filtered for visitors.
+          #   2. traffic  — GitHub Pages' own traffic stats (unique visitors in
+          #                the trailing 14-day window). The only signal that
+          #                sees visitors whose networks cannot reach abacus.
+          #   3. watermark — the already-deployed count, so the baked number
+          #                never drops when the 14-day window slides.
+          # The bake takes the strongest available signal.
+
+          # --- Signal 1: abacus ---
           url='https://abacus.jasoncameron.dev/get/alisadeghiaghili.github.io/learn-pkgm-unique-visitors'
+          abacus=""
           code=$(curl -sS -m 25 -o /tmp/vc-body -w '%{http_code}' "$url" 2>/dev/null) || code=000
           body=$(cat /tmp/vc-body 2>/dev/null || true)
           rm -f /tmp/vc-body
-          echo "counter service HTTP $code: ${body:0:120}"
-          count=""
+          echo "abacus HTTP $code: ${body:0:120}"
           if [ "$code" = "404" ]; then
-            count=0  # key never set yet — an honest zero
+            abacus=0  # key never set yet — an honest zero
           elif [ "$code" = "200" ]; then
             compact=$(printf '%s' "$body" | tr -d '[:space:]')
             if printf '%s' "$compact" | grep -Eq '"value"[[:space:]]*:[[:space:]]*[0-9]+'; then
-              count=$(printf '%s' "$compact" | sed -E 's/.*"value"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/')
+              v=$(printf '%s' "$compact" | sed -E 's/.*"value"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/')
+              case "$v" in ''|*[!0-9]*) ;; *) abacus=$v ;; esac
             fi
           fi
-          if [ -n "$count" ]; then
-            printf '{"count":%s,"source":"abacus.jasoncameron.dev","bakedAt":"%s"}\n' \
-              "$count" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/counter.json
-            echo "Baked visitor count: $count"
+
+          # --- Signal 2: GitHub Pages traffic (unique visitors, 14-day window) ---
+          traffic=""
+          token="${TRAFFIC_TOKEN:-${GH_TOKEN:-}}"
+          tcode=$(curl -sS -m 25 -o /tmp/tv-body -w '%{http_code}' \
+            -H "Authorization: Bearer ${token}" \
+            -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/${{ github.repository }}/traffic/views" 2>/dev/null) || tcode=000
+          tbody=$(cat /tmp/tv-body 2>/dev/null || true)
+          rm -f /tmp/tv-body
+          echo "traffic HTTP $tcode: ${tbody:0:120}"
+          if [ "$tcode" = "200" ]; then
+            # Top-level "uniques" only — strip the per-day "views" array first.
+            toplevel=$(printf '%s' "$tbody" | sed -E 's/,"views".*$//')
+            v=$(printf '%s' "$toplevel" | grep -oE '"uniques"[[:space:]]*:[[:space:]]*[0-9]+' | head -1 | grep -oE '[0-9]+$')
+            case "$v" in ''|*[!0-9]*) ;; *) traffic=$v ;; esac
+          fi
+
+          # --- Signal 3: watermark from the currently deployed counter.json ---
+          prev=""
+          pcode=$(curl -sS -m 25 -o /tmp/pv-body -w '%{http_code}' \
+            'https://alisadeghiaghili.github.io/learn-pkgm/counter.json' 2>/dev/null) || pcode=000
+          pbody=$(cat /tmp/pv-body 2>/dev/null || true)
+          rm -f /tmp/pv-body
+          if [ "$pcode" = "200" ]; then
+            v=$(printf '%s' "$pbody" | grep -oE '"count"[[:space:]]*:[[:space:]]*[0-9]+' | head -1 | grep -oE '[0-9]+$')
+            case "$v" in ''|*[!0-9]*) ;; *) prev=$v ;; esac
+          fi
+
+          # --- Bake the strongest available signal ---
+          best=""; sources=""
+          for pair in "abacus:$abacus" "github-traffic:$traffic" "watermark:$prev"; do
+            name=${pair%%:*}; v=${pair#*:}
+            [ -n "$v" ] || continue
+            sources="${sources:+$sources+}$name"
+            if [ -z "$best" ] || [ "$v" -gt "$best" ]; then best=$v; fi
+          done
+
+          if [ -n "$best" ]; then
+            printf '{"count":%s,"source":"%s","bakedAt":"%s"}\n' \
+              "$best" "$sources" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/counter.json
+            echo "Baked visitor count: $best (sources: $sources)"
           else
-            echo "::warning::counter service unreachable (HTTP $code); shipping without a fresh count"
+            echo "::warning::no counter signal available (abacus HTTP $code, traffic HTTP $tcode, watermark HTTP $pcode); shipping without a fresh count"
           fi
 
       - name: Upload artifact

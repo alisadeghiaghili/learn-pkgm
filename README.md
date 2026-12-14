@@ -12,9 +12,14 @@ but the state is Python environments and dependency graphs instead of commits.
 > visit from a browser each day, the app bumps the counter once with a `HIT`;
 > subsequent loads on the same day read the shared number with a read-only
 > `GET`. No personal data is collected or stored by LearnPkgM, and if the live
-> service is blocked or unreachable (e.g. by an ad-blocker or when offline),
+> service is blocked or unreachable (e.g. by an ad-blocker, when offline, or
+> when Cloudflare — which fronts abacus — is filtered on the visitor's network),
 > the counter degrades gracefully to a build-time snapshot (`counter.json`) and
-> the locally cached count.
+> the locally cached count. The snapshot is baked by the deploy workflow as the
+> strongest of three signals: the live abacus count read from CI, the
+> repository's GitHub Pages traffic stats (unique visitors in a 14-day window —
+> the only source that sees visitors whose networks cannot reach abacus), and
+> the previously baked value so the fallback never drops.
 
 ## Why
 

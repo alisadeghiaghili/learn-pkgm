@@ -12,11 +12,15 @@
  * request) and `get` (already counted today, read-only); if the increment
  * fails, the previous stamp is restored so it can be retried later today.
  *
- * Fallbacks when the live service is unreachable (e.g. regional filtering):
- * the deploy workflow bakes the last known raw count into `counter.json`
- * next to the app (same origin, always reachable). Per product decision the
- * counter starts at SEED_COUNT (added as an offset to the raw backend count,
- * so the very first Abacus hit moves the display from 11 to 12).
+ * Fallbacks when the live service is unreachable (e.g. regional filtering of
+ * Cloudflare ranges, which blocks abacus for many visitors in Iran): the
+ * deploy workflow bakes a snapshot into `counter.json` next to the app (same
+ * origin, always reachable) as the strongest of three signals — the live
+ * abacus count read from CI, GitHub Pages traffic uniques (14-day window, the
+ * only signal that sees filtered-network visitors), and the previously baked
+ * value so the fallback never drops. Per product decision the counter starts
+ * at SEED_COUNT (added as an offset to the raw backend count, so the very
+ * first Abacus hit moves the display from 11 to 12).
  */
 
 const STORAGE_KEY = 'learn-pkgm:visitors:v1';
