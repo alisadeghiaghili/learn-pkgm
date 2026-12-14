@@ -644,6 +644,64 @@ button:focus-visible,
   color: #0f1419;
 }
 
+/* ── Lesson dialog (learn-sql DialogModal parity) ── */
+.modal-header-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lesson-step-meta {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.lesson-modal .modal-body p {
+  font-family: var(--sans);
+  font-size: 13px;
+}
+
+.lesson-callout {
+  background: rgba(245, 165, 36, 0.08);
+  border-inline-start: 3px solid var(--accent);
+  padding: 9px 12px;
+  border-radius: 5px;
+  margin: 10px 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.lesson-callout.warning {
+  background: rgba(255, 107, 107, 0.1);
+  border-inline-start-color: var(--danger);
+}
+
+.lesson-callout.tip {
+  background: rgba(91, 141, 239, 0.1);
+  border-inline-start-color: var(--uv);
+}
+
+.lesson-list {
+  margin: 6px 0 10px;
+  padding-inline-start: 20px;
+}
+
+.lesson-list li {
+  margin-bottom: 5px;
+  line-height: 1.5;
+}
+
+.lesson-modal .modal-body code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
 .pick-challenge-p {
   color: var(--muted);
   font-size: 13px;

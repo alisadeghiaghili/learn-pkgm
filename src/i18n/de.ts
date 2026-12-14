@@ -48,6 +48,11 @@ export const de: Catalog = {
     solvedLabel: 'gelöst',
     difficultyOf: 'Schwierigkeit {n} von 5',
     close: 'Schließen',
+    stepOf: 'Schritt',
+    of: 'von',
+    back: 'Zurück',
+    next: 'Weiter',
+    start: 'Herausforderung starten',
   },
   series: {
     'pip-basics': {

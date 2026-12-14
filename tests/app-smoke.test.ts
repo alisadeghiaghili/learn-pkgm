@@ -178,6 +178,70 @@ describe('App shell — house-style toolbar', () => {
     expect(document.documentElement.dir).toBe('ltr');
     expect(root.querySelector('#level-title')?.textContent).toBe('sandbox');
   });
+
+  it('lesson opens a stepped dialog like learn-sql (counter, back/next/start)', () => {
+    const root = mountApp();
+    startLevelFromModal(root, 'pip-01');
+    (root.querySelector('#btn-lesson') as HTMLButtonElement).click();
+
+    const backdrop = root.querySelector('#lesson-backdrop');
+    expect(backdrop).toBeTruthy();
+    const modal = backdrop?.querySelector('.modal.lesson-modal');
+    expect(modal).toBeTruthy();
+    // Header: level title + step counter + close button. pip-01's brief has
+    // two blocks (the trailing "Commands:" note merges into the mission step).
+    expect(modal?.querySelector('.modal-header h2')?.textContent).toBe('Hello, venv');
+    expect(modal?.querySelector('.lesson-step-meta')?.textContent).toBe('Step 1 of 2');
+    // Step 1 is the intro paragraph; the numbered mission + command are step 2.
+    expect(modal?.querySelector('.modal-body p')).toBeTruthy();
+    expect(modal?.querySelector('.modal-body ol.lesson-list')).toBeNull();
+    // First step: only the primary "Next" button.
+    let footerBtns = modal?.querySelectorAll('.modal-footer button');
+    expect(footerBtns).toHaveLength(1);
+    expect(footerBtns?.[0].textContent).toBe('Next');
+    (footerBtns?.[0] as HTMLButtonElement).click();
+    expect(modal?.querySelector('.lesson-step-meta')?.textContent).toBe('Step 2 of 2');
+    // Step 2 renders the markdown mission: numbered list + inline code.
+    expect(modal?.querySelector('.modal-body ol.lesson-list')).toBeTruthy();
+    expect(modal?.querySelector('.modal-body code')).toBeTruthy();
+    // Last step: "Back" + the primary start button, which closes the dialog.
+    footerBtns = modal?.querySelectorAll('.modal-footer button');
+    expect(footerBtns).toHaveLength(2);
+    expect(footerBtns?.[0].textContent).toBe('Back');
+    expect(footerBtns?.[1].textContent).toBe('Start Challenge');
+    (footerBtns?.[1] as HTMLButtonElement).click();
+    expect(root.querySelector('#lesson-backdrop')).toBeNull();
+  });
+
+  it('`lesson` / `objective` meta commands open the dialog; Escape closes it', () => {
+    const root = mountApp();
+    startLevelFromModal(root, 'pip-01');
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+    const type = (cmd: string) => {
+      input.value = cmd;
+      input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    };
+    type('lesson');
+    expect(root.querySelector('#lesson-backdrop')).toBeTruthy();
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(root.querySelector('#lesson-backdrop')).toBeNull();
+    type('objective');
+    expect(root.querySelector('#lesson-backdrop')).toBeTruthy();
+    // Backdrop click also closes it (levels-modal pattern).
+    (root.querySelector('#lesson-backdrop') as HTMLElement).click();
+    expect(root.querySelector('#lesson-backdrop')).toBeNull();
+  });
+
+  it('fa mode renders the lesson dialog RTL with Persian copy', () => {
+    const root = mountApp();
+    (root.querySelector('[data-lang="fa"]') as HTMLButtonElement).click();
+    startLevelFromModal(root, 'pip-01');
+    (root.querySelector('#btn-lesson') as HTMLButtonElement).click();
+    const modal = root.querySelector('#lesson-backdrop .modal.lesson-modal') as HTMLElement;
+    expect(modal.style.direction).toBe('rtl');
+    expect(modal?.querySelector('.lesson-step-meta')?.textContent).toBe('گام 1 از 2');
+    expect(modal?.querySelector('.modal-body')?.textContent).toContain('پایتون');
+  });
 });
 
 describe('App shell — WP-F UX', () => {

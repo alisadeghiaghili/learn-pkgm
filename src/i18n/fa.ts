@@ -48,6 +48,11 @@ export const fa: Catalog = {
     solvedLabel: 'حل شد',
     difficultyOf: 'درجه سختی: {n} از ۵',
     close: 'بستن',
+    stepOf: 'گام',
+    of: 'از',
+    back: 'قبلی',
+    next: 'بعدی',
+    start: 'شروع حل تمرین',
   },
   series: {
     'pip-basics': {

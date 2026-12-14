@@ -56,6 +56,12 @@ export interface UiCopy {
   solvedLabel: string;
   difficultyOf: string;
   close: string;
+  // lesson dialog (learn-sql DialogModal parity)
+  stepOf: string;
+  of: string;
+  back: string;
+  next: string;
+  start: string;
 }
 
 /** Localized series title/blurb override for the levels modal. */

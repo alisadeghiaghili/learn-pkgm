@@ -49,5 +49,10 @@ export const en: Catalog = {
     solvedLabel: 'solved',
     difficultyOf: 'Difficulty {n} of 5',
     close: 'Close',
+    stepOf: 'Step',
+    of: 'of',
+    back: 'Back',
+    next: 'Next',
+    start: 'Start Challenge',
   },
 };

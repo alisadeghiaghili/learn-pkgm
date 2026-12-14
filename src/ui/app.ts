@@ -5,8 +5,9 @@
  * buttons, visitor counter (between Sandbox and Help), help, GitHub and the
  * support dropdown — the same toolbar grouping as learn-sql.
  * Levels live in the learn-sql-style levels modal; the old right-hand rail
- * panel was removed (goal/hint/solution are terminal meta commands).
- * Engine wiring is unchanged.
+ * panel was removed (goal/hint/solution are terminal meta commands). The
+ * lesson button / `lesson` command opens the learn-sql-style stepped lesson
+ * dialog (ui/lesson-modal.ts). Engine wiring is unchanged.
  */
 
 import type { LevelDefinition, ProjectState } from '../core/types';
@@ -18,6 +19,7 @@ import { LEVELS, SERIES, getLevel } from '../levels/levels';
 import { renderGraph } from '../viz/graph';
 import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor, seriesCopyFor } from '../i18n';
 import { loadVisitorCount, readCachedCount, SEED_COUNT } from './visitor-counter';
+import { LessonModal, lessonStepsFromInstructions } from './lesson-modal';
 
 const GH_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
 const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
@@ -46,6 +48,7 @@ export class App {
   private bestCounts: Record<string, number> = loadBest();
   private sessionRestored = false;
   private globalEventsBound = false;
+  private lessonModal: LessonModal | null = null;
 
   constructor(private root: HTMLElement) {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
@@ -56,6 +59,8 @@ export class App {
 
   /** (Re)build the DOM. Called once at start and again on language switch. */
   private mount(): void {
+    // mount() wipes root.innerHTML — any open lesson dialog goes with it.
+    this.lessonModal = null;
     this.root.innerHTML = this.shellHtml();
     this.bind();
     if (!this.sessionRestored) {
@@ -261,6 +266,7 @@ export class App {
           this.closeSupport();
           this.closeNav();
           this.closeLevelsModal();
+          this.closeLessonModal();
         }
       });
     }
@@ -346,11 +352,19 @@ export class App {
     }
     const lv = this.level;
     const copy = this.lvCopy(lv);
-    this.println(`— level ${lv.id}: ${copy.name} —`, 'meta');
-    this.println('', 'out');
-    for (const line of copy.instructions.split('\n')) {
-      this.println(line, 'out');
-    }
+    // learn-sql DialogModal parity: the lesson is a stepped dialog (back /
+    // next / start + step counter), not terminal spam.
+    this.closeLessonModal();
+    this.lessonModal = new LessonModal(this.root, {
+      title: copy.name,
+      steps: lessonStepsFromInstructions(copy.instructions),
+    });
+    this.lessonModal.open();
+  }
+
+  private closeLessonModal(): void {
+    this.lessonModal?.close();
+    this.lessonModal = null;
   }
 
   private toggleNav(): void {
@@ -505,6 +519,7 @@ export class App {
       this.println('', 'out');
       this.println('  levels          open the level browser', 'out');
       this.println('  level <id>      start a level (e.g. level pip-01)', 'out');
+      this.println('  lesson          open the lesson dialog (same as `objective`)', 'out');
       this.println('  goal            show goal checklist', 'out');
       this.println('  hint            show a hint for the current level', 'out');
       this.println('  solution        reveal the reference solution', 'out');
@@ -524,6 +539,11 @@ export class App {
     if (lower === 'levels') {
       this.openLevelsModal();
       this.println('Level browser opened →', 'meta');
+      return 'handled';
+    }
+
+    if (lower === 'lesson' || lower === 'objective') {
+      this.replayLesson();
       return 'handled';
     }
 
