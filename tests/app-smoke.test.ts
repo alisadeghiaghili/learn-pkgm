@@ -495,6 +495,20 @@ describe('App shell — WP-F UX', () => {
 });
 
 describe('OS picker (learn-sql dialect-modal parity)', () => {
+  it('the OS button sits where the dialect button sits in learn-sql — right before lesson', () => {
+    const root = mountApp();
+    const order = [...root.querySelectorAll<HTMLButtonElement>('#nav-drawer [data-action]')].map(
+      (b) => b.dataset.action,
+    );
+    // learn-sql drawer: levels · practice · dialect · lesson · goal · hint ·
+    // solution · undo … — learn-pkgm has no practice button, so OS takes the
+    // slot directly before lesson.
+    const osIdx = order.indexOf('os');
+    expect(osIdx, 'os button in drawer').toBeGreaterThan(-1);
+    expect(order[osIdx + 1]).toBe('lesson');
+    expect(order.indexOf('levels')).toBeLessThan(osIdx);
+  });
+
   function typeLine(root: HTMLElement, line: string): void {
     const input = root.querySelector('#term-input') as HTMLInputElement;
     input.value = line;

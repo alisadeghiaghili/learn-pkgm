@@ -44,7 +44,8 @@ Linear-style game shell — not a docs site, not a marketing page.
 - 12-column mental grid, 16px rhythm
 - Top HUD: brand · level title · language menu · hamburger nav drawer (the
   learn-sql grouping — level actions live in the drawer, not the HUD; the OS
-  picker button sits beside them, learn-sql dialect-modal parity)
+  picker button holds the slot the dialect button holds in learn-sql: right
+  after the top-level nav, before lesson)
 - Body: terminal | viz canvas (the level rail was removed — goal/hint/solution
   are terminal meta commands and the levels modal)
 - Dense but breathable; max one primary action per panel

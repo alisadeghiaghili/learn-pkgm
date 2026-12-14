@@ -4,6 +4,16 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.13.2 — 2026-12-14
+
+### Changed
+
+- **OS button moved to the dialect button's exact slot** — learn-sql's nav
+  drawer order is levels · practice · **dialect** · lesson · goal · …, so the
+  OS picker now sits right after levels and directly before lesson (it was
+  after solution). Position-asserted in `tests/app-smoke.test.ts`. DESIGN.md
+  layout note synced.
+
 ## v1.13.1 — 2026-12-14
 
 ### Fixed

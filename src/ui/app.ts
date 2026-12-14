@@ -151,11 +151,13 @@ export class App {
           </button>
           <div class="nav-drawer" id="nav-drawer" hidden>
             <button type="button" data-action="levels">${escapeHtml(u.levels)}</button>
+            <!-- OS picker takes the slot the dialect button holds in learn-sql:
+                 right after the top-level nav, before lesson. -->
+            <button type="button" data-action="os" id="btn-os">${escapeHtml(u.osBtn)}</button>
             <button type="button" data-action="lesson" id="btn-lesson">${escapeHtml(u.lesson)}</button>
             <button type="button" data-action="goal" id="btn-goal">${escapeHtml(u.goal)}</button>
             <button type="button" data-action="hint" id="btn-hint">${escapeHtml(u.hint)}</button>
             <button type="button" data-action="solution" id="btn-solution">${escapeHtml(u.solution)}</button>
-            <button type="button" data-action="os" id="btn-os">${escapeHtml(u.osBtn)}</button>
             <button type="button" class="nav-btn-undo" data-action="undo" id="btn-undo">${escapeHtml(u.undo)}</button>
             <button type="button" data-action="reset">${escapeHtml(u.reset)}</button>
             <button type="button" data-action="sandbox" id="btn-sandbox">${escapeHtml(u.sandboxBtn)}</button>

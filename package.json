@@ -1,6 +1,6 @@
 {
   "name": "learn-pkgm",
-  "version": "1.13.1",
+  "version": "1.13.2",
   "description": "Interactive package & environment management tutorial for pip, conda, and uv",
   "type": "module",
   "scripts": {
