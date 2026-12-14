@@ -1,0 +1,151 @@
+/**
+ * Extended terminal command router (Phase 17).
+ *
+ * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
+ * `docker`, `troubleshoot`, `advisor`, `supply-chain`) to interactive
+ * terminal commands without modifying the core command executor.
+ */
+
+import { recommendTool } from '../core/advisor';
+import { generateUvDockerfile } from '../core/docker';
+import { addPixiDependency, initPixiManifest, renderPixiToml } from '../core/pixi';
+import { buildArtifacts, checkDistributions, simulatePublish } from '../core/publish';
+import { auditSupplyChain } from '../core/supply-chain';
+import { diagnosePackagingError } from '../core/troubleshoot';
+import { checkWheelCompatibility, parseWheelFilename } from '../core/wheels';
+import type { State } from '../core/types';
+
+export interface ExtendedCommandResult {
+  handled: boolean;
+  ok: boolean;
+  lines: string[];
+}
+
+/** Try to execute a Phase 9–16 extended terminal command. */
+export function runExtendedCommand(line: string, state: State): ExtendedCommandResult {
+  const trimmed = line.trim();
+  if (!trimmed) return { handled: false, ok: true, lines: [] };
+  const tokens = trimmed.split(/\s+/);
+  const [cmd, sub, ...rest] = tokens;
+
+  // 1. uv build / twine check / uv publish
+  if (cmd === 'uv' && sub === 'build') {
+    const res = buildArtifacts(state.files);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+  if (cmd === 'twine' && sub === 'check') {
+    const built = buildArtifacts(state.files);
+    if (!built.ok) return { handled: true, ok: false, lines: built.lines };
+    const checked = checkDistributions(built.artifacts);
+    return { handled: true, ok: checked.ok, lines: checked.lines };
+  }
+  if (cmd === 'uv' && sub === 'publish') {
+    const built = buildArtifacts(state.files);
+    if (!built.ok) return { handled: true, ok: false, lines: built.lines };
+    const target = rest.includes('--testpypi') ? 'testpypi' : 'pypi';
+    const auth = rest.includes('--oidc') ? 'oidc' : rest.includes('--token') ? 'token' : 'none';
+    const pub = simulatePublish(built.artifacts, { target, auth });
+    return { handled: true, ok: pub.ok, lines: pub.lines };
+  }
+
+  // 2. wheel check <filename> [--alpine] [--macos] [--windows]
+  if (cmd === 'wheel' && sub === 'check' && rest[0]) {
+    const wheel = parseWheelFilename(rest[0]);
+    if (!wheel) {
+      return { handled: true, ok: false, lines: [`Invalid wheel filename: "${rest[0]}"`] };
+    }
+    const os = rest.includes('--windows') ? 'windows' : rest.includes('--macos') ? 'macos' : 'linux';
+    const libc = rest.includes('--alpine') ? 'musl' : 'glibc';
+    const match = checkWheelCompatibility(wheel, { python: '3.12', os, libc });
+    return {
+      handled: true,
+      ok: match.compatible,
+      lines: [
+        `Wheel: ${wheel.filename} (${wheel.pythonTag}-${wheel.abiTag}-${wheel.platformTag})`,
+        `Target: Python 3.12 on ${os} (${libc})`,
+        `${match.compatible ? 'COMPATIBLE' : 'INCOMPATIBLE'}: ${match.reason}`,
+      ],
+    };
+  }
+
+  // 3. pixi init <name>
+  if (cmd === 'pixi' && sub === 'init') {
+    const m = initPixiManifest(rest[0] ?? 'my-sci-app');
+    return { handled: true, ok: true, lines: renderPixiToml(m).trimEnd().split('\n') };
+  }
+  if (cmd === 'pixi' && sub === 'add' && rest[0]) {
+    const pypi = rest.includes('--pypi');
+    const pkg = rest.find((t) => !t.startsWith('--')) ?? 'numpy';
+    const m = addPixiDependency(initPixiManifest('app'), pkg, '>=1.0', { pypi });
+    return { handled: true, ok: true, lines: renderPixiToml(m).trimEnd().split('\n') };
+  }
+
+  // 4. docker init-uv
+  if (cmd === 'docker' && sub === 'init-uv') {
+    return {
+      handled: true,
+      ok: true,
+      lines: generateUvDockerfile().trimEnd().split('\n'),
+    };
+  }
+
+  // 5. diagnose <error text...>
+  if (cmd === 'diagnose') {
+    const symptom = tokens.slice(1).join(' ');
+    const report = diagnosePackagingError(symptom);
+    return {
+      handled: true,
+      ok: report.id !== 'unknown',
+      lines: [
+        `[${report.id}] ${report.title}`,
+        `Cause: ${report.cause}`,
+        ...report.fixCommands.map((c) => `  Fix: ${c}`),
+        `Avoid: ${report.avoid}`,
+      ],
+    };
+  }
+
+  // 6. advise [--native] [--conda] [--monorepo] [--library] [--legacy]
+  if (cmd === 'advise') {
+    const rec = recommendTool({
+      needsNonPythonLibs: tokens.includes('--native'),
+      teamUsesConda: tokens.includes('--conda'),
+      monorepo: tokens.includes('--monorepo'),
+      isLibrary: tokens.includes('--library'),
+      hasLegacyRequirements: tokens.includes('--legacy'),
+      minimalZeroInstall: tokens.includes('--minimal'),
+    });
+    return {
+      handled: true,
+      ok: true,
+      lines: [
+        `Recommended tool: ${rec.tool}`,
+        rec.summary,
+        ...rec.starterCommands.map((c) => `  $ ${c}`),
+        `Tradeoff: ${rec.tradeoff}`,
+      ],
+    };
+  }
+
+  // 7. audit-policy <pkg...> [--extra-index-url]
+  if (cmd === 'audit-policy') {
+    const flags = tokens.slice(1);
+    const packages = flags.filter((t) => !t.startsWith('--'));
+    const findings = auditSupplyChain({
+      packages,
+      usesExtraIndexUrl: flags.includes('--extra-index-url'),
+      requireHashes: !flags.includes('--no-hashes'),
+      frozenCi: !flags.includes('--unfrozen'),
+    });
+    if (findings.length === 0) {
+      return { handled: true, ok: true, lines: ['Supply-chain policy: PASSED (0 findings).'] };
+    }
+    return {
+      handled: true,
+      ok: false,
+      lines: findings.map((f) => `[${f.severity.toUpperCase()}:${f.id}] ${f.message}`),
+    };
+  }
+
+  return { handled: false, ok: true, lines: [] };
+}
