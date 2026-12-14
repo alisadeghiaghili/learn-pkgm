@@ -96,6 +96,8 @@ export interface GoalPackage {
   requested?: boolean;
   /** When true, the package must NOT be installed (negative check). */
   absent?: boolean;
+  /** When defined, the installed package's editable flag must match (pip install -e .). */
+  editable?: boolean;
 }
 
 export interface GoalEnv {

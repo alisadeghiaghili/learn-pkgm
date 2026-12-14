@@ -6,7 +6,7 @@
  * one-off rules (e.g. "locked file must exist").
  */
 
-import type { LevelGoal, ProjectState, GoalEnv, GoalPackage } from './types';
+import type { LevelGoal, ProjectState, GoalEnv, GoalPackage, InstalledPackage } from './types';
 import { findEnv, getActiveEnv } from './state';
 import { normalizeName } from './registry';
 
@@ -111,7 +111,7 @@ export function compareGoal(state: ProjectState, goal: LevelGoal): CompareResult
 }
 
 function comparePackage(
-  installed: Record<string, { version: string; requested: boolean }>,
+  installed: Record<string, InstalledPackage>,
   gp: GoalPackage,
   goalEnv: GoalEnv,
 ): CompareResult['checks'] {
@@ -146,6 +146,14 @@ function comparePackage(
       label: `${label} (requested=${gp.requested})`,
       ok: false,
       detail: `requested=${inst.requested}`,
+    });
+    return checks;
+  }
+  if (gp.editable !== undefined && !!inst.editable !== gp.editable) {
+    checks.push({
+      label: `${label} (editable=${gp.editable})`,
+      ok: false,
+      detail: `editable=${!!inst.editable}`,
     });
     return checks;
   }
