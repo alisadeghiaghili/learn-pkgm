@@ -108,7 +108,8 @@ shows.
 ```
 src/
   core/       pure domain: types, registry, resolver, state, compare, os,
-              diff, export-shell, publish, wheels, pixi, workspace, docker
+              diff, export-shell, publish, wheels, pixi, workspace, docker,
+              troubleshoot, advisor, supply-chain
   commands/   parse + execute (pip / conda / uv / shell)
   levels/     level definitions (start + goal + solution)
   viz/        SVG environment cards + dependency DAG
@@ -123,7 +124,7 @@ tests/        vitest — engine, extended modules, and 74 level solutions
   and optional DFS backtracking with step-by-step `backtrackTrace` over a curated
   mock index so conflict drills work offline.
 
-## Extended Packaging Engines
+## Extended Packaging Engines (v1.14.0)
 
 Pure TypeScript domain modules shipped in `src/core/` with full Vitest coverage:
 
@@ -134,6 +135,9 @@ Pure TypeScript domain modules shipped in `src/core/` with full Vitest coverage:
 - **Pixi Cross-Ecosystem (`src/core/pixi.ts`)** — unified `conda-forge` + PyPI `pixi.toml` manifest rendering and multi-platform `pixi.lock` summaries.
 - **uv Workspaces & Monorepo (`src/core/workspace.ts`)** — `[tool.uv.workspace]` + `[tool.uv.sources]` rendering, topological build ordering, and cycle detection.
 - **Docker Linter & Multi-Stage Builder (`src/core/docker.ts`)** — diagnoses Python container pitfalls (layer-cache busting, Alpine `musl`, unfrozen installs, root user) and generates cache-friendly multi-stage `uv` Dockerfiles.
+- **Real-World Troubleshooting (`src/core/troubleshoot.ts`)** — diagnoses PEP 668 (`externally-managed-environment`), Jupyter kernel mismatches, wrong-env `ModuleNotFoundError`, and corporate proxy SSL errors.
+- **Tool Decision Advisor (`src/core/advisor.ts`)** — maps project constraints to `uv`, `pixi`, `conda`, or `pip+venv` with starter commands and tradeoffs.
+- **Supply-Chain Security Policy (`src/core/supply-chain.ts`)** — detects typosquatting (Levenshtein edit distance 1), `--extra-index-url` dependency confusion, missing hashes, and unfrozen CI installs.
 
 ## Teaching model
 

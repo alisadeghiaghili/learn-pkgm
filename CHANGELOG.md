@@ -34,11 +34,21 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 - **Python Dockerfile Linter & Multi-Stage `uv` Builder** (`src/core/docker.ts`):
   diagnoses layer-cache busting, Alpine `musl`, unfrozen installs, and root
   execution, and generates clean multi-stage `uv` Dockerfiles.
+- **Real-World Troubleshooting Engine** (`src/core/troubleshoot.ts`): diagnoses
+  PEP 668 (`externally-managed-environment`), Jupyter kernel mismatches,
+  wrong-env `ModuleNotFoundError`, and corporate proxy SSL errors.
+- **Packaging Tool Decision Advisor** (`src/core/advisor.ts`): maps project
+  constraints to `uv`, `pixi`, `conda`, or `pip+venv` with starter commands and
+  tradeoffs.
+- **Supply-Chain Security Policy Engine** (`src/core/supply-chain.ts`):
+  Levenshtein typosquatting detection, `--extra-index-url` dependency confusion
+  warnings, hash-pinning checks, and frozen CI checks.
 
 ### Fixed
 
 - **Documentation accuracy**: corrected PDM/PEP 582 deferral note, synced
-  `docs/GRADUATE-CHECKLIST.md`, `DESIGN.md` font notes, and `README.md`.
+  `docs/GRADUATE-CHECKLIST.md`, `DESIGN.md` font notes, `README.md`, and
+  bumped `package.json` to `1.14.0`.
 
 ## v1.13.2 — 2026-12-14
 
