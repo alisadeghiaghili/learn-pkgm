@@ -258,28 +258,64 @@ describe('App shell — WP-F UX', () => {
     expect(svg?.getAttribute('role')).toBe('img');
   });
 
-  it('shows onboarding on first run and hides after skip', () => {
+  it('shows the welcome landing card on boot (learn-sql / learn-dvc parity)', () => {
     const root = mountApp();
-    expect(root.querySelector('#onboarding')?.hasAttribute('hidden')).toBe(false);
-    (root.querySelector('[data-onb="skip"]') as HTMLButtonElement).click();
-    expect(root.querySelector('#onboarding')?.hasAttribute('hidden')).toBe(true);
-    expect(localStorage.getItem('learn-pkgm-onboarded')).toBe('1');
+    const backdrop = root.querySelector('#welcome-backdrop');
+    expect(backdrop).toBeTruthy();
+    const modal = backdrop?.querySelector('.modal.welcome-modal');
+    expect(modal).toBeTruthy();
+    expect(modal?.querySelector('.modal-header h2')?.textContent).toBe('Welcome to Learn PkgM');
+    const body = modal?.querySelector('.welcome-body')?.textContent ?? '';
+    // Product map: tracks, meta commands, level count, what-is, publisher.
+    expect(body).toContain('What is LearnPkgM?');
+    expect(body).toContain('uv');
+    expect(body).toContain(String(LEVELS.length));
+    expect(body).toContain('Ali Sadeghi Aghili');
+    // GitHub + support row (Buy Me a Coffee image button, CoffeeBede key button).
+    expect(
+      modal?.querySelector('a[href="https://github.com/alisadeghiaghili/learn-pkgm"]'),
+    ).toBeTruthy();
+    expect(modal?.querySelector('.support-actions img[alt="Buy me a coffee"]')).toBeTruthy();
+    expect(modal?.querySelector('.support-actions .kbd-btn')?.textContent).toContain('CoffeeBede');
+    // Footer mirrors the suite: sandbox (dismiss) + open levels (primary).
+    const footerBtns = modal?.querySelectorAll('.modal-footer button');
+    expect(footerBtns).toHaveLength(2);
+    expect(footerBtns?.[0]?.textContent).toBe('Sandbox');
+    expect(footerBtns?.[1]?.textContent).toBe('Open levels');
+    expect(footerBtns?.[1]?.classList.contains('primary')).toBe(true);
   });
 
-  it('onboarding does not reappear after being seen', () => {
+  it('welcome footer: "open levels" opens the levels modal, "sandbox" closes the card', () => {
     const root = mountApp();
-    (root.querySelector('[data-onb="skip"]') as HTMLButtonElement).click();
-    // manual remount (mountApp() would clear the onboarded flag)
+    (root.querySelector('[data-welcome="levels"]') as HTMLButtonElement).click();
+    expect(root.querySelector('#welcome-backdrop')).toBeNull();
+    expect(root.querySelector('#levels-backdrop')).toBeTruthy();
+    (root.querySelector('#levels-backdrop [data-close-levels]') as HTMLButtonElement).click();
+    expect(root.querySelector('#levels-backdrop')).toBeNull();
+
+    // Fresh mount: the sandbox button dismisses the card.
     document.body.innerHTML = '<div id="app"></div>';
     const root2 = document.querySelector('#app') as HTMLElement;
     new App(root2);
-    expect(root2.querySelector('#onboarding')?.hasAttribute('hidden')).toBe(true);
+    (root2.querySelector('[data-welcome="sandbox"]') as HTMLButtonElement).click();
+    expect(root2.querySelector('#welcome-backdrop')).toBeNull();
   });
 
-  it('onboarding start button launches pip-01', () => {
+  it('?NODEMO suppresses the welcome card (suite behaviour)', () => {
+    window.history.replaceState({}, '', '/?NODEMO');
+    try {
+      const root = mountApp();
+      expect(root.querySelector('#welcome-backdrop')).toBeNull();
+    } finally {
+      window.history.replaceState({}, '', '/');
+    }
+  });
+
+  it('welcome card shows once per load — a language switch must not re-open it', () => {
     const root = mountApp();
-    (root.querySelector('[data-onb="start"]') as HTMLButtonElement).click();
-    expect(root.querySelector('#level-title')?.textContent).toBe('Hello, venv');
+    expect(root.querySelector('#welcome-backdrop')).toBeTruthy();
+    (root.querySelector('[data-lang="fa"]') as HTMLButtonElement).click();
+    expect(root.querySelector('#welcome-backdrop')).toBeNull();
   });
 
   it('solving announces the next level in the terminal', () => {

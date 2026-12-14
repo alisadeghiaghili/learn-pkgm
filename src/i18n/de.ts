@@ -36,6 +36,31 @@ export const de: Catalog = {
     welcome2: 'Sandbox-Modus · tippe `help` · `levels` zum Starten',
     welcomeTry: 'Probier es: pip install flask==3.0.3',
     noLevelLesson: 'Kein Level aktiv — starte zuerst eines aus der Level-Liste.',
+    welcomeTitle: 'Welcome to Learn PkgM',
+    welcomeTitleHtml: 'Welcome to Learn <span>PkgM</span>',
+    welcomeIntro:
+      'Interaktives **Paketmanagement**-Tutorial — Sandbox + geführte Levels. Nichts hier kann deinen echten Rechner beschädigen.',
+    welcomeBoard:
+      'Das Board zeigt **Terminal → Umgebungsgraph**: du tippst echte `pip` / `conda` / `uv`-Befehle und siehst rechts, wie Umgebungen und Pakete sich bewegen.',
+    welcomeTracks:
+      '- pip & PyPI: `pip install`, Pins, Abhängigkeitsgraphen, `pip check`\n' +
+      '- venv: `python -m venv`, `activate` — Isolation pro Projekt\n' +
+      '- conda: `conda create`, `conda install` — Umgebungen und Nicht-Python-Binaries\n' +
+      '- uv: `uv venv`, `uv add`, `uv lock`, `uv sync` — das moderne Toolkit',
+    welcomeMeta:
+      'Meta: `levels`, `lesson`, `goal`, `hint`, `solution`, `undo`, `reset`, `sandbox`, `clear`.',
+    welcomeLevelsCount: (n) =>
+      `**${n}** Levels enthalten. Öffne Levels zum Starten oder bleib in der Sandbox.`,
+    welcomeWhat: '**Was ist LearnPkgM?**',
+    welcomeWhatBody:
+      'Eine Browser-Laborbank für Paketmanagement: du tippst echte `pip` / `conda` / `uv`-Befehle und siehst, wie Umgebungen, Abhängigkeitsbäume und Locks sich bewegen. Kein Install für den Tutorial-Kern nötig.',
+    welcomePublisher: '**Publisher**',
+    welcomePublisherBody:
+      'Veröffentlicht und gepflegt von **Ali Sadeghi Aghili** — Programmer, Data Engineer / Scientist, ML Engineer. [linktr.ee/aliaghili](https://linktr.ee/aliaghili)',
+    welcomeGithub: '- [GitHub — Quelle & Issues](https://github.com/alisadeghiaghili/learn-pkgm)',
+    welcomeCoffee: 'Buy Me a Coffee (unterstützt den Publisher):',
+    welcomeSandboxBtn: 'Sandbox',
+    welcomeOpenLevels: 'Levels öffnen',
     allLevelsTitle: 'Lehrplan & Level-Übersicht',
     pickChallenge: 'Wähle eine Challenge. Gelöste Level bleiben in diesem Browser gespeichert.',
     howToRead: 'SO LIEST DU EINE LEVEL-ZEILE',

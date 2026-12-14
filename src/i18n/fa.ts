@@ -36,6 +36,31 @@ export const fa: Catalog = {
     welcome2: 'حالت سندباکس · `help` را بنویسید · `levels` برای شروع یادگیری',
     welcomeTry: 'امتحان کنید: pip install flask==3.0.3',
     noLevelLesson: 'هیچ لولی فعال نیست — اول از فهرست لول‌ها یکی را شروع کنید.',
+    welcomeTitle: 'Welcome to Learn PkgM',
+    welcomeTitleHtml: 'Welcome to Learn <span>PkgM</span>',
+    welcomeIntro:
+      'آموزش تعاملی **مدیریت پکیج** — سندباکس + لول‌های هدایت‌شده. هیچ‌چیز اینجا نمی‌تواند سیستم واقعی شما را خراب کند.',
+    welcomeBoard:
+      'بورد **ترمینال → گراف محیط‌ها** را نشان می‌دهد: فرمان‌های واقعی‌شکل `pip` / `conda` / `uv` را تایپ می‌کنید و در سمت راست حرکت محیط‌ها و پکیج‌ها را می‌بینید.',
+    welcomeTracks:
+      '- pip و PyPI: `pip install`، پین کردن، گراف وابستگی‌ها، `pip check`\n' +
+      '- venv: `python -m venv`، `activate` — جداسازی به ازای هر پروژه\n' +
+      '- conda: `conda create`، `conda install` — محیط‌ها و باینری‌های غیرپایتون\n' +
+      '- uv: `uv venv`، `uv add`، `uv lock`، `uv sync` — جعبه‌ابزار مدرن',
+    welcomeMeta:
+      'متا: `levels`, `lesson`, `goal`, `hint`, `solution`, `undo`, `reset`, `sandbox`, `clear`.',
+    welcomeLevelsCount: (n) =>
+      `**${n}** لول گنجانده شده. برای شروع لول‌ها را باز کنید، یا در سندباکس بمانید.`,
+    welcomeWhat: '**LearnPkgM چیست؟**',
+    welcomeWhatBody:
+      'یک آزمایشگاه مرورگری برای مدیریت پکیج: فرمان‌های واقعی‌شکل `pip` / `conda` / `uv` تایپ می‌کنید و محیط‌ها، درخت‌های وابستگی و lockها را می‌بینید. برای هسته‌ی آموزش نصب لازم نیست.',
+    welcomePublisher: '**ناشر**',
+    welcomePublisherBody:
+      'انتشار و نگهداری توسط **علی صادقی عقیلی** — برنامه‌نویس، مهندس/دانشمند داده، مهندس ML. [linktr.ee/aliaghili](https://linktr.ee/aliaghili)',
+    welcomeGithub: '- [گیت‌هاب — سورس و ایشو](https://github.com/alisadeghiaghili/learn-pkgm)',
+    welcomeCoffee: 'Buy Me a Coffee (از ناشر حمایت می‌کند):',
+    welcomeSandboxBtn: 'سندباکس',
+    welcomeOpenLevels: 'باز کردن لول‌ها',
     allLevelsTitle: 'نقشه راه و فهرست لول‌ها',
     pickChallenge: 'یک لول را انتخاب کن. پیشرفت تو در حافظه مرورگر ذخیره می‌شود.',
     howToRead: 'راهنمای نشانه‌ها و نمادها',

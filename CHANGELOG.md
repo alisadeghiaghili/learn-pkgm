@@ -4,6 +4,22 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## Unreleased
+
+### Changed
+
+- **Welcome page now matches the learn-sql / learn-dvc suite**: the old
+  first-run-only English onboarding overlay is replaced by the suite landing
+  card (`ui/welcome.ts` — learn-sql `WelcomeDialog` / learn-dvc `showModal`
+  parity): fully localized (en/fa/de, RTL-aware) product map with the
+  Terminal → Environment-graph board description, tool tracks (pip & PyPI,
+  venv, conda, uv), meta commands, level count, "What is LearnPkgM?",
+  publisher block, GitHub link, and the support row (Buy Me a Coffee +
+  CoffeeBede). Footer actions mirror the suite: sandbox (dismiss) + open
+  levels (primary). Shown on boot unless the URL carries `?NODEMO` — the
+  suite-wide behaviour; it appears once per page load and never re-opens on
+  language switch. Escape and backdrop click also dismiss it.
+
 ## v1.3.0 — 2026-12-14
 
 ### Added

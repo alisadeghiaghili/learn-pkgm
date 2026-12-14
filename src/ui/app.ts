@@ -8,6 +8,9 @@
  * panel was removed (goal/hint/solution are terminal meta commands). The
  * lesson button / `lesson` command opens the learn-sql-style stepped lesson
  * dialog (ui/lesson-modal.ts). Engine wiring is unchanged.
+ * Boot shows the suite-style welcome landing card (ui/welcome.ts — learn-sql
+ * WelcomeDialog / learn-dvc showModal parity) unless the URL carries
+ * ?NODEMO, replacing the old first-run-only English onboarding overlay.
  */
 
 import type { LevelDefinition, ProjectState } from '../core/types';
@@ -21,12 +24,12 @@ import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor, s
 import { loadVisitorCount, readCachedCount, SEED_COUNT } from './visitor-counter';
 import { LessonModal, lessonStepsFromInstructions } from './lesson-modal';
 import { UiGuideModal } from './ui-guide';
+import { showWelcomeModal } from './welcome';
 
 const GH_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
 const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
 const COFFEEBEDE_URL = 'https://www.coffeebede.com/alisadeghiaghili';
 const SESSION_KEY = 'learn-pkgm-session';
-const ONBOARDED_KEY = 'learn-pkgm-onboarded';
 const BEST_KEY = 'learn-pkgm-best';
 
 // GitHub mark — identical path to learn-dvc / learn-sql toolbars.
@@ -51,6 +54,8 @@ export class App {
   private globalEventsBound = false;
   private lessonModal: LessonModal | null = null;
   private uiGuide: UiGuideModal | null = null;
+  /** The welcome card shows once per page load (a locale switch must not re-open it). */
+  private welcomeShown = false;
 
   constructor(private root: HTMLElement) {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
@@ -78,7 +83,7 @@ export class App {
     this.println(u.welcomeTry, 'out');
     this.focusInput();
     this.loadVisitorStat();
-    this.maybeShowOnboarding();
+    this.maybeShowWelcome();
   }
 
   private shellHtml(): string {
@@ -158,22 +163,6 @@ export class App {
         <span id="stat-par">${escapeHtml(u.par)}: —</span>
         <span id="stat-status">${escapeHtml(u.ready)}</span>
       </footer>
-      <div class="onboarding" id="onboarding" hidden>
-        <div class="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onb-title">
-          <h2 id="onb-title">Welcome to LearnPkgM</h2>
-          <p class="onb-lead">A simulator where package management is visible. Nothing here can break your real machine.</p>
-          <div class="onb-grid">
-            <div class="onb-item"><b>pip &amp; PyPI</b><p>pip installs Python packages from PyPI, the public registry. Pins, ranges and dependency graphs are its native language.</p></div>
-            <div class="onb-item"><b>venv</b><p>A virtualenv isolates one project's packages from every other project's. Activate it, and pip installs land there — nowhere else.</p></div>
-            <div class="onb-item"><b>conda</b><p>conda manages environments AND non-Python binaries (GDAL, CUDA…). It solves across languages; pip only sees Python.</p></div>
-            <div class="onb-item"><b>uv</b><p>The modern toolkit: a blazing pip-compatible installer, plus project mode with pyproject.toml and a real lockfile.</p></div>
-          </div>
-          <div class="onb-actions">
-            <button type="button" class="onb-start" data-onb="start">Start with level pip-01</button>
-            <button type="button" class="onb-skip" data-onb="skip">Explore the sandbox</button>
-          </div>
-        </div>
-      </div>
     `;
   }
 
@@ -271,38 +260,34 @@ export class App {
           this.closeLevelsModal();
           this.closeLessonModal();
           this.closeUiGuide();
+          this.closeWelcome();
         }
       });
     }
+  }
 
-    // Onboarding overlay (first run)
-    this.root.querySelectorAll<HTMLButtonElement>('[data-onb]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        try {
-          localStorage.setItem(ONBOARDED_KEY, '1');
-        } catch {
-          /* ignore */
-        }
-        this.$('onboarding').hidden = true;
-        if (btn.dataset.onb === 'start') {
-          const lv = getLevel('pip-01');
-          if (lv) this.startLevel(lv);
-        } else {
-          this.focusInput();
-        }
-      });
+  /**
+   * Welcome landing card (learn-sql / learn-dvc parity): shown on boot unless
+   * the URL carries ?NODEMO — the suite-wide behaviour. Once per page load;
+   * `mount()` re-renders on language switch, so the flag keeps it from
+   * popping over the learner mid-session.
+   */
+  private maybeShowWelcome(): void {
+    if (this.welcomeShown) return;
+    try {
+      if (new URLSearchParams(window.location.search).has('NODEMO')) return;
+    } catch {
+      /* URL API unavailable — show the welcome */
+    }
+    this.welcomeShown = true;
+    showWelcomeModal(this.root, {
+      onClose: () => this.focusInput(),
+      onOpenLevels: () => this.openLevelsModal(),
     });
   }
 
-  private maybeShowOnboarding(): void {
-    let seen = false;
-    try {
-      seen = localStorage.getItem(ONBOARDED_KEY) === '1';
-    } catch {
-      /* ignore */
-    }
-    if (seen) return;
-    this.$('onboarding').hidden = false;
+  private closeWelcome(): void {
+    this.root.querySelector('#welcome-backdrop')?.remove();
   }
 
   private toolbarAction(action: string): void {

@@ -43,6 +43,23 @@ export interface UiCopy {
   welcome2: string;
   welcomeTry: string;
   noLevelLesson: string;
+  // welcome dialog (learn-sql WelcomeDialog / learn-dvc showModal parity —
+  // boot landing card: product map, tracks, meta commands, publisher, support)
+  welcomeTitle: string;
+  welcomeTitleHtml: string;
+  welcomeIntro: string;
+  welcomeBoard: string;
+  welcomeTracks: string;
+  welcomeMeta: string;
+  welcomeLevelsCount: (n: number) => string;
+  welcomeWhat: string;
+  welcomeWhatBody: string;
+  welcomePublisher: string;
+  welcomePublisherBody: string;
+  welcomeGithub: string;
+  welcomeCoffee: string;
+  welcomeSandboxBtn: string;
+  welcomeOpenLevels: string;
   // levels modal (learn-sql LevelsModal parity)
   allLevelsTitle: string;
   pickChallenge: string;
