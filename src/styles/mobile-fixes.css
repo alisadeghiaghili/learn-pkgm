@@ -24,3 +24,131 @@
     line-height: 1.2;
   }
 }
+
+/* Inspector Modal (Phase 8c) — responsive desktop & mobile styling */
+.inspector-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.inspector-modal {
+  background: #161b22;
+  color: #e6edf3;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 680px;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.inspector-modal .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid #30363d;
+}
+
+.inspector-modal .modal-title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.inspector-modal .modal-close {
+  background: none;
+  border: none;
+  color: #e6edf3;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.inspector-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #30363d;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.inspector-tab {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #30363d;
+  background: #21262d;
+  color: #c9d1d9;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.inspector-tab[aria-selected='true'] {
+  background: #30363d;
+  color: #ffffff;
+  border-color: #8b949e;
+  font-weight: 600;
+}
+
+.inspector-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+  min-width: 0;
+}
+
+.inspector-panel .export-heading {
+  margin: 10px 0 6px;
+  font-size: 13px;
+  color: #8b949e;
+}
+
+.inspector-panel .export-code,
+.inspector-panel .diff-lines {
+  margin: 0 0 12px;
+  padding: 10px;
+  border-radius: 6px;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  color: #e6edf3;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-x: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.inspector-empty {
+  margin: 8px 0;
+  font-size: 13px;
+  color: #8b949e;
+}
+
+/* Mobile-safe Extended Lab grid */
+@media (max-width: 600px) {
+  .extended-levels-list {
+    grid-template-columns: 1fr !important;
+  }
+
+  .extended-lab-modal,
+  .inspector-modal {
+    max-height: 92dvh;
+    border-radius: 8px;
+  }
+}
