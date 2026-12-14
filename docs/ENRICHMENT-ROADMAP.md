@@ -9,8 +9,7 @@
 **Baseline (2026-12-14):** 40 levels · 7 series · fa/de/en with parity tests · 217 tests green ·
 topic-based coverage: 🟢 41 / 🟡 6 / 🔴 8 of 55 → weighted 80.0%.
 
-**Status (2026-12-14, post-Phase 5):** all planned phases (0–6) shipped — 73 levels · 9 series ·
-430 tests green. The job-story table below is the planning-time snapshot; live per-story status lives in
+The job-story table below is the planning-time snapshot; live per-story status lives in
 PKG-SYLLABUS-COVERAGE.md and the graduation contract in GRADUATE-CHECKLIST.md.
 
 **Goal:** a learner who finishes this app understands package & environment management from zero
