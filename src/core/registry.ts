@@ -471,7 +471,8 @@ export function listPackages(): RegistryPackage[] {
 /**
  * Resolve a version spec against available versions (newest first).
  *
- * Supported specs: `==`, `>=`, `<=`, `>`, `<`, `~=`, `*`, bare version.
+ * Supported specs: `==` (including `==X.Y.*`), `!=` (including `!=X.Y.*`),
+ * `>=`, `<=`, `>`, `<`, `~=`, `*`, and bare version pins.
  * Returns the newest matching version, or null.
  *
  * Args:
@@ -502,11 +503,19 @@ export function matchVersion(available: readonly string[], spec: string): string
     return 0;
   };
 
+  const matchesPattern = (ver: string, target: string): boolean => {
+    if (target.endsWith('.*')) {
+      const prefix = target.slice(0, -2);
+      return ver === prefix || ver.startsWith(prefix + '.');
+    }
+    return ver === target;
+  };
+
   const satisfies = (ver: string): boolean => {
-    if (s.startsWith('==')) return ver === s.slice(2).trim();
+    if (s.startsWith('==')) return matchesPattern(ver, s.slice(2).trim());
     if (s.startsWith('>=')) return cmp(ver, s.slice(2).trim()) >= 0;
     if (s.startsWith('<=')) return cmp(ver, s.slice(2).trim()) <= 0;
-    if (s.startsWith('!=')) return ver !== s.slice(2).trim();
+    if (s.startsWith('!=')) return !matchesPattern(ver, s.slice(2).trim());
     if (s.startsWith('>')) return cmp(ver, s.slice(1).trim()) > 0;
     if (s.startsWith('<')) return cmp(ver, s.slice(1).trim()) < 0;
     if (s.startsWith('~=')) {
@@ -530,7 +539,8 @@ export function matchVersion(available: readonly string[], spec: string): string
 /**
  * Parse a requirement string into name + optional spec + PEP 508 extras.
  *
- * Examples: `requests`, `requests==2.32.3`, `flask>=2.3,<3`, `requests[socks]`.
+ * Examples: `requests`, `requests==2.32.3`, `requests!=2.32.*`, `flask>=2.3,<3`,
+ * `requests[socks]`.
  * Multi-constraints are AND-ed (split into atomic specs by the caller via
  * splitSpecs when they arrive as one comma string from the registry).
  */
@@ -556,7 +566,7 @@ export function parseRequirement(
   const name = normalizeName(nameMatch[1]);
   const rest = base.slice(nameMatch[1].length);
   const specs: string[] = [];
-  const re = /([=<>!~]+)([0-9][0-9a-zA-Z._-]*)/g;
+  const re = /([=<>!~]+)([0-9][0-9a-zA-Z._*-]*)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(rest))) {
     // Conda uses a single `=` for pins; normalize to PEP 440 `==`.
