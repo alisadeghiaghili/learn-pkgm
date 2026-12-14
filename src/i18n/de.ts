@@ -28,6 +28,7 @@ export const de: Catalog = {
     undoNothing: 'Noch nichts rückgängig zu machen',
     solutionLocked: 'Die Lösung wird nach dem ersten fehlgeschlagenen Versuch freigeschaltet',
     idealCmds: 'Ideale Befehle',
+    par: 'Par',
     solved: 'gelöst',
     inProgress: 'in Bearbeitung',
     ready: 'bereit',

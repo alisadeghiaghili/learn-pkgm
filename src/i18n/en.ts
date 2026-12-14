@@ -29,6 +29,7 @@ export const en: Catalog = {
     undoNothing: 'Nothing to undo yet',
     solutionLocked: 'The solution unlocks after your first failed attempt',
     idealCmds: 'ideal commands',
+    par: 'par',
     solved: 'solved',
     inProgress: 'in progress',
     ready: 'ready',

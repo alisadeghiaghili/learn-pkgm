@@ -34,6 +34,8 @@ export interface UiCopy {
   /** Solution gate (learn-sql parity): locked until the first failed attempt. */
   solutionLocked: string;
   idealCmds: string;
+  /** Legacy "par" wording — kept until the idealCmds rename finishes in app.ts. */
+  par: string;
   // status bar
   solved: string;
   inProgress: string;

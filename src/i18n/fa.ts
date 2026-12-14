@@ -28,6 +28,7 @@ export const fa: Catalog = {
     undoNothing: 'هنوز چیزی برای واگرد کردن نیست',
     solutionLocked: 'راه‌حل بعد از اولین تلاش ناموفق فعال می‌شود',
     idealCmds: 'دستور بهینه',
+    par: 'پار',
     solved: 'حل شد',
     inProgress: 'در حال انجام',
     ready: 'آماده',
