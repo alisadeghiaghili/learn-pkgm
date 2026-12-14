@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { runExtendedCommand } from '../src/commands/extended';
-import { emptyState } from '../src/core/state';
+import { createEmptyState } from '../src/core/state';
 
 describe('Extended terminal command router (Phase 17)', () => {
   it('handles uv build, twine check, and uv publish --oidc', () => {
-    const s = emptyState();
+    const s = createEmptyState();
     s.files.pyprojectToml = { name: 'demo-pkg', dependencies: ['requests'] };
 
     expect(runExtendedCommand('uv build', s).ok).toBe(true);
@@ -16,7 +16,7 @@ describe('Extended terminal command router (Phase 17)', () => {
   });
 
   it('handles wheel check with --alpine musl diagnosis', () => {
-    const s = emptyState();
+    const s = createEmptyState();
     const res = runExtendedCommand(
       'wheel check numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl --alpine',
       s,
@@ -27,7 +27,7 @@ describe('Extended terminal command router (Phase 17)', () => {
   });
 
   it('handles diagnose, advise, pixi, docker, and audit-policy', () => {
-    const s = emptyState();
+    const s = createEmptyState();
 
     expect(runExtendedCommand('diagnose externally-managed-environment', s).lines[0]).toContain(
       'pep-668',

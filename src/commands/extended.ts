@@ -13,7 +13,7 @@ import { buildArtifacts, checkDistributions, simulatePublish } from '../core/pub
 import { auditSupplyChain } from '../core/supply-chain';
 import { diagnosePackagingError } from '../core/troubleshoot';
 import { checkWheelCompatibility, parseWheelFilename } from '../core/wheels';
-import type { State } from '../core/types';
+import type { ProjectState } from '../core/types';
 
 export interface ExtendedCommandResult {
   handled: boolean;
@@ -22,7 +22,7 @@ export interface ExtendedCommandResult {
 }
 
 /** Try to execute a Phase 9–16 extended terminal command. */
-export function runExtendedCommand(line: string, state: State): ExtendedCommandResult {
+export function runExtendedCommand(line: string, state: ProjectState): ExtendedCommandResult {
   const trimmed = line.trim();
   if (!trimmed) return { handled: false, ok: true, lines: [] };
   const tokens = trimmed.split(/\s+/);
