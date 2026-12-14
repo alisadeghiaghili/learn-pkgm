@@ -731,7 +731,7 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
         });
       }
       s = ensureUvProjectEnv(s);
-      return execUvAdd(s, cmd.args, tool);
+      return execUvAdd(s, cmd.args, tool, cmd.flags['dev'] === true);
     }
     case 'remove': {
       const proj = state.files.pyprojectToml;
@@ -760,6 +760,95 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           `Removed ${names.join(', ')}`,
           'Resolved with uv (lock refreshed on next sync)',
         ]),
+      };
+    }
+    case 'tool': {
+      // uv tool / uvx (Phase 3b) — pipx's successor: isolated tool envs.
+      const sub = (cmd.args[0] ?? '').toLowerCase();
+      if (sub === 'install' || sub === 'i') {
+        const rawName = cmd.args[1];
+        if (!rawName) {
+          return { state, result: fail(['error: `uv tool install` needs a package name']) };
+        }
+        const at = rawName.indexOf('@');
+        const pkgName = normalizeName(at > 0 ? rawName.slice(0, at) : rawName);
+        const reg = getPackage(pkgName);
+        if (!reg) {
+          return { state, result: fail([`error: Package not found: ${rawName}`]) };
+        }
+        if (reg.condaOnly) {
+          return {
+            state,
+            result: fail([`error: ${pkgName} is conda-only — uv tool installs Python packages.`]),
+          };
+        }
+        const envName = `tool-${pkgName}`;
+        if (findEnv(state, envName)) {
+          return {
+            state,
+            result: ok([`${pkgName} is already installed (isolated venv ${envName})`]),
+          };
+        }
+        const pinned = at > 0 ? rawName.slice(at + 1) : '';
+        const version = pinned && reg.versions.includes(pinned) ? pinned : reg.versions[0];
+        const s = cloneState(state);
+        const e = makeEnv({ name: envName, kind: 'venv', python: '3.12' });
+        s.envs.push(e);
+        e.packages[pkgName] = {
+          name: pkgName,
+          version,
+          requested: true,
+          source: 'uv',
+          pulledBy: [],
+        };
+        return {
+          state: s,
+          result: ok([
+            'Installed 1 package',
+            ` + ${pkgName}==${version}`,
+            `Installed 1 executable: ${pkgName}`,
+            `(isolated venv ${envName} — your project environments are untouched)`,
+          ]),
+        };
+      }
+      if (sub === 'list' || sub === '') {
+        const tools = state.envs.filter((e) => e.name.startsWith('tool-'));
+        if (tools.length === 0) {
+          return {
+            state,
+            result: ok(['uv: no tools installed yet — try: uv tool install rich']),
+          };
+        }
+        return {
+          state,
+          result: ok([
+            'uv tools',
+            ...tools.map(
+              (t) =>
+                `  ${t.name.slice('tool-'.length)} — isolated venv ${t.name} (${Object.keys(t.packages).length} packages)`,
+            ),
+          ]),
+        };
+      }
+      if (sub === 'run' || sub === 'exec') {
+        const rawName = cmd.args[1];
+        if (!rawName) {
+          return { state, result: fail(['error: `uv tool run` needs a package name']) };
+        }
+        const pkgName = normalizeName(rawName.split('@')[0]);
+        const env = findEnv(state, `tool-${pkgName}`);
+        return {
+          state,
+          result: ok([
+            env
+              ? `(simulated) running ${pkgName} from isolated env ${env.name}`
+              : `(simulated) running ${pkgName} in an ephemeral uv-managed env`,
+          ]),
+        };
+      }
+      return {
+        state,
+        result: fail([`Unknown uv tool subcommand: ${sub}. Try: install, list, run`]),
       };
     }
     case 'lock': {
@@ -795,18 +884,113 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       if (!proj) {
         return { state, result: fail(['error: No pyproject.toml found.']) };
       }
-      if (!state.files.uvLock) {
+      const frozen = cmd.flags['frozen'] === true;
+      const lockRequired = cmd.flags['locked'] === true;
+      const noDev = cmd.flags['no-dev'] === true;
+
+      let s = ensureUvProjectEnv(state);
+      let banner: string[] = [];
+
+      // `--python X`: uv fetches/switches to a managed interpreter.
+      const pyFlag = (cmd.flags['python'] ?? cmd.flags['p']) as string | undefined;
+      if (pyFlag && /^\d+\.\d+$/.test(pyFlag)) {
+        const target = getUvProjectEnv(s);
+        if (target && target.python !== pyFlag) {
+          s = cloneState(s);
+          getUvProjectEnv(s)!.python = pyFlag;
+          banner = [
+            `Searching for Python ${pyFlag}...`,
+            `Downloading CPython ${pyFlag} (managed install, simulated)`,
+            `Using CPython ${pyFlag}`,
+          ];
+        }
+      }
+
+      // requires-python gate — fails fast, before any lock semantics.
+      const rpErr = requiresPythonError(s, proj);
+      if (rpErr) return { state: s, result: fail([rpErr]) };
+
+      const lock = s.files.uvLock;
+      if (!noDev && !lock) {
         return {
-          state,
+          state: s,
           result: fail(['error: uv.lock is missing. Run `uv lock` first (or use `uv add`).']),
         };
       }
-      let s = ensureUvProjectEnv(state);
-      const env = getUvProjectEnv(s)!;
-      s = installInto(s, env, proj.dependencies, tool, { uvStyle: true }).state;
+
+      // --no-dev: install the non-dev graph, then exact-prune everything else.
+      if (noDev) {
+        const res = resolve({ roots: proj.dependencies, existing: {}, tool });
+        if (!res.ok) return { state: s, result: fail([res.message]) };
+        s = installInto(s, getUvProjectEnv(s)!, proj.dependencies, tool, {
+          uvStyle: true,
+        }).state;
+        const target = getUvProjectEnv(s)!;
+        const keep = new Set(res.packages.map((p) => p.name));
+        const pruned: string[] = [];
+        for (const n of Object.keys(target.packages)) {
+          if (!keep.has(n)) {
+            delete target.packages[n];
+            pruned.push(n);
+          }
+        }
+        target.locked = true;
+        return {
+          state: s,
+          result: ok([
+            ...banner,
+            'Syncing without dev dependencies (--no-dev)',
+            ...(pruned.length > 0
+              ? [`Removed ${pruned.length} dev package(s): ${pruned.join(', ')}`]
+              : []),
+          ]),
+        };
+      }
+
+      // Lock semantics: default auto re-locks stale lockfiles; --frozen never
+      // touches the lock; --locked refuses when stale. Staleness = re-resolving
+      // the FULL declared graph (runtime + dev) disagrees with the lock.
+      if (lock) {
+        const declared = [...proj.dependencies, ...(proj.devDependencies ?? [])];
+        const fresh = resolve({ roots: declared, existing: {}, tool });
+        const stale =
+          !fresh.ok ||
+          lock.packages.length !== fresh.packages.length ||
+          fresh.packages.some(
+            (p) => lock.packages.find((l) => l.name === p.name)?.version !== p.version,
+          );
+        if (stale) {
+          if (lockRequired) {
+            return {
+              state: s,
+              result: fail([
+                'error: uv.lock is outdated — it does not match pyproject.toml.',
+                'Run `uv lock` to update it, or `uv sync --frozen` to install the lock as-is.',
+              ]),
+            };
+          }
+          if (!frozen && fresh.ok) {
+            s = setFiles(s, {
+              uvLock: {
+                packages: fresh.packages.map((p) => ({ name: p.name, version: p.version })),
+              },
+            });
+            banner = [...banner, 'uv.lock was outdated — re-locked (simulated)'];
+          }
+        }
+      }
+
+      const finalLock = s.files.uvLock!;
+      s = installInto(
+        s,
+        getUvProjectEnv(s)!,
+        finalLock.packages.map((p) => `${p.name}==${p.version}`),
+        tool,
+        { uvStyle: true },
+      ).state;
       s = cloneState(s);
       const target = getUvProjectEnv(s)!;
-      for (const p of state.files.uvLock.packages) {
+      for (const p of finalLock.packages) {
         target.packages[p.name] = {
           name: p.name,
           version: p.version,
@@ -819,9 +1003,7 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       // lock — the orphan cleanup pip never gave you. Modeled as exact sync;
       // uv's extraneous-handling default changed across releases (see
       // docs/ENGINE-FIDELITY.md).
-      const lockNames = new Set(
-        state.files.uvLock.packages.map((p) => normalizeName(p.name)),
-      );
+      const lockNames = new Set(finalLock.packages.map((p) => normalizeName(p.name)));
       const pruned: string[] = [];
       for (const n of Object.keys(target.packages)) {
         if (!lockNames.has(n)) {
@@ -833,9 +1015,10 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       return {
         state: s,
         result: ok([
-          `Resolved ${state.files.uvLock.packages.length} packages in 8ms`,
-          `Installed ${state.files.uvLock.packages.length} packages in 20ms`,
-          ...state.files.uvLock.packages.map((p) => ` + ${p.name}==${p.version}`),
+          ...banner,
+          `Resolved ${finalLock.packages.length} packages in 8ms`,
+          `Installed ${finalLock.packages.length} packages in 20ms`,
+          ...finalLock.packages.map((p) => ` + ${p.name}==${p.version}`),
           ...(pruned.length > 0
             ? [`Removed ${pruned.length} extraneous package(s): ${pruned.join(', ')}`]
             : []),
@@ -880,14 +1063,19 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
   }
 }
 
-function execUvAdd(state: ProjectState, reqs: string[], tool: SourceTool): ExecOutcome {
+function execUvAdd(
+  state: ProjectState,
+  reqs: string[],
+  tool: SourceTool,
+  isDev = false,
+): ExecOutcome {
   const proj = state.files.pyprojectToml;
   if (!proj) return { state, result: fail(['error: No pyproject.toml found.']) };
   if (reqs.length === 0) {
     return { state, result: fail(['error: `uv add` needs at least one package']) };
   }
 
-  const newDeps = [...proj.dependencies];
+  const newDeps = isDev ? [...(proj.devDependencies ?? [])] : [...proj.dependencies];
   for (const r of reqs) {
     const { name, specs } = parseRequirement(r);
     const spec = specs.length ? specs[0] : '';
@@ -898,7 +1086,11 @@ function execUvAdd(state: ProjectState, reqs: string[], tool: SourceTool): ExecO
     else newDeps.push(line);
   }
 
-  let s = setFiles(state, { pyprojectToml: { name: proj.name, dependencies: newDeps } });
+  const deps = isDev ? proj.dependencies : newDeps;
+  const devs = isDev ? newDeps : proj.devDependencies;
+  let s = setFiles(state, {
+    pyprojectToml: { ...proj, dependencies: deps, devDependencies: devs },
+  });
   s = ensureUvProjectEnv(s);
   const env = getUvProjectEnv(s)!;
 
@@ -907,7 +1099,7 @@ function execUvAdd(state: ProjectState, reqs: string[], tool: SourceTool): ExecO
 
   // auto-lock after add
   s = inst.state;
-  const resolved = resolveAllDeps(newDeps, tool);
+  const resolved = resolveAllDeps([...deps, ...(devs ?? [])], tool);
   if (resolved.ok) {
     s = setFiles(s, {
       uvLock: {
@@ -955,6 +1147,29 @@ function ensureUvProjectEnv(state: ProjectState): ProjectState {
 
 function getUvProjectEnv(state: ProjectState): Environment | undefined {
   return state.envs.find((e) => e.kind === 'uv' && e.isProject);
+}
+
+/** PEP 621 requires-python gate for `uv sync` (Phase 3b). */
+function requiresPythonError(
+  state: ProjectState,
+  proj: { requiresPython?: string },
+): string | null {
+  if (!proj.requiresPython) return null;
+  const env = getUvProjectEnv(state) ?? getActiveEnv(state);
+  if (!env) return null;
+  const specs = proj.requiresPython
+    .split(',')
+    .map((sp) => sp.trim())
+    .filter(Boolean);
+  if (specs.length === 0) return null;
+  const okAll = specs.every((sp) => versionSatisfies(env.python, sp));
+  if (!okAll) {
+    return (
+      `error: The requested Python interpreter (${env.python}) does not satisfy ` +
+      `the project's requires-python (${proj.requiresPython})`
+    );
+  }
+  return null;
 }
 
 function uninstallPackageFrom(

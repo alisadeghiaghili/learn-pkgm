@@ -536,4 +536,56 @@ export const deLevels: Record<string, LevelCopy> = {
       'Graph; freeze listet nur, was installiert ist.',
     hint: 'poetry add requests  ·  pip freeze',
   },
+  'uv-12': {
+    name: 'Der 3.9-Server',
+    instructions:
+      'pyproject.toml deklariert `requires-python = ">=3.10"`, aber die .venv des Servers läuft mit 3.9.\n\n' +
+      '1. Probiere `uv sync` — lies den Fehler: uv verweigert Interpreter unterhalb von requires-python.\n' +
+      '2. Fix: `uv sync --python 3.11` — uv holt einen verwalteten CPython 3.11 und fährt fort.\n\n' +
+      'requires-python ist ein Vertrag mit deinen Nutzern: der Fehler ist der Vertrag, der sich selbst durchsetzt.',
+    hint: 'uv sync  (beobachte den Fehlschlag)  ·  uv sync --python 3.11',
+  },
+  'uv-13': {
+    name: 'Das CI-Idiom',
+    instructions:
+      'Ein CI-Job darf nicht neu resolvier: installiere EXACT was der Lock sagt.\n\n' +
+      'Dieser Lock stammt aus einer älteren Ära (requests 2.31.0). Drei Sync-Modi:\n' +
+      '- `uv sync` — re-locked automatisch bei Veraltung (bequem, aber CI driftet)\n' +
+      '- `uv sync --frozen` — berührt den Lock nie; installiert EXACT den Geschriebenen\n' +
+      '- `uv sync --locked` — verweigert bei veraltetem Lock (lauter Fehler)\n\n' +
+      'CI will --frozen (oder --locked mit frischem Lock). Installiere diesen Lock frozen.',
+    hint: 'uv sync --frozen',
+  },
+  'uv-14': {
+    name: 'Dev-Deps gehören nicht nach prod',
+    instructions:
+      'Diese Umgebung wurde MIT Dev-Abhängigkeiten synchronisiert — pytest samt Deps ist drin. ' +
+      'Production sollte sie nicht tragen:\n\n' +
+      '  uv sync --no-dev\n\n' +
+      'uv sync --no-dev installiert den Runtime-Graph und PRUNET die Dev-Pakete, die nicht Teil ' +
+      'davon sind. Dieselbe exact-sync-Garantie, kleinere Menge.',
+    hint: 'uv sync --no-dev',
+  },
+  'x-04': {
+    name: 'Das Legacy-Projekt migrieren',
+    instructions:
+      'Das Team hat dir eine legacy requirements.txt gegeben. Migriere sie in ein uv-Projekt — artefakt-first:\n\n' +
+      '1. `uv init` — Projekt starten (pyproject.toml)\n' +
+      '2. `uv add requests==2.32.3 rich==13.9.4` — die PINS mitnehmen; uv schreibt pyproject + ' +
+      'uv.lock und installiert\n\n' +
+      'Das Ziel prüft die neuen Artefakte UND die syncte Umgebung. Ab jetzt fährt CI `uv sync` — ' +
+      'nicht mehr pip install -r.',
+    hint: 'uv init  ·  uv add requests==2.32.3 rich==13.9.4',
+  },
+  'adv-09': {
+    name: 'pipx vs uv tool',
+    instructions:
+      'adv-04 lehrte pipx: CLI-Tools bekommen isolierte venvs. Das Ökosystem konsolidierte — uv ' +
+      'vergrößerte dieselbe Idee:\n\n' +
+      '  uv tool install rich\n\n' +
+      'Dieselbe Isolation (tool-rich-Umgebung), ein Tool weniger zu verwalten: uv tool/uvx kommt ' +
+      'mit uv. Faustregel: schon auf uv → uv tool; sonst funktioniert pipx genauso. Das Ziel ' +
+      'prüft die isolierte Umgebung.',
+    hint: 'uv tool install rich',
+  },
 };

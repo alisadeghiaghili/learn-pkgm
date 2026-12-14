@@ -16,7 +16,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 
 ## Headline metrics (updated after Phase 1, 2026-12-14)
 
-- Story level (honest recount, post-Phase 2): 🟢 2 (J2, J4 fully closed) / 🟡 8 / 🔴 0.
+- Story level (honest recount, post-Phase 3b): 🟢 3 (J2, J3, J4 fully closed) / 🟡 7 / 🔴 0.
   (The per-story tables below are the source of truth.)
 - Topic level (55-topic v1 audit, pre-Phase 1): 🟢 41 / 🟡 6 / 🔴 8 → **weighted 80.0%**.
   Phase 1 closed 8 topics (downgrade, `--outdated`, pip self-upgrade, `uv pip freeze`,
@@ -24,8 +24,8 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
   ~6 more (backtracking honesty, orphan prune, which-env check, local install `.` vs `-e .`,
   editable goal flag); exact recompute at the Phase 3 audit gate.
   Target ≥ 85% now, ≥ 90% after Phase 3, stretch ≥ 95%.
-- Solve-replay: 59/59 levels verified via `tests/levels.test.ts` (Phase 3a, suite green:
-  328/328 tests, 2026-12-14).
+- Solve-replay: 64/64 levels verified via `tests/levels.test.ts` (Phase 3b, suite green:
+  369/369 tests, 2026-12-14).
 
 ---
 
@@ -39,7 +39,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | `python -m pip` invocation form | B | 🟢 | Phase 0b routing + tests/phase0.test.ts |
 | Python version selection (`uv venv --python`, `conda python=X`) | I | 🟢 | adv-05, conda-01 |
 | `uv python install` / pyenv (interpreter management) | B | 🟡 | narrative in adv-05 only |
-| requires-python / "server has 3.9" | A | 🔴 → 3b | uv-12 |
+| requires-python / "server has 3.9" | A | 🟢 | uv-12 (Phase 3b); uv sync gate + --python fix |
 | Project init (uv init; poetry new) | I | 🟡 | uv-03 ✓; poetry → 3a |
 | Local project install (`pip install .` vs `-e .`) | I | 🟢 | adv-10, adv-11 (Phase 2); editable flag gradeable in goals |
 
@@ -67,7 +67,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | Stale lock → refresh → sync | A | 🟢 | uv-06 |
 | environment.yml export/create | I | 🟢 | conda-03/04 |
 | poetry.lock | I | 🟢 | p-02/p-03/p-04 (Phase 3a); poetry engine + lock slot |
-| Dev vs prod dependency groups | I | 🔴 → 3b | uv-14 |
+| Dev vs prod dependency groups | I | 🟢 | uv-14 + `uv add --dev` / `uv sync --no-dev` (Phase 3b) |
 | Extras (PEP 508) | A | 🟢 | adv-01 |
 | `uv pip freeze` (uv's pip face) | B | 🟢 | uv-08 (Phase 1) |
 
@@ -89,7 +89,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 |---|---|---|---|
 | Rebuild prod from requirements.txt (drift fix) | A | 🟢 | adv-06 |
 | Hash-verified install | A | 🟢 | sec-01 |
-| `uv sync --frozen` / `--locked` CI idioms | I | 🔴 → 3b | uv-13 (Phase 3b) |
+| `uv sync --frozen` / `--locked` CI idioms | I | 🟢 | uv-13 (Phase 3b); default auto re-lock modeled too |
 | Fresh-machine semantics (no pre-installed state) | I | 🟡 | adv-06 is the proxy |
 
 ## J6 — Choose the right tool per job *(expected: intermediate)*
@@ -99,7 +99,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 | venv/pip vs conda vs uv decision | I | 🟢 | x-01, adv-07 |
 | freeze vs lock philosophy | A | 🟢 | x-02 |
 | poetry vs uv | I | 🟡 | poetry taught via p-series + x-03 (Phase 3a); uv-vs-poetry decision level → 3b |
-| pipx vs `uv tool`/uvx | I | 🔴 → 3b | adv-09 (Phase 3b); pipx inventory ✓ adv-08 |
+| pipx vs `uv tool`/uvx | I | 🟢 | adv-09 (Phase 3b); pipx inventory ✓ adv-08 |
 | `uv run` execution habit | B | 🟢 | uv-07 (Phase 1) |
 | pdm/pipenv awareness | B | 🔴 → 5 | narrative or mini-track |
 | conda-only vs PyPI packages | B | 🟢 | conda-02, deps-03 |
@@ -122,7 +122,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 |---|---|---|---|
 | Per-env Python pinning | B | 🟢 | adv-05, conda-01 |
 | Interpreter fetching (uv python / pyenv) | I | 🟡 | narrative only |
-| requires-python metadata | A | 🔴 → 3b | uv-12 |
+| requires-python metadata | A | 🟢 | uv-12 (Phase 3b) |
 
 ## J9 — Supply-chain safety *(expected: advanced)*
 
@@ -141,7 +141,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 
 | Topic | Depth | Status | Levels / gap |
 |---|---|---|---|
-| requirements.txt → uv project + lock | A | 🔴 → 3b | x-04 |
+| requirements.txt → uv project + lock | A | 🟢 | x-04 (Phase 3b) |
 | freeze ↔ lock comparison | A | 🟢 | x-02 |
 | poetry migration path | B | 🔴 → 5 | p-series teaches poetry (Phase 3a); migration path deferred |
 

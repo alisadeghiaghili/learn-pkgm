@@ -59,3 +59,19 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | Lock shape | poetry.lock TOML with hashes, markers, extras | `{packages: [{name, version}]}` — same shape as uv.lock | compare supports subset checks |
 | Env | poetry manages `.venv` (or custom path) | `.venv` kind `venv`; pip freeze/list work on it | design decision 3.2 |
 | Mixed state | — | no level mixes poetry + uv project state in one goal | locked decision 3.2 |
+
+## uv consolidation (Phase 3b) — semantics & simplifications
+
+| Area | Real uv | Simulated | Disclosure |
+|---|---|---|---|
+| `uv sync` (default) | installs the lock; re-locks automatically when pyproject changed | re-locks automatically when the declared graph (runtime + dev) disagrees with the lock — announced in the output banner | uv-13 instructions teach the three modes |
+| `uv sync --frozen` | never touch the lockfile; install exactly what is written | same | uv-13 |
+| `uv sync --locked` | refuse when the lockfile is outdated | same (stale = re-resolution disagrees) | uv-13 |
+| Staleness check | full graph re-resolution | runtime + dev deps re-resolved; version-per-package equality; length equality | Engine note |
+| `requires-python` | honored at lock/sync time against the target interpreter | enforced in `uv sync` only (not `uv lock`), against the project env's python | uv-12; gate fires before lock semantics |
+| `uv sync --python X` | fetches a managed CPython if missing | env python switched + "Downloading CPython" banner (simulated) | uv-12 |
+| `uv tool install` | isolated env per tool (`~/.local/share/uv/tools`) | `tool-<pkg>` venv, named package only (pipx parity — deps not installed) | adv-09; matches the pipx simulation |
+| `uvx` / `uv tool run` | ephemeral/installed tool execution | simulated output line only | Engine note |
+| `uv tool upgrade/uninstall` | exist | refused with an honest "not simulated" message | Engine note |
+| Dev groups (`uv add --dev`) | `[dependency-groups]` in pyproject; lock includes dev | `devDependencies` slot; lock includes dev packages; `uv sync` default installs them | uv-14 |
+| `uv sync --no-dev` | install runtime graph only, prune dev-only packages | same, via exact prune to the re-resolved runtime set | uv-14 |

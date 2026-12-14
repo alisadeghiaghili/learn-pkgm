@@ -58,6 +58,10 @@ export interface ProjectFiles {
   pyprojectToml?: {
     name: string;
     dependencies: string[];
+    /** Dev dependency groups (`uv add --dev`). */
+    devDependencies?: string[];
+    /** PEP 621 requires-python, honored by `uv sync`. */
+    requiresPython?: string;
   };
   uvLock?: {
     packages: Array<{ name: string; version: string }>;

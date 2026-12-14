@@ -532,4 +532,53 @@ export const faLevels: Record<string, LevelCopy> = {
       'freeze فقط آنچه نصب است را لیست می‌کند.',
     hint: 'poetry add requests  ·  pip freeze',
   },
+  'uv-12': {
+    name: 'سرور ۳.۹',
+    instructions:
+      'pyproject.toml اعلام می‌کند `requires-python = ">=3.10"`، ولی .venv سرور ۳.۹ اجرا می‌کند.\n\n' +
+      '1. ‏`uv sync` را امتحان کنید — خطا را بخوانید: uv از interpreter پایین‌تر از requires-python جلوگیری می‌کند.\n' +
+      '2. تعمیر: `uv sync --python 3.11` — uv یک CPython 3.11 مدیریتی دریافت می‌کند و ادامه می‌دهد.\n\n' +
+      'requires-python قرارداد شما با کاربران است: خطا همان قرارداد است که خود را اعمال می‌کند.',
+    hint: 'uv sync  (شکست را تماشا کنید)  ·  uv sync --python 3.11',
+  },
+  'uv-13': {
+    name: 'اصطلاح CI',
+    instructions:
+      'یک job ‏CI باید دوباره resolve نکند: دقیقاً آنچه قفل می‌گوید نصب شود.\n\n' +
+      'این قفل از عصر قدیمی است (requests 2.31.0). سه حالت sync:\n' +
+      '- `uv sync` — وقتی بیات باشد خودکار دوباره lock می‌کند (راحت، ولی CI را drift می‌دهد)\n' +
+      '- `uv sync --frozen` — هرگز به قفل دست نمی‌زند؛ دقیقاً آنچه نوشته شده نصب می‌کند\n' +
+      '- `uv sync --locked` — وقتی قفل بیات است رد می‌کند (بلند خطا می‌دهد)\n\n' +
+      'CI ‏--frozen می‌خواهد (یا --locked با قفل تازه). این قفل را frozen نصب کنید.',
+    hint: 'uv sync --frozen',
+  },
+  'uv-14': {
+    name: 'وابستگی‌های dev به prod نروند',
+    instructions:
+      'این محیط با وابستگی‌های dev ‏sync شده — pytest و وابستگی‌هایش داخلند. ' +
+      'Production نباید آنها را با خود داشته باشد:\n\n' +
+      '  uv sync --no-dev\n\n' +
+      'uv sync --no-dev گراف runtime را نصب می‌کند و پکیج‌های dev را که بخشی از آن نیستند ' +
+      'PRUNE می‌کند. همان تضمین exact-sync، مجموعه‌ی کوچک‌تر.',
+    hint: 'uv sync --no-dev',
+  },
+  'x-04': {
+    name: 'مهاجرت پروژه‌ی قدیمی',
+    instructions:
+      'تیم یک requirements.txt قدیمی به شما داده. آن را به یک پروژه‌ی uv مهاجرت دهید — artifact-first:\n\n' +
+      '1. ‏`uv init` — پروژه را شروع کنید (pyproject.toml)\n' +
+      '2. ‏`uv add requests==2.32.3 rich==13.9.4` — پین‌ها را منتقل کنید؛ uv ‏pyproject + uv.lock می‌نویسد و نصب می‌کند\n\n' +
+      'هدف artifact های جدید و محیط sync شده را بررسی می‌کند. از این به بعد CI ‏`uv sync` را اجرا می‌کند، ' +
+      'نه pip install -r.',
+    hint: 'uv init  ·  uv add requests==2.32.3 rich==13.9.4',
+  },
+  'adv-09': {
+    name: 'pipx در برابر uv tool',
+    instructions:
+      'adv-04 ‏pipx را یاد داد: ابزارهای CLI ‏venv های ایزوله می‌گیرند. اکوسیستم یکپارچه شد — uv همان ایده را گسترش داد:\n\n' +
+      '  uv tool install rich\n\n' +
+      'همان ایزوله‌سازی (محیط tool-rich)، یک ابزار کمتر برای مدیریت: uv tool/uvx با خود uv می‌آید. ' +
+      'قانون سرانگشتی: از قبل روی uv هستید → uv tool؛ وگرنه pipx هم کاملاً کار می‌کند. هدف محیط ایزوله را بررسی می‌کند.',
+    hint: 'uv tool install rich',
+  },
 };

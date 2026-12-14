@@ -1365,6 +1365,164 @@ export const LEVELS: LevelDefinition[] = [
     solution: ['uv sync'],
   },
   {
+    id: 'uv-12',
+    series: 'uv',
+    difficulty: 4,
+    name: 'The 3.9 server',
+    instructions:
+      'pyproject.toml declares `requires-python = ">=3.10"`, but the server\'s .venv runs 3.9.\n\n' +
+      '1. Try `uv sync` — read the error: uv refuses interpreters below requires-python.\n' +
+      '2. Fix: `uv sync --python 3.11` — uv fetches a managed CPython 3.11 and proceeds.\n\n' +
+      'requires-python is a contract with your users: the error is the contract enforcing itself.',
+    start: {
+      envs: [{ name: '.venv', kind: 'uv', python: '3.9' }],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: {
+          name: 'modern-app',
+          dependencies: ['requests'],
+          requiresPython: '>=3.10',
+        },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'certifi', version: '2024.8.30' },
+            { name: 'charset-normalizer', version: '3.4.0' },
+            { name: 'idna', version: '3.10' },
+            { name: 'urllib3', version: '2.2.3' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.11',
+          packages: [{ name: 'requests', version: '2.32.3', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) => s.history.some((h) => h.trim() === 'uv sync'),
+      ],
+    },
+    par: 2,
+    hint: 'uv sync  (watch it fail)  ·  uv sync --python 3.11',
+    solution: ['uv sync', 'uv sync --python 3.11'],
+  },
+  {
+    id: 'uv-13',
+    series: 'uv',
+    difficulty: 4,
+    name: 'The CI idiom',
+    instructions:
+      'A CI job must not re-resolve: install exactly what the lock says.\n\n' +
+      'This lock is from an older era (requests 2.31.0). Three sync modes:\n' +
+      '- `uv sync` — auto re-locks when stale (convenient, but CI drifts)\n' +
+      '- `uv sync --frozen` — never touch the lock; install exactly what is written\n' +
+      '- `uv sync --locked` — refuse when the lock is stale (fail loudly)\n\n' +
+      'CI wants --frozen (or --locked with a fresh lock). Install this lock frozen.',
+    start: {
+      envs: [],
+      activeEnv: null,
+      files: {
+        pyprojectToml: { name: 'ci-app', dependencies: ['requests'] },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.31.0' },
+            { name: 'certifi', version: '2023.11.17' },
+            { name: 'charset-normalizer', version: '3.3.2' },
+            { name: 'idna', version: '3.7' },
+            { name: 'urllib3', version: '2.0.7' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [{ name: 'requests', version: '2.31.0', requested: true }],
+        },
+      ],
+      asserts: [
+        (s) => s.history.some((h) => h.includes('uv sync --frozen')),
+      ],
+    },
+    par: 1,
+    hint: 'uv sync --frozen',
+    solution: ['uv sync --frozen'],
+  },
+  {
+    id: 'uv-14',
+    series: 'uv',
+    difficulty: 3,
+    name: 'Dev deps stay out of prod',
+    instructions:
+      'This env was synced WITH dev dependencies — pytest and its deps are in there. ' +
+      'Production should not carry them:\n\n' +
+      '  uv sync --no-dev\n\n' +
+      'uv sync --no-dev installs the runtime graph and PRUNES the dev packages that are ' +
+      'not part of it. Same exact-sync guarantee, smaller set.',
+    start: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'pytest', version: '8.3.3', requested: true },
+            { name: 'iniconfig', version: '2.0.0' },
+            { name: 'packaging', version: '24.1' },
+            { name: 'pluggy', version: '1.5.0' },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: {
+          name: 'app',
+          dependencies: ['requests'],
+          devDependencies: ['pytest'],
+        },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'certifi', version: '2024.8.30' },
+            { name: 'charset-normalizer', version: '3.4.0' },
+            { name: 'idna', version: '3.10' },
+            { name: 'urllib3', version: '2.2.3' },
+            { name: 'pytest', version: '8.3.3' },
+            { name: 'iniconfig', version: '2.0.0' },
+            { name: 'packaging', version: '24.1' },
+            { name: 'pluggy', version: '1.5.0' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'pytest', absent: true },
+            { name: 'pluggy', absent: true },
+          ],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'uv sync --no-dev',
+    solution: ['uv sync --no-dev'],
+  },
+  {
     id: 'p-01',
     series: 'poetry',
     difficulty: 1,
@@ -1767,6 +1925,52 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'poetry add requests  ·  pip freeze',
     solution: ['poetry add requests', 'pip freeze'],
   },
+  {
+    id: 'x-04',
+    series: 'cross-tool',
+    difficulty: 5,
+    name: 'Migrate the legacy project',
+    instructions:
+      'The team handed you a legacy requirements.txt. Migrate it to a uv project — artifact-first:\n\n' +
+      '1. `uv init` — start the project (pyproject.toml)\n' +
+      '2. `uv add requests==2.32.3 rich==13.9.4` — carry the PINS over; uv writes pyproject + ' +
+      'uv.lock and installs\n\n' +
+      'The goal checks the new artifacts AND the synced env. From now on, CI runs `uv sync` — ' +
+      'not pip install -r.',
+    start: {
+      envs: [],
+      activeEnv: null,
+      files: {
+        requirementsIn: ['requests==2.32.3', 'rich==13.9.4'],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+          locked: true,
+        },
+      ],
+      files: {
+        pyprojectToml: { dependencies: ['requests==2.32.3', 'rich==13.9.4'] },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'rich', version: '13.9.4' },
+          ],
+        },
+      },
+    },
+    par: 2,
+    hint: 'uv init  ·  uv add requests==2.32.3 rich==13.9.4',
+    solution: ['uv init', 'uv add requests==2.32.3 rich==13.9.4'],
+  },
 
   // ─── advanced ─────────────────────────────────────────────────
   {
@@ -2134,6 +2338,34 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'pip install .  ·  pip uninstall mylib  ·  pip install -e .',
     solution: ['pip install .', 'pip uninstall mylib', 'pip install -e .'],
   },
+  {
+    id: 'adv-09',
+    series: 'advanced',
+    difficulty: 4,
+    name: 'pipx vs uv tool',
+    instructions:
+      'adv-04 taught pipx: CLI tools get isolated venvs. The ecosystem consolidated — uv grew ' +
+      'the same idea:\n\n' +
+      '  uv tool install rich\n\n' +
+      'Same isolation (tool-rich env), one less tool to manage: uv tool/uvx ship with uv. ' +
+      'Rule of thumb: already on uv → uv tool; otherwise pipx works fine. The goal checks ' +
+      'the isolated env.',
+    start: { envs: [], activeEnv: null },
+    goal: {
+      envs: [
+        {
+          name: 'tool-rich',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'rich', version: '13.9.4', requested: true }],
+        },
+      ],
+      strictCleanup: true,
+    },
+    par: 1,
+    hint: 'uv tool install rich',
+    solution: ['uv tool install rich'],
+  },
 
   // ─── security ─────────────────────────────────────────────────
   {
@@ -2320,7 +2552,7 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
   {
     id: 'uv',
     title: 'uv',
-    blurb: 'venv, project mode, lock & sync, stale locks, remove',
+    blurb: 'venv, project mode, lock & sync, stale locks, uv tool, dev deps, CI sync, remove',
   },
   {
     id: 'poetry',
@@ -2330,7 +2562,7 @@ export const SERIES: Array<{ id: LevelDefinition['series']; title: string; blurb
   {
     id: 'cross-tool',
     title: 'cross-tool',
-    blurb: 'when to pick which; freeze vs lock',
+    blurb: 'when to pick which; freeze vs lock; migration',
   },
   {
     id: 'advanced',

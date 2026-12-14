@@ -109,6 +109,16 @@ export function parseCommand(line: string): ParsedCommand | null {
   }
 
   const head = tokens[0].toLowerCase();
+  // uvx is sugar for `uv tool run`.
+  if (head === 'uvx') {
+    return {
+      raw,
+      tool: 'uv',
+      action: 'tool',
+      args: ['run', ...tokens.slice(1)],
+      flags: {},
+    };
+  }
   const tool = TOOL_NAMES[head];
   if (!tool) {
     return {
@@ -197,7 +207,16 @@ function activatePathName(token: string): string | null {
 }
 
 /** Long flags that are pure switches — they must never consume the next token. */
-const BOOLEAN_LONG_FLAGS = new Set(['require-hashes', 'no-deps', 'upgrade', 'force-reinstall']);
+const BOOLEAN_LONG_FLAGS = new Set([
+  'require-hashes',
+  'no-deps',
+  'upgrade',
+  'force-reinstall',
+  'dev',
+  'no-dev',
+  'frozen',
+  'locked',
+]);
 
 function parseFlags(tokens: string[]): Record<string, string | boolean> {
   const flags: Record<string, string | boolean> = {};

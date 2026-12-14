@@ -4,6 +4,28 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.8.0 — 2026-12-14
+
+### Added
+
+- **Phase 3b — uv consolidation** (5 new levels, TDD: `tests/phase3b.test.ts`
+  written red first): uv-12 "The 3.9 server" (requires-python gate +
+  `uv sync --python` interpreter fetch), uv-13 "The CI idiom"
+  (`--frozen` / `--locked` / default auto re-lock), uv-14 "Dev deps stay out
+  of prod" (`uv sync --no-dev` prune), x-04 "Migrate the legacy project"
+  (requirements.txt → uv project), adv-09 "pipx vs uv tool". Full fa/de
+  copies.
+- **Engine**: `uv tool install/list/run` + `uvx` sugar (pipx-successor
+  isolated tool envs); `uv add --dev` (dev dependency groups, lock includes
+  dev); `uv sync --no-dev` (exact prune to the runtime set); `uv sync
+  --frozen/--locked` + default auto re-lock with staleness detection;
+  `requires-python` honored by `uv sync` (gate before lock semantics);
+  `uv sync --python X` managed-interpreter switch; `devDependencies` +
+  `requiresPython` in the pyproject slot.
+- **Docs**: ENGINE-FIDELITY gains the Phase 3b semantics table;
+  PKG-SYLLABUS-COVERAGE — stories J3 fully closed (🟢 3 / 🟡 7 / 🔴 0),
+  64/64 replay.
+
 ## v1.7.0 — 2026-12-14
 
 ### Added
