@@ -107,19 +107,33 @@ shows.
 
 ```
 src/
-  core/       pure domain: types, registry, resolver, state, compare, os
+  core/       pure domain: types, registry, resolver, state, compare, os,
+              diff, export-shell, publish, wheels, pixi, workspace, docker
   commands/   parse + execute (pip / conda / uv / shell)
   levels/     level definitions (start + goal + solution)
   viz/        SVG environment cards + dependency DAG
-  ui/         app shell: terminal, toolbar, modals, completion, confetti
-tests/        vitest — solutions must satisfy their own goals
+  ui/         app shell: terminal, toolbar, modals, inspector-modal, completion, confetti
+tests/        vitest — engine, extended modules, and 74 level solutions
 ```
 
 - **No DOM in `core/`** — the engine is unit-testable headlessly.
 - **Goal compare** mirrors LGB's TreeCompare: env kinds, python, package sets,
   project files, lock state, optional asserts.
-- **Resolver** is a constraint accumulator over a curated mock index (requests,
-  flask, pandas, rich, conda-only GDAL, …) so conflict drills work offline.
+- **Resolver** supports PEP 440 specifiers (including `!=` and wildcard `==1.2.*`)
+  and optional DFS backtracking with step-by-step `backtrackTrace` over a curated
+  mock index so conflict drills work offline.
+
+## Extended Packaging Engines
+
+Pure TypeScript domain modules shipped in `src/core/` with full Vitest coverage:
+
+- **File Diff & Inspector (`src/core/diff.ts`, `src/ui/inspector-modal.ts`)** — unified line diffs for `pyproject.toml`, `requirements.txt`, `uv.lock`, `poetry.lock`, and `environment.yml`, plus a 3-tab Inspector modal (Diff, Backtrack Trace, Export).
+- **Real-Shell Export (`src/core/export-shell.ts`)** — exports any level's solution as a runnable Bash or PowerShell script, or a `.devcontainer/devcontainer.json` config.
+- **Build & Publish (`src/core/publish.ts`)** — PEP 621 validation, sdist + wheel generation (`hatchling`, `uv_build`, `setuptools`), `twine check`, and TestPyPI/PyPI publishing with Trusted Publishing (OIDC) vs API token guidance.
+- **Wheel ABI & Platform Compatibility (`src/core/wheels.ts`)** — PEP 425 wheel tag parser and runtime matcher explaining `manylinux` (`glibc`) vs Alpine `musllinux` sdist fallbacks.
+- **Pixi Cross-Ecosystem (`src/core/pixi.ts`)** — unified `conda-forge` + PyPI `pixi.toml` manifest rendering and multi-platform `pixi.lock` summaries.
+- **uv Workspaces & Monorepo (`src/core/workspace.ts`)** — `[tool.uv.workspace]` + `[tool.uv.sources]` rendering, topological build ordering, and cycle detection.
+- **Docker Linter & Multi-Stage Builder (`src/core/docker.ts`)** — diagnoses Python container pitfalls (layer-cache busting, Alpine `musl`, unfrozen installs, root user) and generates cache-friendly multi-stage `uv` Dockerfiles.
 
 ## Teaching model
 
@@ -127,7 +141,7 @@ tests/        vitest — solutions must satisfy their own goals
 |---------|----------------|
 | isolation | venv / conda env / uv venv cards |
 | transitive deps | dependency DAG |
-| pins vs ranges | `==`, `>=`, `~=` resolution |
+| pins vs ranges | `==`, `!=`, `>=`, `~=`, `.*` resolution |
 | freeze vs lock | requirements.txt vs uv.lock |
 | conda vs pip | `gdal` refuses pip, accepts conda |
 | project metadata | pyproject.toml + uv add/remove |
