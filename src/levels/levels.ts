@@ -2062,6 +2062,51 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'uv init  ·  uv add requests==2.32.3 rich==13.9.4',
     solution: ['uv init', 'uv add requests==2.32.3 rich==13.9.4'],
   },
+  {
+    id: 'x-05',
+    series: 'cross-tool',
+    difficulty: 5,
+    name: 'Migrate the legacy project — poetry path',
+    instructions:
+      'x-04 migrated a legacy requirements.txt with uv. The same destination with poetry:\n\n' +
+      '1. `poetry new legacy-shop` — start the project\n' +
+      '2. `poetry add requests==2.32.3 rich==13.9.4` — carry the pins; poetry writes ' +
+      'pyproject + poetry.lock and installs\n\n' +
+      'Compare with x-04: same artifacts conceptually, different tool. The goal checks ' +
+      'the poetry artifacts AND the synced env.',
+    start: {
+      envs: [],
+      activeEnv: null,
+      files: {
+        requirementsIn: ['requests==2.32.3', 'rich==13.9.4'],
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+          ],
+        },
+      ],
+      files: {
+        pyprojectToml: { dependencies: ['requests==2.32.3', 'rich==13.9.4'] },
+        poetryLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'rich', version: '13.9.4' },
+          ],
+        },
+      },
+    },
+    par: 2,
+    hint: 'poetry new legacy-shop  ·  poetry add requests==2.32.3 rich==13.9.4',
+    solution: ['poetry new legacy-shop', 'poetry add requests==2.32.3 rich==13.9.4'],
+  },
 
   // ─── advanced ─────────────────────────────────────────────────
   {

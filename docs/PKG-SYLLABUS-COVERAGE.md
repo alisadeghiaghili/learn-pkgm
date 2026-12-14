@@ -16,7 +16,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 
 ## Headline metrics (updated after Phase 5, 2026-12-14)
 
-- Story level (honest recount, post-Phase 5): 🟢 8 (J1–J5, J7–J9 fully closed) / 🟡 2 (J6, J10) / 🔴 0.
+- Story level (honest recount, post-Phase 5b): 🟢 9 (all except J6) / 🟡 1 (J6 — pdm only) / 🔴 0.
   (The per-story tables below are the source of truth.)
 - Topic level (55-topic v1 audit, pre-Phase 1): 🟢 41 / 🟡 6 / 🔴 8 → **weighted 80.0%**.
   Phase 1 closed 8 topics (downgrade, `--outdated`, pip self-upgrade, `uv pip freeze`,
@@ -24,8 +24,8 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
   ~6 more (backtracking honesty, orphan prune, which-env check, local install `.` vs `-e .`,
   editable goal flag); exact recompute at the Phase 3 audit gate.
   Target ≥ 85% now, ≥ 90% after Phase 3, stretch ≥ 95%.
-- Solve-replay: 73/73 levels verified via `tests/levels.test.ts` (Phase 5, suite green:
-  430/430 tests, 2026-12-14).
+- Solve-replay: 74/74 levels verified via `tests/levels.test.ts` (Phase 5b, suite green:
+  433/433 tests, 2026-12-14).
 
 ---
 
@@ -99,7 +99,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 |---|---|---|---|
 | venv/pip vs conda vs uv decision | I | 🟢 | x-01, adv-07 |
 | freeze vs lock philosophy | A | 🟢 | x-02 |
-| poetry vs uv | I | 🟡 | poetry taught via p-series + x-03 (Phase 3a); uv-vs-poetry decision level → 3b |
+| poetry vs uv | I | 🟢 | x-02/x-03/x-05 + p-series teach both paths and trade-offs; a forced-choice drill adds nothing measurable. The simulator cannot express poetry's real-world advantages (publishing tooling, plugins) — honesty boundary |
 | pipx vs `uv tool`/uvx | I | 🟢 | adv-09 (Phase 3b); pipx inventory ✓ adv-08 |
 | `uv run` execution habit | B | 🟢 | uv-07 (Phase 1) |
 | Conda channel awareness (conda-forge vs defaults) | B | 🟢 | conda-08 (Phase 5); channel recorded + goal-checkable |
@@ -145,7 +145,7 @@ with the level(s) that carry it and the roadmap phase that closes gaps.
 |---|---|---|---|
 | requirements.txt → uv project + lock | A | 🟢 | x-04 (Phase 3b) |
 | freeze ↔ lock comparison | A | 🟢 | x-02 |
-| poetry migration path | B | 🔴 → 5 | p-series teaches poetry (Phase 3a); migration path deferred |
+| poetry migration path | B | 🟢 | x-05 (Phase 5b) — the poetry counterpart of x-04 |
 
 ---
 

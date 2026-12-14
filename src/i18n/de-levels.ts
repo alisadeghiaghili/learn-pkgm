@@ -697,4 +697,15 @@ export const deLevels: Record<string, LevelCopy> = {
       'Befehle geben Kontrolle (und CI-Reproduzierbarkeit).',
     hint: 'uv python list  ·  uv python install 3.11  ·  uv venv --python 3.11',
   },
+  'x-05': {
+    name: 'Legacy migrieren — der poetry-Weg',
+    instructions:
+      'x-04 hat eine legacy requirements.txt mit uv migriert. Dasselbe Ziel mit poetry:\n\n' +
+      '1. `poetry new legacy-shop` — das Projekt starten\n' +
+      '2. `poetry add requests==2.32.3 rich==13.9.4` — die Pins mitnehmen; poetry ' +
+      'schreibt pyproject + poetry.lock und installiert\n\n' +
+      'Vergleiche mit x-04: dieselben Artefakte konzeptionell, anderes Tool. ' +
+      'Das Ziel prüft die poetry-Artefakte UND die syncte Umgebung.',
+    hint: 'poetry new legacy-shop  ·  poetry add requests==2.32.3 rich==13.9.4',
+  },
 };

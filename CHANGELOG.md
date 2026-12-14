@@ -4,6 +4,15 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## Unreleased
+
+### Added
+
+- **x-05 "Migrate the legacy project — poetry path"** (Phase 5b): the poetry
+  counterpart of x-04 — same destination, different tool. Job story J10 fully
+  closed (🟢 9 / 🟡 1 / 🔴 0; J6's only remaining gap is the deferred pdm
+  track). Full fa/de copy. Suite: 433 tests.
+
 ## v1.10.0 — 2026-12-14
 
 ### Added

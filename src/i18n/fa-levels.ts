@@ -686,4 +686,15 @@ export const faLevels: Record<string, LevelCopy> = {
       'کنترل (و بازتولیدپذیری CI) را می‌دهند.',
     hint: 'uv python list  ·  uv python install 3.11  ·  uv venv --python 3.11',
   },
+  'x-05': {
+    name: 'مهاجرت پروژه‌ی قدیمی — مسیر poetry',
+    instructions:
+      'x-04 یک requirements.txt قدیمی را با uv مهاجرت داد. همان مقصد با poetry:\n\n' +
+      '1. ‏`poetry new legacy-shop` — پروژه را شروع کنید\n' +
+      '2. ‏`poetry add requests==2.32.3 rich==13.9.4` — پین‌ها را منتقل کنید؛ poetry ' +
+      'pyproject + poetry.lock می‌نویسد و نصب می‌کند\n\n' +
+      'با x-04 مقایسه کنید: همان artifact ها به‌طور مفهومی، ابزار دیگر. ' +
+      'هدف artifact های poetry و محیط sync شده را بررسی می‌کند.',
+    hint: 'poetry new legacy-shop  ·  poetry add requests==2.32.3 rich==13.9.4',
+  },
 };
