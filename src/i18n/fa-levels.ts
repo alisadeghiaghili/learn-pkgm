@@ -419,4 +419,54 @@ export const faLevels: Record<string, LevelCopy> = {
       'هدف بررسی می‌کند محیط ایزوله وجود دارد و دستور سرشماری را اجرا کرده‌اید.',
     hint: 'pipx install rich  ·  pipx list',
   },
+  'pip-10': {
+    name: 'در کدام محیط هستم؟',
+    instructions:
+      'باگ کلاسیک روز اول: نصب در interpreter اشتباه. قبل از هر نصب بدان کجایی:\n\n' +
+      '  python -c "import sys; print(sys.executable)"\n\n' +
+      'شبیه‌ساز با executable محیط فعال پاسخ می‌دهد. (معادل‌های واقعی: `which python` در Linux/macOS، ' +
+      '`where python` در Windows.)\n\n' +
+      'یک بار این بررسی را اجرا کن تا هدف ببیندش.',
+    hint: 'python -c "import sys; print(sys.executable)"',
+  },
+  'deps-11': {
+    name: 'وقتی resolver تسلیم شد',
+    instructions:
+      'هم‌تیمی werkzeug 2.3.8 را پین کرده. با flask امتحانش کن:\n\n' +
+      '  pip install flask werkzeug==2.3.8\n\n' +
+      'خطا هر دو محدودیت را نام می‌برد: flask (جدیدترین) به werkzeug>=3.0.0 نیاز دارد؛ پین می‌گوید ==2.3.8.\n\n' +
+      'pip واقعی backtracking می‌کند و flask 2.3.3 را پیدا می‌کند (به werkzeug>=2.3.7 نیاز دارد — 2.3.8 جا می‌شود). ' +
+      'resolver این شبیه‌ساز حریصانه است و تسلیم می‌شود — پس خودت backtracking کن: تضاد را بخوان، ' +
+      'نسخه‌ی سازگار flask را پیدا کن و صریح نصب کن.',
+    hint: 'pip install flask werkzeug==2.3.8  (شکست را تماشا کنید)  ·  pip install flask==2.3.3 werkzeug==2.3.8',
+  },
+  'uv-11': {
+    name: 'پاکسازی یتیم‌ها',
+    instructions:
+      'این محیط uv drift کرده: requests 2.31.0 بیات است، و rich به‌همراه وابستگی‌هایش بازمانده‌ی آزمایشی هستند ' +
+      'که هرگز shipping نشد. قفل می‌گوید: فقط requests.\n\n' +
+      '  uv sync\n\n' +
+      'uv sync محیط را دقیقاً مطابق uv.lock می‌کند: بیات‌ها را ارتقا می‌دهد و چیزهایی را که در قفل نیستند حذف می‌کند — ' +
+      'همان پاکسازی یتیمی که pip هرگز نداد. (adv-06 پاسخ دیگر را یاد داد: بازسازی از artifact. Prune سریع‌تر است؛ rebuild تمیزتر.)',
+    hint: 'uv sync',
+  },
+  'adv-10': {
+    name: 'پکیج خودت را بساز',
+    instructions:
+      'pyproject.toml در دفترچه‌ی فایل‌ها (ledger) کتابخانه‌ی خودت (mylib، به rich نیاز دارد) را توصیف می‌کند.\n\n' +
+      '  pip install .\n\n' +
+      'pip پروژه را می‌سازد (wheel) و نصب می‌کند — نصب عادی، نه editable. تغییرات سورس نیاز به نصب مجدد دارد. ' +
+      '(adv-11 بعد آن را با -e مقایسه می‌کند.)',
+    hint: 'pip install .',
+  },
+  'adv-11': {
+    name: 'editable در برابر عادی',
+    instructions:
+      'همان پروژه، دو حالت نصب:\n\n' +
+      '1. ‏`pip install .` — عادی: یک کپی ساخته‌شده در site-packages می‌نشیند؛ ویرایش سورس تا نصب مجدد هیچ کاری نمی‌کند\n' +
+      '2. ‏`pip uninstall mylib`\n' +
+      '3. ‏`pip install -e .` — editable: اشاره‌گری به سورس؛ ویرایش‌ها فوراً اثر می‌کنند\n\n' +
+      'هدف بررسی می‌کند وضعیت نهایی editable باشد (پرچمش حالا بخشی از محیط است).',
+    hint: 'pip install .  ·  pip uninstall mylib  ·  pip install -e .',
+  },
 };

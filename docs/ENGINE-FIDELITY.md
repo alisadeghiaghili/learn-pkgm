@@ -25,7 +25,7 @@ listed here, with the disclosure that must appear in the level prose which uses 
 | `pip uninstall` | Removes named package only; orphans remain | Same (orphan lesson) | Disclosed in pip-04 |
 | `conda remove` | Solver often prunes now-unneeded deps | Removes only what you name | Disclosed in conda-05 |
 | conda channels | `-c`/`::` channel selection, channel priority, repodata | Channels stripped; no priority model | Honest simulation deferred to Phase 5; until then levels avoid channel semantics |
-| `uv sync` | Installs exact lock set; modern uv prunes extraneous packages (semantics changed across versions) | Installs lock set; **pruning pending Phase 2** — verify current uv docs at implementation | Prune behavior will be pinned here when landed |
+| `uv sync` | Installs exact lock set; modern uv prunes extraneous packages (semantics changed across versions) | **Exact-sync pruning implemented Phase 2**: extraneous packages are removed and reported ("Removed N extraneous package(s)"). **Caveat:** astral docs were unreachable from this network at implementation time; uv's extraneous-handling default changed across releases — modeled as exact sync per uv's stated design ("exactly synced"). Re-verify against current docs. | Disclosed in uv-11 instructions |
 | `uv run` | Executes in project env | Simulated output line | No execution claimed |
 | `pipx` / `uv tool` | Isolated venv per tool (~/.local/share/pipx/…) | `tool-<pkg>` env in the same virtual state | Isolation *concept* is the lesson; paths simplified |
 | `pip show` Location | Real site-packages path | Simulated path (venv: `<cwd>/<env>/lib/pythonX.Y/site-packages`; conda: `~/miniconda3/envs/…`) | Added Phase 0d — seeds "an env is a directory" |

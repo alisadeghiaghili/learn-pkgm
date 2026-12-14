@@ -316,6 +316,38 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'pip list --outdated  ·  python -m pip install -U pip',
     solution: ['pip list --outdated', 'python -m pip install -U pip'],
   },
+  {
+    id: 'pip-10',
+    series: 'pip-basics',
+    difficulty: 2,
+    name: 'Which env am I in?',
+    instructions:
+      "The classic day-one bug: installing into the wrong interpreter. Before every install, know where you are:\n\n" +
+      '  python -c "import sys; print(sys.executable)"\n\n' +
+      'The simulator answers with the executable of the ACTIVE env. (Real-world equivalents: `which python` ' +
+      'on Linux/macOS, `where python` on Windows.)\n\n' +
+      'Run the check once so the goal can see it.',
+    start: {
+      envs: [
+        { name: 'dev', kind: 'venv', python: '3.12' },
+        { name: 'prod', kind: 'venv', python: '3.12' },
+      ],
+      activeEnv: 'dev',
+    },
+    goal: {
+      envs: [
+        { name: 'dev', kind: 'venv', python: '3.12', packages: [] },
+        { name: 'prod', kind: 'venv', python: '3.12', packages: [] },
+      ],
+      activeEnv: 'dev',
+      asserts: [
+        (s) => s.history.some((h) => h.includes('sys.executable')),
+      ],
+    },
+    par: 1,
+    hint: 'python -c "import sys; print(sys.executable)"',
+    solution: ['python -c "import sys; print(sys.executable)"'],
+  },
 
   // ─── pip deps ─────────────────────────────────────────────────
   {
@@ -683,6 +715,42 @@ export const LEVELS: LevelDefinition[] = [
     par: 1,
     hint: 'pip install requests==2.31.0',
     solution: ['pip install requests==2.31.0'],
+  },
+  {
+    id: 'deps-11',
+    series: 'pip-deps',
+    difficulty: 4,
+    name: 'When the resolver gives up',
+    instructions:
+      "A teammate pinned werkzeug 2.3.8. Try it with flask:\n\n" +
+      '  pip install flask werkzeug==2.3.8\n\n' +
+      'The error names BOTH constraints: flask (newest) needs werkzeug>=3.0.0; the pin says ==2.3.8.\n\n' +
+      'Real pip backtracks and finds flask 2.3.3 (needs werkzeug>=2.3.7 — 2.3.8 fits). This simulator\'s ' +
+      'resolver is greedy and gives up instead — so YOU backtrack: read the conflict, find the flask ' +
+      'version compatible with the pin, and install it explicitly.',
+    start: {
+      envs: [{ name: 'app', kind: 'venv', python: '3.12' }],
+      activeEnv: 'app',
+    },
+    goal: {
+      envs: [
+        {
+          name: 'app',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'flask', version: '2.3.3', requested: true },
+            { name: 'werkzeug', version: '2.3.8', requested: true },
+          ],
+        },
+      ],
+    },
+    par: 2,
+    hint: 'pip install flask werkzeug==2.3.8  (watch it fail)  ·  pip install flask==2.3.3 werkzeug==2.3.8',
+    solution: [
+      'pip install flask werkzeug==2.3.8',
+      'pip install flask==2.3.3 werkzeug==2.3.8',
+    ],
   },
 
   // ─── conda ────────────────────────────────────────────────────
@@ -1237,6 +1305,65 @@ export const LEVELS: LevelDefinition[] = [
     hint: 'uv pip install requests rich  ·  uv pip freeze',
     solution: ['uv pip install requests rich', 'uv pip freeze'],
   },
+  {
+    id: 'uv-11',
+    series: 'uv',
+    difficulty: 4,
+    name: 'Prune the orphans',
+    instructions:
+      "This uv env drifted: requests 2.31.0 is stale, and rich plus its deps are leftovers from an " +
+      "experiment that never shipped. The lock says: requests only.\n\n" +
+      '  uv sync\n\n' +
+      'uv sync makes the env EXACTLY match uv.lock: it upgrades what is stale and REMOVES what is not ' +
+      'in the lock — the orphan cleanup pip never gave you. (adv-06 taught the other answer: rebuild ' +
+      'from the artifact. Prune is faster; rebuild is cleaner.)',
+    start: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.31.0', requested: true },
+            { name: 'rich', version: '13.9.4', requested: true },
+            { name: 'markdown-it-py', version: '3.0.0' },
+            { name: 'pygments', version: '2.18.0' },
+          ],
+        },
+      ],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { name: 'app', dependencies: ['requests'] },
+        uvLock: {
+          packages: [
+            { name: 'requests', version: '2.32.3' },
+            { name: 'certifi', version: '2024.8.30' },
+            { name: 'charset-normalizer', version: '3.4.0' },
+            { name: 'idna', version: '3.10' },
+            { name: 'urllib3', version: '2.2.3' },
+          ],
+        },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'uv',
+          python: '3.12',
+          packages: [
+            { name: 'requests', version: '2.32.3', requested: true },
+            { name: 'rich', absent: true },
+            { name: 'pygments', absent: true },
+          ],
+          locked: true,
+        },
+      ],
+    },
+    par: 1,
+    hint: 'uv sync',
+    solution: ['uv sync'],
+  },
 
   // ─── cross-tool ───────────────────────────────────────────────
   {
@@ -1639,6 +1766,73 @@ export const LEVELS: LevelDefinition[] = [
     par: 2,
     hint: 'pipx install rich  ·  pipx list',
     solution: ['pipx install rich', 'pipx list'],
+  },
+  {
+    id: 'adv-10',
+    series: 'advanced',
+    difficulty: 4,
+    name: 'Build your package',
+    instructions:
+      'pyproject.toml in the ledger describes YOUR library (mylib, needs rich).\n\n' +
+      '  pip install .\n\n' +
+      'pip builds the project (wheel) and installs it — a regular install, not editable. ' +
+      'Source changes need a reinstall. (adv-11 next compares it with -e.)',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { name: 'mylib', dependencies: ['rich'] },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [
+            { name: 'mylib', version: '0.1.0', requested: true },
+            { name: 'rich', version: '13.9.4' },
+          ],
+        },
+      ],
+    },
+    par: 1,
+    hint: 'pip install .',
+    solution: ['pip install .'],
+  },
+  {
+    id: 'adv-11',
+    series: 'advanced',
+    difficulty: 4,
+    name: 'Editable vs regular',
+    instructions:
+      'Same project, two install modes:\n\n' +
+      '1. `pip install .` — regular: a built copy lands in site-packages; edits to source do NOTHING ' +
+      'until you reinstall\n' +
+      '2. `pip uninstall mylib`\n' +
+      '3. `pip install -e .` — editable: a pointer to the source; edits take effect immediately\n\n' +
+      'The goal checks the FINAL state is editable (the flag is part of the env now).',
+    start: {
+      envs: [{ name: '.venv', kind: 'venv', python: '3.12' }],
+      activeEnv: '.venv',
+      files: {
+        pyprojectToml: { name: 'mylib', dependencies: ['rich'] },
+      },
+    },
+    goal: {
+      envs: [
+        {
+          name: '.venv',
+          kind: 'venv',
+          python: '3.12',
+          packages: [{ name: 'mylib', version: '0.1.0', requested: true, editable: true }],
+        },
+      ],
+    },
+    par: 3,
+    hint: 'pip install .  ·  pip uninstall mylib  ·  pip install -e .',
+    solution: ['pip install .', 'pip uninstall mylib', 'pip install -e .'],
   },
 
   // ─── security ─────────────────────────────────────────────────

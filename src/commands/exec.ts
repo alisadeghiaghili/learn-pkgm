@@ -113,6 +113,10 @@ function execPip(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
       if (cmd.flags['e'] === true) {
         return installEditable(state);
       }
+      // pip install . — regular (non-editable) local project build (Phase 2)
+      if (cmd.args.includes('.')) {
+        return installLocal(state);
+      }
       const reqs = [...cmd.args];
       const rFlag = (cmd.flags['requirement'] ?? cmd.flags['r']) as string | undefined;
       if (typeof rFlag === 'string') {
@@ -809,6 +813,20 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           pulledBy: [],
         };
       }
+      // Exact sync (Phase 2): drop extraneous packages that are not in the
+      // lock — the orphan cleanup pip never gave you. Modeled as exact sync;
+      // uv's extraneous-handling default changed across releases (see
+      // docs/ENGINE-FIDELITY.md).
+      const lockNames = new Set(
+        state.files.uvLock.packages.map((p) => normalizeName(p.name)),
+      );
+      const pruned: string[] = [];
+      for (const n of Object.keys(target.packages)) {
+        if (!lockNames.has(n)) {
+          delete target.packages[n];
+          pruned.push(n);
+        }
+      }
       target.locked = true;
       return {
         state: s,
@@ -816,6 +834,9 @@ function execUv(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
           `Resolved ${state.files.uvLock.packages.length} packages in 8ms`,
           `Installed ${state.files.uvLock.packages.length} packages in 20ms`,
           ...state.files.uvLock.packages.map((p) => ` + ${p.name}==${p.version}`),
+          ...(pruned.length > 0
+            ? [`Removed ${pruned.length} extraneous package(s): ${pruned.join(', ')}`]
+            : []),
         ]),
       };
     }
@@ -991,6 +1012,50 @@ function installEditable(state: ProjectState): ExecOutcome {
     `  Building editable for ${proj.name} (pyproject.toml): finished with status "done"`,
     `Successfully installed ${proj.name}-0.1.0`,
     '(editable: source changes take effect without reinstalling)',
+  ];
+  if (proj.dependencies.length > 0) {
+    const out = installInto(s, e, proj.dependencies, 'pip');
+    if (!out.result.ok) return out;
+    s = out.state;
+    lines.push(...out.result.lines);
+  }
+  return { state: s, result: ok(lines) };
+}
+
+/**
+ * `pip install .` — regular local project install (Phase 2): builds the
+ * project (wheel narrative) and installs the copy. Source changes need a
+ * reinstall — that contrast with `pip install -e .` is the lesson (adv-11).
+ */
+function installLocal(state: ProjectState): ExecOutcome {
+  const proj = state.files.pyprojectToml;
+  if (!proj) {
+    return {
+      state,
+      result: fail([
+        'ERROR: No pyproject.toml (or setup.py) found in the project root.',
+        'Local installs need a project — bootstrap one with `uv init`.',
+      ]),
+    };
+  }
+  const name = normalizeName(proj.name);
+  let s = cloneState(state);
+  const e = getActiveEnv(s)!;
+  e.packages[name] = {
+    name,
+    version: '0.1.0',
+    requested: true,
+    source: 'pip',
+    pulledBy: [],
+    editable: false,
+  };
+  const lines = [
+    `Processing ${state.cwd} (pyproject.toml)`,
+    '  Installing build dependencies: done',
+    '  Checking if build backend supports build_wheel: done',
+    `  Building wheel for ${proj.name} (pyproject.toml): finished with status "done"`,
+    `Successfully installed ${proj.name}-0.1.0`,
+    '(regular install: a built copy — source changes need a reinstall; use -e for editable)',
   ];
   if (proj.dependencies.length > 0) {
     const out = installInto(s, e, proj.dependencies, 'pip');
@@ -1195,6 +1260,13 @@ function execShell(state: ProjectState, cmd: ParsedCommand): ExecOutcome {
         result: ok([
           `Python 3.12.7 (simulated)`,
           `env: ${getActiveEnv(state)?.name ?? '(none)'}`,
+          ...(cmd.args.includes('-c')
+            ? [
+                getActiveEnv(state)
+                  ? `sys.executable → ${state.cwd}/${getActiveEnv(state)!.name}/bin/python`
+                  : 'sys.executable → /usr/bin/python (system — no active env!)',
+              ]
+            : []),
         ]),
       };
     }

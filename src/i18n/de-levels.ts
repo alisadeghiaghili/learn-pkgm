@@ -419,4 +419,56 @@ export const deLevels: Record<string, LevelCopy> = {
       'Das Ziel prüft: die isolierte Umgebung existiert UND du hast den Inventar-Befehl ausgeführt.',
     hint: 'pipx install rich  ·  pipx list',
   },
+  'pip-10': {
+    name: 'In welcher Umgebung bin ich?',
+    instructions:
+      'Der klassische Tag-eins-Bug: Installation in den falschen Interpreter. Weiß vor jeder Installation, wo du bist:\n\n' +
+      '  python -c "import sys; print(sys.executable)"\n\n' +
+      'Der Simulator antwortet mit dem Executable der AKTIVEN Umgebung. (Reale Gegenstücke: `which python` ' +
+      'unter Linux/macOS, `where python` unter Windows.)\n\n' +
+      'Führe die Prüfung einmal aus, damit das Ziel sie sieht.',
+    hint: 'python -c "import sys; print(sys.executable)"',
+  },
+  'deps-11': {
+    name: 'Wenn der Resolver aufgibt',
+    instructions:
+      'Ein Teamkollege hat werkzeug 2.3.8 gepinnt. Probier es mit flask:\n\n' +
+      '  pip install flask werkzeug==2.3.8\n\n' +
+      'Der Fehler nennt BEIDE Constraints: flask (neueste) braucht werkzeug>=3.0.0; der Pin sagt ==2.3.8.\n\n' +
+      'Echtes pip backtrackt und findet flask 2.3.3 (braucht werkzeug>=2.3.7 — 2.3.8 passt). ' +
+      'Der Resolver dieses Simulators ist gierig und gibt auf — also backtrackst DU: lies den Konflikt, ' +
+      'finde die flask-Version, die zum Pin passt, und installiere sie explizit.',
+    hint: 'pip install flask werkzeug==2.3.8  (beobachte den Fehlschlag)  ·  pip install flask==2.3.3 werkzeug==2.3.8',
+  },
+  'uv-11': {
+    name: 'Die Orphans beschneiden',
+    instructions:
+      'Diese uv-Umgebung ist drift: requests 2.31.0 ist veraltet, und rich samt Abhängigkeiten sind ' +
+      'Überbleibsel eines Experiments, das nie shipped wurde. Der Lock sagt: nur requests.\n\n' +
+      '  uv sync\n\n' +
+      'uv sync macht die Umgebung EXACT zu uv.lock: es upgradet Veraltetes und ENFERNT, was nicht im Lock ' +
+      'steht — die Orphan-Bereinigung, die pip nie gab. (adv-06 lehrte die andere Antwort: aus dem Artifact ' +
+      'neu bauen. Prune ist schneller; rebuild ist sauberer.)',
+    hint: 'uv sync',
+  },
+  'adv-10': {
+    name: 'Bau dein Paket',
+    instructions:
+      'pyproject.toml im Ledger beschreibt DEINE Bibliothek (mylib, braucht rich).\n\n' +
+      '  pip install .\n\n' +
+      'pip baut das Projekt (wheel) und installiert es — eine reguläre Installation, nicht editable. ' +
+      'Quelländerungen erfordern eine Neuinstallation. (adv-11 vergleicht als Nächstes mit -e.)',
+    hint: 'pip install .',
+  },
+  'adv-11': {
+    name: 'Editable vs regulär',
+    instructions:
+      'Dieselbe Projekt, zwei Installationsarten:\n\n' +
+      '1. `pip install .` — regulär: eine gebaute Kopie landet in site-packages; Quelländerungen bewirken ' +
+      'NICHTS bis zur Neuinstallation\n' +
+      '2. `pip uninstall mylib`\n' +
+      '3. `pip install -e .` — editable: ein Zeiger auf den Quell; Änderungen wirken sofort\n\n' +
+      'Das Ziel prüft: der FINALE Zustand ist editable (der Flag ist jetzt Teil der Umgebung).',
+    hint: 'pip install .  ·  pip uninstall mylib  ·  pip install -e .',
+  },
 };
