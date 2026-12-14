@@ -1,0 +1,67 @@
+/**
+ * Mobile Quick-Insert Bar — learn-sql style command & symbol chips above the
+ * terminal input on narrow/touch screens so mobile users don't have to type
+ * repetitive CLI flags and symbols on a phone keyboard.
+ */
+
+interface QuickChip {
+  label: string;
+  insert: string;
+  kind?: 'cmd' | 'sym' | 'meta';
+}
+
+const CHIPS: QuickChip[] = [
+  { label: 'venv', insert: 'python -m venv .venv', kind: 'cmd' },
+  { label: 'activate', insert: 'source .venv/bin/activate', kind: 'cmd' },
+  { label: 'pip install', insert: 'pip install ', kind: 'cmd' },
+  { label: 'pip freeze', insert: 'pip freeze', kind: 'cmd' },
+  { label: 'pip list', insert: 'pip list', kind: 'cmd' },
+  { label: 'pip check', insert: 'pip check', kind: 'cmd' },
+  { label: 'conda', insert: 'conda ', kind: 'cmd' },
+  { label: 'uv', insert: 'uv ', kind: 'cmd' },
+  { label: 'poetry', insert: 'poetry ', kind: 'cmd' },
+  { label: '==', insert: '==', kind: 'sym' },
+  { label: '>=', insert: '>=', kind: 'sym' },
+  { label: '--', insert: '--', kind: 'sym' },
+  { label: '-r ', insert: '-r ', kind: 'sym' },
+  { label: '-n ', insert: '-n ', kind: 'sym' },
+  { label: 'goal', insert: 'goal', kind: 'meta' },
+  { label: 'hint', insert: 'hint', kind: 'meta' },
+  { label: 'help', insert: 'help', kind: 'meta' },
+];
+
+export function mountMobileQuickbar(root: HTMLElement): void {
+  if (root.querySelector('.mobile-quickbar')) return;
+
+  const input = root.querySelector<HTMLInputElement>(
+    '#cmd, input.cmd-input, .terminal input[type="text"], input[type="text"]',
+  );
+  if (!input) return;
+
+  const bar = document.createElement('div');
+  bar.className = 'mobile-quickbar';
+  bar.setAttribute('role', 'toolbar');
+  bar.setAttribute('aria-label', 'Quick command chips');
+
+  for (const chip of CHIPS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `mq-chip mq-${chip.kind ?? 'cmd'}`;
+    btn.textContent = chip.label;
+    btn.addEventListener('click', () => {
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      const before = input.value.slice(0, start);
+      const after = input.value.slice(end);
+      input.value = `${before}${chip.insert}${after}`;
+      const nextPos = start + chip.insert.length;
+      input.setSelectionRange(nextPos, nextPos);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    });
+    bar.appendChild(btn);
+  }
+
+  const anchor = input.closest('form, .prompt-row, .term-input, .input-row') ?? input;
+  anchor.parentElement?.insertBefore(bar, anchor);
+}

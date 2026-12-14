@@ -18,6 +18,7 @@ import './styles/mobile-fixes.css';
 import { hideBootSplash } from './boot';
 import { App } from './ui/app';
 import { mountExtendedLauncher } from './ui/extended-launcher';
+import { mountMobileQuickbar } from './ui/mobile-quickbar';
 
 const root = document.querySelector<HTMLElement>('#app');
 if (!root) {
@@ -26,6 +27,7 @@ if (!root) {
 
 new App(root);
 mountExtendedLauncher(root);
+mountMobileQuickbar(root);
 
 // The app is client-only and mounts synchronously, so the boot splash (see
 // index.html) can go as soon as the workspace is live. The timer is a hard

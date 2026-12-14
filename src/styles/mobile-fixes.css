@@ -5,8 +5,59 @@
   unicode-bidi: isolate;
 }
 
-/* Mobile toolbar & nav-drawer alignment fixes */
+/* Mobile quick-insert command bar (shown only on narrow/touch screens) */
+.mobile-quickbar {
+  display: none;
+}
+
 @media (max-width: 720px) {
+  .mobile-quickbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    direction: ltr;
+    border-top: 1px solid #2c3844;
+    background: #141a20;
+    scrollbar-width: none;
+  }
+
+  .mobile-quickbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mq-chip {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid #30363d;
+    background: #1f2933;
+    color: #e6edf3;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .mq-chip:active {
+    background: #30363d;
+  }
+
+  .mq-sym {
+    color: #f5a524;
+    border-color: rgba(245, 165, 36, 0.4);
+  }
+
+  .mq-meta {
+    color: #a78bfa;
+    border-color: rgba(167, 139, 250, 0.4);
+  }
+
   #nav-drawer .help-btn,
   .toolbar .help-btn {
     display: inline-flex;
