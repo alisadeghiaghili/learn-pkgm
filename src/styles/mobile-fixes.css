@@ -1,3 +1,10 @@
+/* Force LTR inside the technical SVG environment & dependency graph so Persian (RTL) mode never scrambles SVG text anchors or version labels */
+#viz,
+#viz svg {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 /* Mobile toolbar & nav-drawer alignment fixes */
 @media (max-width: 720px) {
   #nav-drawer .help-btn,
