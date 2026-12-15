@@ -4,6 +4,17 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.19.0 — 2026-12-15
+
+### Removed
+
+- **Concepts & Quiz nav-drawer button** (`src/ui/concept-quiz-modal.ts`,
+  `src/main.ts`): the `#btn-concept-quizzes` entry no longer sits in the top
+  menu. Concept lessons stay woven into the curriculum as dashed rows inside
+  the Levels modal (`concept-inline.ts`), where clicking one opens the same
+  lesson + quiz modal; solved progress, celebrations, and unified progress
+  counts are unchanged. Covered by `tests/concept-nav-removal.test.ts`.
+
 ## v1.18.0 — 2026-12-15
 
 ### Added

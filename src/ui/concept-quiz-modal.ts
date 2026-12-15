@@ -2,8 +2,9 @@
  * Concept & Quiz Modal — Stepped deep-dive lessons + interactive scenario MCQs
  * with instant explanations and localStorage progress persistence.
  *
- * Opened either from the nav-drawer review list (all concepts) or from a
- * concept row inside the levels modal (one concept, see concept-inline.ts).
+ * Opened from a concept row inside the levels modal (one concept, see
+ * concept-inline.ts) — there is no separate nav-drawer button; concepts live
+ * inside the curriculum, not behind a menu entry.
  * Answer options are shuffled every time a question is shown, so the learner
  * has to understand the idea instead of memorizing a position.
  * Passing a quiz for the first time shows the congratulations screen.
@@ -57,7 +58,6 @@ function loc(): 'en' | 'fa' | 'de' {
 function labels(l: 'en' | 'fa' | 'de') {
   if (l === 'fa') {
     return {
-      btn: '\u{1F4D6} مرور مفاهیم و آزمون',
       title: 'مفاهیم عمیق و آزمون تستی (۰ تا ۱۰۰)',
       solved: 'تکمیل شد',
       start: 'شروع درس و آزمون',
@@ -73,7 +73,6 @@ function labels(l: 'en' | 'fa' | 'de') {
   }
   if (l === 'de') {
     return {
-      btn: '\u{1F4D6} Konzepte & Quiz (Übersicht)',
       title: 'Tiefgehende Konzepte & Quiz (0–100)',
       solved: 'Gelöst',
       start: 'Lektion & Quiz starten',
@@ -88,7 +87,6 @@ function labels(l: 'en' | 'fa' | 'de') {
     };
   }
   return {
-    btn: '\u{1F4D6} Concepts & Quiz (review)',
     title: 'Deep Concepts & Quiz (0-to-100)',
     solved: 'Solved',
     start: 'Start Lesson & Quiz',
@@ -321,30 +319,4 @@ function openConceptModal(startId?: string): void {
 /** Open one concept lesson directly (used by the concept rows in the levels modal). */
 export function openConceptLesson(id: string): void {
   openConceptModal(id);
-}
-
-function injectButton(root: HTMLElement): void {
-  const drawer = root.querySelector('#nav-drawer');
-  if (!drawer || drawer.querySelector('#btn-concept-quizzes')) return;
-
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.id = 'btn-concept-quizzes';
-  btn.className = 'tb-btn';
-  btn.textContent = labels(loc()).btn;
-  btn.addEventListener('click', () => openConceptModal());
-
-  const extBtn = drawer.querySelector('#btn-extended-lab');
-  if (extBtn) drawer.insertBefore(btn, extBtn);
-  else drawer.appendChild(btn);
-}
-
-export function mountConceptQuizzes(root: HTMLElement): void {
-  injectButton(root);
-  const observer = new MutationObserver(() => {
-    if (root.querySelector('#nav-drawer') && !root.querySelector('#btn-concept-quizzes')) {
-      injectButton(root);
-    }
-  });
-  observer.observe(root, { childList: true });
 }
