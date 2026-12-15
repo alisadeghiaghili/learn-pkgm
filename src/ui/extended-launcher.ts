@@ -3,10 +3,8 @@
  *
  * Mounts an "Extended Lab" button directly into `#nav-drawer` using the
  * native toolbar button styling (falling back to `root` in isolated tests),
- * giving learners immediate browser access to:
- * - All 7 Phase 17 extended terminal command families (`runExtendedCommand`)
- * - All 8 Phase 18 Extended Levels with trilingual en/fa/de copy
- * - Phase 8/10 Inspector Modal (Diff, Backtrack Trace, Bash/PowerShell & DevContainer export)
+ * and re-injects it via MutationObserver whenever the app shell re-renders
+ * (e.g. on language switch).
  */
 
 import { runExtendedCommand } from '../commands/extended';
@@ -34,7 +32,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** Open the interactive Extended Lab modal (Extended Terminal + 8 Levels + Inspector). */
+/** Open the interactive Extended Lab modal (Extended Terminal + Levels + Inspector). */
 export function openExtendedLabModal(): { overlay: HTMLElement; close: () => void } {
   const locale = detectLocale();
   const overlay = el('div', 'modal-overlay extended-lab-overlay');
@@ -77,7 +75,7 @@ export function openExtendedLabModal(): { overlay: HTMLElement; close: () => voi
   form.style.cssText = 'display:flex;gap:8px;';
   const input = el('input', 'extended-lab-input');
   input.type = 'text';
-  input.placeholder = 'uv build | twine check | wheel check ... --alpine | diagnose ... | advise --native';
+  input.placeholder = 'uv build | twine check | pip download -d wheelhouse requests | docker init-uv | audit-policy';
   input.style.cssText =
     'flex:1;padding:8px 10px;border-radius:6px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-family:monospace;font-size:13px;';
   const runBtn = el('button', 'extended-lab-run', locale === 'fa' ? 'اجرا' : 'Run');
@@ -97,7 +95,7 @@ export function openExtendedLabModal(): { overlay: HTMLElement; close: () => voi
     const res = runExtendedCommand(cmd, state);
     const text = res.handled
       ? `$ ${cmd}\n${res.lines.join('\n')}`
-      : `$ ${cmd}\nUnrecognized extended command. Try: uv build, twine check, uv publish --testpypi --oidc, wheel check, pixi init, docker init-uv, diagnose, advise, audit-policy`;
+      : `$ ${cmd}\nUnrecognized extended command. Try: uv build, twine check, uv publish --testpypi --oidc, wheel check, pixi init, docker init-uv, pip download, diagnose, advise, audit-policy`;
     output.textContent = text;
   };
 
@@ -107,11 +105,13 @@ export function openExtendedLabModal(): { overlay: HTMLElement; close: () => voi
     if (cmd) runLine(cmd);
   });
 
-  // 8 Extended Levels grid with Run + Export Inspector buttons
+  // Extended Levels grid with Run + Export Inspector buttons
   const levelsHeading = el(
     'h4',
     'extended-lab-heading',
-    locale === 'fa' ? '۸ مرحله توسعه‌یافته (Phase 18)' : '8 Extended Levels (Phase 18)',
+    locale === 'fa'
+      ? `${EXTENDED_LEVELS.length} مرحله توسعه‌یافته`
+      : `${EXTENDED_LEVELS.length} Extended Levels`,
   );
   levelsHeading.style.cssText = 'margin:4px 0 0;font-size:14px;color:#8b949e;';
   body.appendChild(levelsHeading);
@@ -176,15 +176,12 @@ export function openExtendedLabModal(): { overlay: HTMLElement; close: () => voi
   return { overlay, close };
 }
 
-/**
- * Mount the Extended Lab button inside `#nav-drawer` using the native toolbar
- * button class so it matches the app theme on both desktop and mobile.
- */
-export function mountExtendedLauncher(root: HTMLElement): HTMLButtonElement {
+function injectExtendedButton(root: HTMLElement): HTMLButtonElement {
   const existing = root.querySelector<HTMLButtonElement>('.extended-lab-btn');
   if (existing) return existing;
 
   const btn = el('button', 'tb-btn extended-lab-btn', 'Extended Lab');
+  btn.id = 'btn-extended-lab';
   btn.type = 'button';
   btn.setAttribute('aria-label', 'Open Extended Lab & Inspector');
   btn.addEventListener('click', () => {
@@ -200,5 +197,20 @@ export function mountExtendedLauncher(root: HTMLElement): HTMLButtonElement {
   } else {
     root.appendChild(btn);
   }
+  return btn;
+}
+
+/**
+ * Mount the Extended Lab button inside `#nav-drawer` and re-inject it whenever
+ * the app shell re-renders (e.g. on language switch — fixes #8).
+ */
+export function mountExtendedLauncher(root: HTMLElement): HTMLButtonElement {
+  const btn = injectExtendedButton(root);
+  const observer = new MutationObserver(() => {
+    if (root.querySelector('#nav-drawer') && !root.querySelector('.extended-lab-btn')) {
+      injectExtendedButton(root);
+    }
+  });
+  observer.observe(root, { childList: true });
   return btn;
 }
