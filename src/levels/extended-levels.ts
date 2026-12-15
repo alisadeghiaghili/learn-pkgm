@@ -8,6 +8,7 @@
  * - Multi-stage uv Dockerfiles
  * - Real-world error diagnosis (PEP 668), tool advisor, and supply-chain policy audits
  * - Air-gapped offline installation (pip download + pip install --no-index --find-links)
+ * - pip-tools lock & exact sync (pip-compile + pip-sync)
  * - Final 0-to-100 Production Capstone (cap-final)
  */
 
@@ -148,6 +149,26 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     solution: [
       'pip download -d wheelhouse requests',
       'pip install --no-index --find-links wheelhouse requests',
+    ],
+  },
+  {
+    id: 'piptools-01',
+    series: 'pip-deps',
+    name: 'Lock & exact-sync with pip-tools',
+    difficulty: 2,
+    par: 2,
+    instructions:
+      'Separate direct dependencies (`requirements.in`) from the pinned lockfile: run `pip-compile requirements.in --generate-hashes` to produce a hashed `requirements.txt` with `# via` provenance, then run `pip-sync requirements.txt` to sync the env and prune orphans.',
+    start: {
+      files: {
+        requirementsIn: ['requests', 'flask'],
+      },
+    },
+    goal: { envs: [] },
+    hint: 'Run `pip-compile requirements.in --generate-hashes`, then `pip-sync requirements.txt`.',
+    solution: [
+      'pip-compile requirements.in --generate-hashes',
+      'pip-sync requirements.txt',
     ],
   },
   {

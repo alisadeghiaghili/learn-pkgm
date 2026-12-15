@@ -2,8 +2,8 @@
  * Extended terminal command router (Phase 17+).
  *
  * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
- * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`) to
- * interactive terminal commands without modifying the core command executor.
+ * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`, `pip-tools`)
+ * to interactive terminal commands without modifying the core command executor.
  */
 
 import { recommendTool } from '../core/advisor';
@@ -13,6 +13,11 @@ import {
   simulatePipDownload,
   type WheelhouseEntry,
 } from '../core/offline';
+import {
+  simulatePipCompile,
+  simulatePipSync,
+  type CompiledPin,
+} from '../core/pip-tools';
 import { addPixiDependency, initPixiManifest, renderPixiToml } from '../core/pixi';
 import { buildArtifacts, checkDistributions, simulatePublish } from '../core/publish';
 import { auditSupplyChain } from '../core/supply-chain';
@@ -29,9 +34,17 @@ export interface ExtendedCommandResult {
 /** Session-scoped simulated wheelhouses keyed by normalized directory name. */
 const wheelhouses = new Map<string, WheelhouseEntry[]>();
 
+/** Session-scoped compiled requirements keyed by output filename. */
+const compiledLocks = new Map<string, CompiledPin[]>();
+
 /** Reset simulated wheelhouses (used by unit tests). */
 export function resetOfflineWheelhouses(): void {
   wheelhouses.clear();
+}
+
+/** Reset simulated pip-tools compiled locks (used by unit tests). */
+export function resetPipToolsState(): void {
+  compiledLocks.clear();
 }
 
 function flagValue(tokens: string[], names: string[]): string | undefined {
@@ -206,6 +219,30 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const pkgs = positionalAfterFlags(rest, ['-f', '--find-links', '-r', '--requirement']);
     const entries = findLinks ? (wheelhouses.get(findLinks) ?? []) : [];
     const res = simulateOfflineInstall(pkgs, entries, { findLinks, onlyBinary });
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 9. pip-tools: `pip-compile` & `pip-sync`
+  if (cmd === 'pip-compile') {
+    const allArgs = tokens.slice(1);
+    const outputFile = flagValue(allArgs, ['-o', '--output-file']) ?? 'requirements.txt';
+    const generateHashes = allArgs.includes('--generate-hashes');
+    const pos = positionalAfterFlags(allArgs, ['-o', '--output-file']);
+    const inputFile = pos[0] ?? 'requirements.in';
+    const directDeps = state.files.requirementsIn ?? state.files.pyprojectToml?.dependencies ?? ['requests'];
+    const res = simulatePipCompile(directDeps, { inputFile, outputFile, generateHashes });
+    if (res.ok && res.pins) {
+      compiledLocks.set(outputFile, res.pins);
+    }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pip-sync') {
+    const allArgs = tokens.slice(1);
+    const pos = positionalAfterFlags(allArgs, []);
+    const lockFile = pos[0] ?? 'requirements.txt';
+    const pins = compiledLocks.get(lockFile) ?? [];
+    const res = simulatePipSync(pins, { lockFile });
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

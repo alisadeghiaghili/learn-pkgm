@@ -68,6 +68,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Prepare an air-gapped deployment: download `requests` and its transitive wheels into `wheelhouse/` with `pip download -d wheelhouse requests`, then install strictly offline using `pip install --no-index --find-links wheelhouse requests`.',
       hint: 'Run `pip download -d wheelhouse requests`, then `pip install --no-index --find-links wheelhouse requests`.',
     },
+    'piptools-01': {
+      name: 'Lock & exact-sync with pip-tools',
+      instructions:
+        'Separate direct dependencies (`requirements.in`) from the pinned lockfile: run `pip-compile requirements.in --generate-hashes` to produce a hashed `requirements.txt`, then run `pip-sync requirements.txt` to sync and prune orphans.',
+      hint: 'Run `pip-compile requirements.in --generate-hashes`, then `pip-sync requirements.txt`.',
+    },
     'cap-final': {
       name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
       instructions:
@@ -130,6 +136,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'ابتدا روی سیستم آنلاین با `pip download -d wheelhouse requests` فایل‌های wheel را دانلود کنید، سپس روی سرور بدون اینترنت با `pip install --no-index --find-links wheelhouse requests` نصب را انجام دهید.',
       hint: 'ابتدا `pip download -d wheelhouse requests` و بعد `pip install --no-index --find-links wheelhouse requests`.',
     },
+    'piptools-01': {
+      name: 'قفل‌گذاری و همگام‌سازی دقیق با pip-tools',
+      instructions:
+        'وابستگی‌های مستقیم (`requirements.in`) را از فایل قفل جدا کنید: ابتدا با `pip-compile requirements.in --generate-hashes` فایل `requirements.txt` هش‌شده بسازید، سپس با `pip-sync requirements.txt` محیط را دقیق همگام و پکیج‌های یتیم را پاک کنید.',
+      hint: 'ابتدا `pip-compile requirements.in --generate-hashes` و بعد `pip-sync requirements.txt`.',
+    },
     'cap-final': {
       name: 'کپستون نهایی ۰ تا ۱۰۰ (امنیت + بیلد + آفلاین + Docker)',
       instructions:
@@ -191,6 +203,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Lade zuerst `requests` samt transitiver Wheels mit `pip download -d wheelhouse requests` herunter und installiere anschließend strikt offline mit `pip install --no-index --find-links wheelhouse requests`.',
       hint: 'Führe `pip download -d wheelhouse requests` und dann `pip install --no-index --find-links wheelhouse requests` aus.',
+    },
+    'piptools-01': {
+      name: 'Locking & exakter Sync mit pip-tools',
+      instructions:
+        'Trenne direkte Abhängigkeiten (`requirements.in`) vom Lockfile: führe `pip-compile requirements.in --generate-hashes` aus und synchronisiere anschließend mit `pip-sync requirements.txt`.',
+      hint: 'Führe `pip-compile requirements.in --generate-hashes` und danach `pip-sync requirements.txt` aus.',
     },
     'cap-final': {
       name: '0-auf-100 Produktions-Capstone (Sicherheit + Build + Offline + Docker)',
