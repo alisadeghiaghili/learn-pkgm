@@ -50,6 +50,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Generate a hardened, layer-cached multi-stage Dockerfile for a `uv` project using `python:3.12-slim` and `uv sync --frozen --no-dev`.',
       hint: 'Run `docker init-uv`.',
     },
+    'docker-02': {
+      name: 'Docker layer-cache auditing',
+      instructions:
+        'See why naive Dockerfiles rebuild slowly: audit the naive pattern with `docker audit-cache --naive` — `COPY . .` before `uv sync` busts the dependency layer cache on every code edit — then compare with the cache-safe two-step pattern via `docker audit-cache --optimized` (copy pyproject.toml + uv.lock first, `--mount=type=cache` + `--no-install-project`, then copy the source).',
+      hint: 'Run `docker audit-cache --naive`, then `docker audit-cache --optimized`.',
+    },
     'ops-01': {
       name: 'Diagnose PEP 668 externally-managed-environment',
       instructions:
@@ -172,6 +178,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'یک Dockerfile چندمرحله‌ای و کش‌شده با `python:3.12-slim` و `uv sync --frozen --no-dev` تولید کنید.',
       hint: 'دستور `docker init-uv` را اجرا کنید.',
     },
+    'docker-02': {
+      name: 'ممیزی لایه‌های کش Docker',
+      instructions:
+        'ببینید چرا Dockerfileهای ساده کند بیلد می‌شوند: با `docker audit-cache --naive` الگوی ساده را ممیزی کنید — `COPY . .` قبل از `uv sync` باعث می‌شود کش لایه وابستگی‌ها با هر ویرایش کد باطل شود — سپس با `docker audit-cache --optimized` الگوی امن و دومرحله‌ای را مقایسه کنید (ابتدا pyproject.toml و uv.lock را کپی کنید، سپس `--mount=type=cache` و `--no-install-project`، و در نهایت سورس را کپی کنید).',
+      hint: 'ابتدا `docker audit-cache --naive` و بعد `docker audit-cache --optimized` را اجرا کنید.',
+    },
     'ops-01': {
       name: 'عیب‌یابی خطای PEP 668 (externally-managed-environment)',
       instructions:
@@ -293,6 +305,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Erzeuge ein gehärtetes Multi-Stage-Dockerfile mit Layer-Caching für ein `uv`-Projekt (`python:3.12-slim` und `uv sync --frozen --no-dev`).',
       hint: 'Führe `docker init-uv` aus.',
+    },
+    'docker-02': {
+      name: 'Docker-Layer-Cache-Audits',
+      instructions:
+        'Erkenne, warum naive Dockerfiles langsam bauen: Prüfe mit `docker audit-cache --naive` das naive Muster — `COPY . .` vor `uv sync` invalidiert bei jedem Code-Edit den Abhängigkeiten-Layer-Cache — und vergleiche anschließend mit `docker audit-cache --optimized` das cache-sichere Zwei-Schritt-Muster (zuerst pyproject.toml + uv.lock kopieren, dann `--mount=type=cache` + `--no-install-project`, zuletzt den Quellcode kopieren).',
+      hint: 'Führe `docker audit-cache --naive` und danach `docker audit-cache --optimized` aus.',
     },
     'ops-01': {
       name: 'PEP 668 externally-managed-environment diagnostizieren',

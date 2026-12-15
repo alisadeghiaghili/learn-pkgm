@@ -90,3 +90,67 @@ export function generateUvDockerfile(opts: {
     '',
   ].join('\n');
 }
+
+export interface DockerCacheAuditResult {
+  ok: boolean;
+  lines: string[];
+}
+
+/**
+ * Audit a Dockerfile layer strategy (P5.3): explain why `COPY . .` before
+ * `uv sync` busts the dependency layer cache on every code edit, and show
+ * the cache-safe two-step pattern (manifests first, BuildKit cache mount +
+ * `--no-install-project`, then source).
+ */
+export function auditDockerCache(
+  mode: 'naive' | 'optimized',
+): DockerCacheAuditResult {
+  if (mode === 'naive') {
+    const lines = [
+      'Docker layer-cache audit: NAIVE Dockerfile (COPY . . before uv sync)',
+      '',
+      '# ./Dockerfile (naive)',
+      'FROM python:3.12-slim',
+      'WORKDIR /app',
+      'COPY . .                        <-- every code edit changes this layer',
+      'RUN uv sync --frozen --no-dev   <-- ...and invalidates everything after it',
+      '',
+      '[ERROR] cache-bust: COPY . . appears before dependency installation.',
+      '        Docker caches layers by content hash — any source edit changes',
+      '        the COPY layer, so uv sync re-runs from scratch on every build.',
+      '[ERROR] result: a one-line change in src/ re-downloads and re-installs',
+      '        every dependency (minutes per build instead of seconds).',
+      'Fix: copy pyproject.toml + uv.lock first, install dependencies, then',
+      'copy the source. Run `docker audit-cache --optimized` for the pattern.',
+    ];
+    return { ok: true, lines };
+  }
+  if (mode === 'optimized') {
+    const lines = [
+      'Docker layer-cache audit: OPTIMIZED pattern (dependency layer is cache-safe)',
+      '',
+      '# ./Dockerfile (cache-safe)',
+      'FROM python:3.12-slim AS builder',
+      'WORKDIR /app',
+      'COPY pyproject.toml uv.lock ./',
+      'RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project --no-dev',
+      'COPY src/ ./src/',
+      'RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev',
+      '',
+      '✓ Step 1 changes only when pyproject.toml / uv.lock change.',
+      '✓ --mount=type=cache reuses uv downloads/builds across builds (/root/.cache/uv).',
+      '✓ --no-install-project skips the project itself — its source does not exist yet.',
+      '✓ Step 2 (COPY src/) changes on every code edit, but only re-runs the final',
+      '  sync: dependencies come from the cached layer, so builds take seconds.',
+      'Result: code edits rebuild fast; dependency changes rebuild correctly.',
+    ];
+    return { ok: true, lines };
+  }
+  return {
+    ok: false,
+    lines: [
+      `error: unknown audit mode "${mode}".`,
+      'Usage: docker audit-cache --naive | docker audit-cache --optimized',
+    ],
+  };
+}

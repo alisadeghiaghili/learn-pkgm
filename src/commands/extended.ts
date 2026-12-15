@@ -9,7 +9,7 @@
  */
 
 import { recommendTool } from '../core/advisor';
-import { generateUvDockerfile } from '../core/docker';
+import { auditDockerCache, generateUvDockerfile } from '../core/docker';
 import {
   simulateOfflineInstall,
   simulatePipDownload,
@@ -231,6 +231,34 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
       ok: true,
       lines: generateUvDockerfile().trimEnd().split('\n'),
     };
+  }
+
+  // 4b. Docker layer-cache audit (P5.3)
+  if (cmd === 'docker' && sub === 'audit-cache') {
+    const hasNaive = hasFlag(rest, '--naive');
+    const hasOptimized = hasFlag(rest, '--optimized');
+    if (hasNaive && hasOptimized) {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          'error: choose exactly one mode: --naive or --optimized.',
+          'Usage: docker audit-cache --naive | docker audit-cache --optimized',
+        ],
+      };
+    }
+    if (!hasNaive && !hasOptimized) {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          'error: `docker audit-cache` needs a mode flag.',
+          'Usage: docker audit-cache --naive | docker audit-cache --optimized',
+        ],
+      };
+    }
+    const res = auditDockerCache(hasNaive ? 'naive' : 'optimized');
+    return { handled: true, ok: res.ok, lines: res.lines };
   }
 
   // 5. diagnose <error text...>

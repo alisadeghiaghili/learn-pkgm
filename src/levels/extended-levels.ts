@@ -117,6 +117,19 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     solution: ['docker init-uv'],
   },
   {
+    id: 'docker-02',
+    series: 'uv',
+    name: 'Docker layer-cache auditing',
+    difficulty: 3,
+    par: 2,
+    instructions:
+      'See why naive Dockerfiles rebuild slowly: audit the naive pattern with `docker audit-cache --naive` — `COPY . .` before `uv sync` busts the dependency layer cache on every code edit — then compare with the cache-safe two-step pattern via `docker audit-cache --optimized` (copy pyproject.toml + uv.lock first, `--mount=type=cache` + `--no-install-project`, then copy the source).',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `docker audit-cache --naive`, then `docker audit-cache --optimized`.',
+    solution: ['docker audit-cache --naive', 'docker audit-cache --optimized'],
+  },
+  {
     id: 'ops-01',
     series: 'cross-tool',
     name: 'Diagnose PEP 668 externally-managed-environment',
