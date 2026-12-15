@@ -1,5 +1,5 @@
 /**
- * Trilingual (en / fa / de) localization for the Phase 18 Extended Level Pack.
+ * Trilingual (en / fa / de) localization for the Extended Level Pack.
  */
 
 export type ExtendedLocale = 'en' | 'fa' | 'de';
@@ -62,6 +62,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Run the supply-chain policy auditor on a suspicious install of `request` with `--extra-index-url` to catch both typosquatting and dependency-confusion risk.',
       hint: 'Run `audit-policy request --extra-index-url`.',
     },
+    'offline-01': {
+      name: 'Air-gapped offline install with wheelhouse',
+      instructions:
+        'Prepare an air-gapped deployment: download `requests` and its transitive wheels into `wheelhouse/` with `pip download -d wheelhouse requests`, then install strictly offline using `pip install --no-index --find-links wheelhouse requests`.',
+      hint: 'Run `pip download -d wheelhouse requests`, then `pip install --no-index --find-links wheelhouse requests`.',
+    },
   },
   fa: {
     'build-01': {
@@ -112,6 +118,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'ممیز سیاست امنیتی را روی نصب مشکوک `request` همراه با `--extra-index-url` اجرا کنید تا هم typosquatting و هم dependency confusion شناسایی شود.',
       hint: 'دستور `audit-policy request --extra-index-url` را اجرا کنید.',
     },
+    'offline-01': {
+      name: 'نصب کاملاً آفلاین (Air-gapped) با wheelhouse',
+      instructions:
+        'ابتدا روی سیستم آنلاین با `pip download -d wheelhouse requests` فایل‌های wheel را دانلود کنید، سپس روی سرور بدون اینترنت با `pip install --no-index --find-links wheelhouse requests` نصب را انجام دهید.',
+      hint: 'ابتدا `pip download -d wheelhouse requests` و بعد `pip install --no-index --find-links wheelhouse requests`.',
+    },
   },
   de: {
     'build-01': {
@@ -161,6 +173,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Starte das Supply-Chain-Audit für eine verdächtige Installation von `request` mit `--extra-index-url`, um Typosquatting und Dependency Confusion aufzudecken.',
       hint: 'Führe `audit-policy request --extra-index-url` aus.',
+    },
+    'offline-01': {
+      name: 'Offline-Installation (Air-gapped) mit Wheelhouse',
+      instructions:
+        'Lade zuerst `requests` samt transitiver Wheels mit `pip download -d wheelhouse requests` herunter und installiere anschließend strikt offline mit `pip install --no-index --find-links wheelhouse requests`.',
+      hint: 'Führe `pip download -d wheelhouse requests` und dann `pip install --no-index --find-links wheelhouse requests` aus.',
     },
   },
 };

@@ -1,12 +1,13 @@
 /**
- * Extended Level Pack (Phase 18).
+ * Extended Level Pack (Phase 18+).
  *
- * Eight real-world scenarios powered by the Phase 9–17 engines:
+ * Real-world scenarios powered by the Phase 9–17+ engines:
  * - Build & Publish (uv build, twine check, uv publish --oidc)
  * - Binary Wheels & Alpine musl compatibility (wheel check)
  * - Pixi hybrid conda-forge + PyPI manifests
  * - Multi-stage uv Dockerfiles
  * - Real-world error diagnosis (PEP 668), tool advisor, and supply-chain policy audits
+ * - Air-gapped offline installation (pip download + pip install --no-index --find-links)
  */
 
 import type { LevelDefinition } from '../core/types';
@@ -131,5 +132,21 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     goal: { envs: [] },
     hint: 'Run `audit-policy request --extra-index-url`.',
     solution: ['audit-policy request --extra-index-url'],
+  },
+  {
+    id: 'offline-01',
+    series: 'advanced',
+    name: 'Air-gapped offline install with wheelhouse',
+    difficulty: 3,
+    par: 2,
+    instructions:
+      'Prepare an air-gapped deployment: first download `requests` and its transitive wheels into `wheelhouse/` with `pip download -d wheelhouse requests`, then install strictly offline using `pip install --no-index --find-links wheelhouse requests`.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `pip download -d wheelhouse requests`, then `pip install --no-index --find-links wheelhouse requests`.',
+    solution: [
+      'pip download -d wheelhouse requests',
+      'pip install --no-index --find-links wheelhouse requests',
+    ],
   },
 ];

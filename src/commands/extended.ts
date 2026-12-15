@@ -1,13 +1,18 @@
 /**
- * Extended terminal command router (Phase 17).
+ * Extended terminal command router (Phase 17+).
  *
  * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
- * `docker`, `troubleshoot`, `advisor`, `supply-chain`) to interactive
- * terminal commands without modifying the core command executor.
+ * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`) to
+ * interactive terminal commands without modifying the core command executor.
  */
 
 import { recommendTool } from '../core/advisor';
 import { generateUvDockerfile } from '../core/docker';
+import {
+  simulateOfflineInstall,
+  simulatePipDownload,
+  type WheelhouseEntry,
+} from '../core/offline';
 import { addPixiDependency, initPixiManifest, renderPixiToml } from '../core/pixi';
 import { buildArtifacts, checkDistributions, simulatePublish } from '../core/publish';
 import { auditSupplyChain } from '../core/supply-chain';
@@ -21,7 +26,40 @@ export interface ExtendedCommandResult {
   lines: string[];
 }
 
-/** Try to execute a Phase 9–16 extended terminal command. */
+/** Session-scoped simulated wheelhouses keyed by normalized directory name. */
+const wheelhouses = new Map<string, WheelhouseEntry[]>();
+
+/** Reset simulated wheelhouses (used by unit tests). */
+export function resetOfflineWheelhouses(): void {
+  wheelhouses.clear();
+}
+
+function flagValue(tokens: string[], names: string[]): string | undefined {
+  for (let i = 0; i < tokens.length; i += 1) {
+    const t = tokens[i]!;
+    for (const name of names) {
+      if (t === name && tokens[i + 1]) return tokens[i + 1];
+      if (t.startsWith(`${name}=`)) return t.slice(name.length + 1);
+    }
+  }
+  return undefined;
+}
+
+function positionalAfterFlags(tokens: string[], valueFlags: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const t = tokens[i]!;
+    if (valueFlags.includes(t)) {
+      i += 1;
+      continue;
+    }
+    if (t.startsWith('-')) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+/** Try to execute an extended terminal command. */
 export function runExtendedCommand(line: string, state: ProjectState): ExtendedCommandResult {
   const trimmed = line.trim();
   if (!trimmed) return { handled: false, ok: true, lines: [] };
@@ -145,6 +183,30 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
       ok: false,
       lines: findings.map((f) => `[${f.severity.toUpperCase()}:${f.id}] ${f.message}`),
     };
+  }
+
+  // 8. Air-gapped offline wheelhouse: `pip download` & `pip install --no-index`
+  if (cmd === 'pip' && sub === 'download') {
+    const destDir = (flagValue(rest, ['-d', '--dest']) ?? 'wheelhouse').replace(/\/+$/, '');
+    const onlyBinary = rest.some((t) => t.startsWith('--only-binary'));
+    const pkgs = positionalAfterFlags(rest, ['-d', '--dest', '-r', '--requirement']);
+    const res = simulatePipDownload(pkgs, { destDir, onlyBinary });
+    if (res.ok && res.downloaded) {
+      const prev = wheelhouses.get(destDir) ?? [];
+      const merged = new Map(prev.map((w) => [w.name, w]));
+      for (const w of res.downloaded) merged.set(w.name, w);
+      wheelhouses.set(destDir, [...merged.values()]);
+    }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pip' && sub === 'install' && rest.includes('--no-index')) {
+    const findLinks = flagValue(rest, ['-f', '--find-links'])?.replace(/\/+$/, '');
+    const onlyBinary = rest.some((t) => t.startsWith('--only-binary'));
+    const pkgs = positionalAfterFlags(rest, ['-f', '--find-links', '-r', '--requirement']);
+    const entries = findLinks ? (wheelhouses.get(findLinks) ?? []) : [];
+    const res = simulateOfflineInstall(pkgs, entries, { findLinks, onlyBinary });
+    return { handled: true, ok: res.ok, lines: res.lines };
   }
 
   return { handled: false, ok: true, lines: [] };
