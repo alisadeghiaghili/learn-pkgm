@@ -54,7 +54,7 @@ npm run build    # static bundle in dist/
 | uv | `venv`, `python list/install`, `pip install/list/freeze/uninstall`, `init`, `add` (`--dev`), `remove`, `lock`, `sync` (`--frozen`/`--locked`/`--no-dev`/`--python`), `run`, `tool`/`uvx` |
 | poetry | `new`, `add`, `install`, `lock`, `remove`, `show` (pyproject.toml + poetry.lock) |
 | shell | `pip-audit`, `pipx`, `python -c` (simulated interpreter check), `echo`, `clear` |
-| extended | `uv build`, `twine check`, `uv publish --testpypi --oidc`, `wheel check`, `pixi init/add`, `docker init-uv`, `diagnose`, `advise`, `audit-policy` (`src/commands/extended.ts`) |
+| extended | `uv build`, `twine check`, `uv publish --testpypi --oidc`, `wheel check`, `pixi init/add`, `docker init-uv`, `diagnose`, `advise`, `audit-policy`, `pip download` / `pip install --no-index --find-links`, `pip-compile`, `pip-sync`, `uv workspace init`, `uv sync --package` (`src/commands/extended.ts`) |
 | meta | `levels`, `level <id>`, `goal`, `hint`, `solution`, `undo`, `reset`, `clear`, `sandbox` |
 
 `pip freeze` writes `requirements.txt` (same effect as `pip freeze > requirements.txt`).
@@ -115,7 +115,7 @@ src/
   levels/     level definitions (start + goal + solution)
   viz/        SVG environment cards + dependency DAG
   ui/         app shell: terminal, toolbar, modals, inspector-modal, completion, confetti
-tests/        vitest — engine, extended modules, and 74 level solutions
+tests/        vitest — engine, extended modules, 74 level solutions + 12 extended drills
 ```
 
 - **No DOM in `core/`** — the engine is unit-testable headlessly.
@@ -125,17 +125,19 @@ tests/        vitest — engine, extended modules, and 74 level solutions
   and optional DFS backtracking with step-by-step `backtrackTrace` over a curated
   mock index so conflict drills work offline.
 
-## Extended Packaging Engines (v1.14.0–v1.15.0)
+## Extended Packaging Engines (v1.14.0–v1.17.0)
 
-Pure TypeScript domain modules shipped in `src/core/` and `src/commands/extended.ts` with full Vitest coverage:
+Pure TypeScript domain modules shipped in `src/core/` and `src/commands/extended.ts` with full Vitest coverage, played through the in-app **Extended Lab** (nav-drawer button → interactive command input + level grid + Inspector):
 
-- **Extended Command Router (`src/commands/extended.ts`)** — routes `uv build`, `twine check`, `uv publish`, `wheel check`, `pixi init/add`, `docker init-uv`, `diagnose`, `advise`, and `audit-policy`.
+- **Extended Command Router (`src/commands/extended.ts`)** — routes `uv build`, `twine check`, `uv publish`, `wheel check`, `pixi init/add`, `docker init-uv`, `diagnose`, `advise`, `audit-policy`, `pip download` / `pip install --no-index`, `pip-compile` / `pip-sync`, and `uv workspace init` / `uv sync --package`.
 - **File Diff & Inspector (`src/core/diff.ts`, `src/ui/inspector-modal.ts`)** — unified line diffs for `pyproject.toml`, `requirements.txt`, `uv.lock`, `poetry.lock`, and `environment.yml`, plus a 3-tab Inspector modal (Diff, Backtrack Trace, Export).
 - **Real-Shell Export (`src/core/export-shell.ts`)** — exports any level's solution as a runnable Bash or PowerShell script, or a `.devcontainer/devcontainer.json` config.
 - **Build & Publish (`src/core/publish.ts`)** — PEP 621 validation, sdist + wheel generation (`hatchling`, `uv_build`, `setuptools`), `twine check`, and TestPyPI/PyPI publishing with Trusted Publishing (OIDC) vs API token guidance.
 - **Wheel ABI & Platform Compatibility (`src/core/wheels.ts`)** — PEP 425 wheel tag parser and runtime matcher explaining `manylinux` (`glibc`) vs Alpine `musllinux` sdist fallbacks.
 - **Pixi Cross-Ecosystem (`src/core/pixi.ts`)** — unified `conda-forge` + PyPI `pixi.toml` manifest rendering and multi-platform `pixi.lock` summaries.
-- **uv Workspaces & Monorepo (`src/core/workspace.ts`)** — `[tool.uv.workspace]` + `[tool.uv.sources]` rendering, topological build ordering, and cycle detection.
+- **uv Workspaces & Monorepo (`src/core/workspace.ts`)** — `[tool.uv.workspace]` + `[tool.uv.sources]` rendering, topological build ordering, and cycle detection; plus CLI simulation: `uv workspace init <root> --members m1,m2` (shared `uv.lock`) and `uv sync --package <member>` against it.
+- **Air-gapped Offline Install (`src/core/offline.ts`)** — two-stage wheelhouse flow: `pip download -d wheelhouse` (with `--only-binary`) on the online host, strict `pip install --no-index --find-links` on the offline target, backed by a session wheelhouse.
+- **pip-tools (`src/core/pip-tools.ts`)** — `pip-compile` (pinned `requirements.txt` with `# via` provenance and `--generate-hashes`) and `pip-sync` (exact sync with orphan pruning).
 - **Docker Linter & Multi-Stage Builder (`src/core/docker.ts`)** — diagnoses Python container pitfalls (layer-cache busting, Alpine `musl`, unfrozen installs, root user) and generates cache-friendly multi-stage `uv` Dockerfiles.
 - **Real-World Troubleshooting (`src/core/troubleshoot.ts`)** — diagnoses PEP 668 (`externally-managed-environment`), Jupyter kernel mismatches, wrong-env `ModuleNotFoundError`, and corporate proxy SSL errors.
 - **Tool Decision Advisor (`src/core/advisor.ts`)** — maps project constraints to `uv`, `pixi`, `conda`, or `pip+venv` with starter commands and tradeoffs.

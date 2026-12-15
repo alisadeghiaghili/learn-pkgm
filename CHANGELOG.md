@@ -4,6 +4,64 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.17.0 — 2026-12-15
+
+### Added
+
+- **Extended Lab & Inspector Live Launcher (Phase 20)**
+  (`src/ui/extended-launcher.ts`, mounted from `main.ts`): an in-app
+  "Extended Lab" button in the nav drawer opens a modal with an interactive
+  extended-command input and a grid of every extended level with
+  Run-solution and Inspector/Export actions, in all three locales. The button
+  now survives language switches (closes #8), and the InspectorModal
+  (Diff / Backtrack / Export) is wired into the app shell (closes #7).
+- **Concept & Quiz lessons, Batches 1–3** (`src/levels/concept-*.ts`,
+  `src/ui/concept-*.ts`): deep trilingual mini-lessons — Batch 1 (venv,
+  wheel/sdist, twine/OIDC), Batch 2 (PEPs 621/723/735/751, dependency
+  confusion, modern tool matrix), Batch 3 (`src/` layout & CLI, pip-audit/SBOM,
+  legacy migration & pip-tools) — woven into the levels modal, with
+  auto-opening lesson dialogs, shuffled quiz options, confetti celebrations,
+  a brass ta-da fanfare, and one unified curriculum progress across concepts
+  and levels.
+- **Air-gapped offline engine + `offline-01`** (`src/core/offline.ts`):
+  simulates the two-stage wheelhouse flow — `pip download -d wheelhouse`
+  (with `--only-binary`) on the online host, then
+  `pip install --no-index --find-links` on the offline target — backed by a
+  session-scoped wheelhouse. Level `offline-01` with en/fa/de copy.
+- **Production capstone `cap-final`** (`src/levels/extended-levels.ts`):
+  the 0-to-100 graduation drill chaining `audit-policy` → `uv build` →
+  `twine check` → `pip download` → `docker init-uv`, with en/fa/de copy and
+  a replay test.
+- **pip-tools engine + `piptools-01` (P2.1)** (`src/core/pip-tools.ts`):
+  `pip-compile` separates `requirements.in` from a pinned `requirements.txt`
+  with `# via` provenance and optional `--generate-hashes`; `pip-sync`
+  exact-syncs the env and prunes orphans. Session locks are resettable via
+  `resetPipToolsState()`; level `piptools-01` with en/fa/de copy.
+- **uv workspace CLI commands + `ws-01` (P2.2)** (`src/core/workspace.ts`,
+  `src/commands/extended.ts`): `uv workspace init <root> --members m1,m2`
+  renders the root `[tool.uv.workspace]` TOML where every member shares one
+  `uv.lock`, and `uv sync --package <member>` resolves a single member against
+  that shared lockfile — with honest errors for unknown members and for
+  syncing before init. Session state is resettable via `resetWorkspaceState()`
+  for unit tests. Level `ws-01` (difficulty 3, par 2) with en/fa/de copy
+  brings the extended pack to 12 levels.
+- **Mobile quick-insert command bar** (`src/ui/mobile-quickbar.ts`):
+  horizontal command & symbol chips above the terminal input on phones,
+  targeting `#term-input` and persisting across locale switches.
+
+### Fixed
+
+- **RTL & graph rendering**: the `#viz` SVG graph forces LTR direction so
+  Persian mode never scrambles labels; DAG node height/padding increased so
+  version text never overlaps the bottom border; the initial terminal welcome
+  now shows venv creation/activation before `pip install flask`.
+- **Mobile drawer & overlays**: centered `?` help button with matching
+  visitor-stat size, responsive overlay/z-index/code-wrap styles for
+  InspectorModal and Extended Lab, and the Extended Lab button placed inside
+  `#nav-drawer` with native toolbar styling.
+- **Test hygiene**: extended-pack count tests are dynamic (a floor, never a
+  fixed count) so the pack can grow without test churn.
+
 ## v1.16.0 — 2026-12-14
 
 ### Added

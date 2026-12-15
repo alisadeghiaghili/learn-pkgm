@@ -134,7 +134,8 @@ compare) · `conda env remove -n` · index-URL echo for `-i`.
 
 ### Phase 5 — Breadth *(deferred, optional, one item per session)*
 conda channels honest simulation + mamba note · pdm mini-track · Jupyter `ipykernel install`
-(data-audience differentiator) · uv workspaces · `--system-site-packages`/`--pre`/yanked ·
+(data-audience differentiator) · uv workspaces (shipped v1.17.0: `src/core/workspace.ts` +
+`uv workspace init`/`uv sync --package`, level `ws-01`) · `--system-site-packages`/`--pre`/yanked ·
 wheel-vs-sdist if slipped · git+URL disclosure/optional simulation (D7).
 
 ### Phase 6 — Graduation *(1 session)*

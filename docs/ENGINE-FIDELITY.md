@@ -101,5 +101,18 @@ complete a full red → upgrade → clean remediation cycle.
 | `-c` flag collision | conda: channel; pip: constraints file | parser maps both short `-c` to one flag; each tool reads it its own way (conda install reads it as channel; pip install as constraints) | Engine note |
 | `--system-site-packages` | venv sees system site-packages via PATH | flag recorded on the env + goal-checkable; PATH visibility itself not modeled yet | pip-11 instructions |
 | pdm/pipenv | modern PDM (2.x+) defaults to `.venv` (PEP 582 was rejected in 2023 and is opt-in only) | DEFERRED on scope/market priority — `uv` and `poetry` already cover modern PEP 621 lockfile workflows; PDM planned for Phase 9 | J6 stays 🟡 until Phase 9 |
-| uv workspaces | `[tool.uv.workspace]` monorepos | DEFERRED to Phase 9 (advanced, engine complexity) | — |
+| uv workspaces | `[tool.uv.workspace]` monorepos | **Implemented** — core engine (member registration, topological order, cycle detection, TOML render) + CLI simulation (`uv workspace init`, `uv sync --package`); see the Extended Lab engines table below | ws-01 instructions |
 | `pip install git+…` | direct references | disclose-only (planned for Phase 9) | — |
+
+## Extended Lab engines (v1.16.0–v1.17.0) — CLI simulation simplifications
+
+Session-scoped simulators behind the Extended Lab command router; none of them
+touch real environments, and every simplification is disclosed in the level
+prose that uses it.
+
+| Area | Real tooling | Simulated | Disclosure |
+|---|---|---|---|
+| `uv workspace init` / `uv sync --package` | multi-package resolution against PyPI with one shared `uv.lock` per `[tool.uv.workspace]` | session state only: members are directory paths (matched case-insensitively), no package resolution or lockfile parsing; the shared `uv.lock` is narrated, not modeled | ws-01 instructions — "one lock for all members" is the lesson |
+| `pip-compile` / `pip-sync` | live PyPI resolution, real wheel hashes, env-wide exact sync | curated pin catalog with static sha256 stand-ins; `# via` provenance from the fixture dependency graph; `pip-sync` prunes one fixed orphan package | piptools-01 instructions |
+| `pip download` / `pip install --no-index` | real wheel fetching from an index into a wheelhouse | session wheelhouse keyed by destination dir; offline install resolves only against staged entries; `--only-binary` gates sdist-only fixtures | offline-01 instructions |
+| `uv build` / `twine check` / `uv publish` | real sdist+wheel build, metadata validation, index upload | PEP 621 validation + deterministic artifact names; OIDC vs token guidance is narrative | build-01/build-02 instructions |
