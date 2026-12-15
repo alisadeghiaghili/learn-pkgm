@@ -38,6 +38,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Initialize a Pixi manifest for `sci-lab` and add a PyPI dependency (`fastapi`) alongside conda-forge packages.',
       hint: 'Use `pixi init sci-lab` and `pixi add fastapi --pypi`.',
     },
+    'pixi-02': {
+      name: 'Pixi tasks & the unified lockfile',
+      instructions:
+        'Drive a Pixi project through its full workflow: define a task with `pixi task add test pytest -q` (written to `[tasks]` in pixi.toml), resolve conda-forge + PyPI together with `pixi lock` (one deterministic pixi.lock for both ecosystems), then execute the task inside the locked environment with `pixi run test`.',
+      hint: 'Run `pixi task add test pytest -q`, then `pixi lock`, then `pixi run test`.',
+    },
     'docker-01': {
       name: 'Production multi-stage uv Dockerfile',
       instructions:
@@ -154,6 +160,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'مانیفست Pixi برای پروژه `sci-lab` بسازید و یک وابستگی PyPI (`fastapi`) در کنار پکیج‌های conda-forge اضافه کنید.',
       hint: 'از `pixi init sci-lab` و سپس `pixi add fastapi --pypi` استفاده کنید.',
     },
+    'pixi-02': {
+      name: 'تسک‌های Pixi و فایل قفل یکپارچه',
+      instructions:
+        'پروژه Pixi را با جریان کاری کامل پیش ببرید: ابتدا با `pixi task add test pytest -q` یک تسک تعریف کنید (در `[tasks]` فایل pixi.toml نوشته می‌شود)، سپس با `pixi lock` وابستگی‌های conda-forge و PyPI را یکجا حل کنید (یک فایل pixi.lock قطعی برای هر دو اکوسیستم) و در نهایت با `pixi run test` تسک را داخل محیط قفل‌شده اجرا کنید.',
+      hint: 'ابتدا `pixi task add test pytest -q` و بعد `pixi lock` و سپس `pixi run test` را اجرا کنید.',
+    },
     'docker-01': {
       name: 'Dockerfile چندمرحله‌ای تولیدی برای uv',
       instructions:
@@ -269,6 +281,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Initialisiere ein Pixi-Manifest für `sci-lab` und füge eine PyPI-Abhängigkeit (`fastapi`) neben conda-forge-Paketen hinzu.',
       hint: 'Nutze `pixi init sci-lab` und `pixi add fastapi --pypi`.',
+    },
+    'pixi-02': {
+      name: 'Pixi-Tasks & der einheitliche Lockfile',
+      instructions:
+        'Führe ein Pixi-Projekt durch den vollständigen Arbeitsablauf: Definiere mit `pixi task add test pytest -q` eine Task (geschrieben nach `[tasks]` in pixi.toml), löse conda-forge + PyPI gemeinsam mit `pixi lock` auf (ein deterministisches pixi.lock für beide Ökosysteme) und führe die Task anschließend mit `pixi run test` in der gesperrten Umgebung aus.',
+      hint: 'Führe `pixi task add test pytest -q`, dann `pixi lock`, danach `pixi run test` aus.',
     },
     'docker-01': {
       name: 'Produktionsreifes Multi-Stage-uv-Dockerfile',

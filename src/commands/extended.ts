@@ -20,7 +20,15 @@ import {
   simulatePipSync,
   type CompiledPin,
 } from '../core/pip-tools';
-import { addPixiDependency, initPixiManifest, renderPixiToml } from '../core/pixi';
+import {
+  addPixiDependency,
+  addPixiTask,
+  initPixiManifest,
+  renderPixiToml,
+  simulatePixiLock,
+  simulatePixiRun,
+  type PixiManifest,
+} from '../core/pixi';
 import { buildArtifacts, checkDistributions, simulatePublish } from '../core/publish';
 import { auditSupplyChain } from '../core/supply-chain';
 import {
@@ -83,6 +91,9 @@ let pylockToml: string | null = null;
 /** Session-scoped working pyproject from `pyproject migrate-setup` (P5.1). */
 let workingPyproject: MigratedProject | null = null;
 
+/** Session-scoped Pixi manifest for the task/lock/run workflow (P5.2). */
+let pixiSession: PixiManifest = initPixiManifest('sci-app');
+
 /** Reset simulated wheelhouses (used by unit tests). */
 export function resetOfflineWheelhouses(): void {
   wheelhouses.clear();
@@ -117,6 +128,11 @@ export function resetPylockState(): void {
 /** Reset the simulated pyproject migration session state (used by unit tests). */
 export function resetPyprojectState(): void {
   workingPyproject = null;
+}
+
+/** Reset the simulated Pixi session manifest (used by unit tests). */
+export function resetPixiState(): void {
+  pixiSession = initPixiManifest('sci-app');
 }
 
 function flagValue(tokens: string[], names: string[]): string | undefined {
@@ -560,6 +576,29 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const res = auditPep621({
       pyprojectToml: workingPyproject ?? state.files.pyprojectToml,
     });
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 18. Pixi tasks & lockfile workflow (P5.2)
+  if (cmd === 'pixi' && sub === 'task' && rest[0] === 'add') {
+    const args = rest.slice(1);
+    const taskName = args[0] ?? '';
+    const command = args.slice(1).join(' ');
+    const res = addPixiTask(pixiSession, taskName, command);
+    if (res.ok && res.manifest) {
+      pixiSession = res.manifest;
+    }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pixi' && sub === 'lock') {
+    const res = simulatePixiLock(pixiSession);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pixi' && sub === 'run') {
+    const taskName = rest[0] ?? '';
+    const res = simulatePixiRun(taskName, pixiSession.tasks);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

@@ -105,3 +105,118 @@ export function summarizePixiLock(manifest: PixiManifest): {
     digest,
   };
 }
+
+export interface PixiTaskResult {
+  ok: boolean;
+  lines: string[];
+  /** Updated manifest; present when the task was added. */
+  manifest?: PixiManifest;
+}
+
+export interface PixiLockFileResult {
+  ok: boolean;
+  lines: string[];
+  /** Deterministic lock digest. */
+  digest?: string;
+}
+
+export interface PixiRunResult {
+  ok: boolean;
+  lines: string[];
+}
+
+const TASK_USAGE = 'Usage: pixi task add <name> <command...>';
+
+/**
+ * Add a `[tasks]` entry to the Pixi manifest and render the updated
+ * pixi.toml (P5.2 task workflow).
+ */
+export function addPixiTask(
+  manifest: PixiManifest,
+  taskName: string,
+  command: string,
+): PixiTaskResult {
+  const name = taskName.trim();
+  const cmd = command.trim();
+
+  if (!name) {
+    return { ok: false, lines: ['error: a task name is required.', TASK_USAGE] };
+  }
+  if (!cmd) {
+    return {
+      ok: false,
+      lines: [`error: task "${name}" needs a command to run.`, TASK_USAGE],
+    };
+  }
+
+  const next: PixiManifest = {
+    ...manifest,
+    tasks: { ...manifest.tasks, [name]: cmd },
+  };
+
+  const lines: string[] = [
+    `Adding task "${name}"...`,
+    '',
+    '# ./pixi.toml',
+    ...renderPixiToml(next).trimEnd().split('\n'),
+    '',
+    `Task "${name}" added — run it with \`pixi run ${name}\`.`,
+  ];
+  return { ok: true, lines, manifest: next };
+}
+
+/**
+ * Simulate generating `pixi.lock` (P5.2): one deterministic lockfile pinning
+ * the conda-forge and PyPI ecosystems together.
+ */
+export function simulatePixiLock(manifest: PixiManifest): PixiLockFileResult {
+  const summary = summarizePixiLock(manifest);
+  const lines: string[] = [
+    'Resolving dependencies for all platforms...',
+    `  conda-forge: ${summary.condaCount} package(s)`,
+    `  PyPI: ${summary.pypiCount} package(s)`,
+    ...summary.platforms.map((p) => `  solved for ${p}`),
+    `Wrote pixi.lock (digest ${summary.digest}).`,
+    'Both ecosystems are pinned in one deterministic lock — no per-environment drift.',
+  ];
+  return { ok: true, lines, digest: summary.digest };
+}
+
+/**
+ * Simulate running a defined `[tasks]` entry inside the locked Pixi
+ * environment (P5.2). Errors cleanly when the task is not defined.
+ */
+export function simulatePixiRun(
+  taskName: string,
+  tasks: Readonly<Record<string, string>>,
+): PixiRunResult {
+  const name = taskName.trim();
+  if (!name) {
+    return {
+      ok: false,
+      lines: ['error: a task name is required.', 'Usage: pixi run <taskName>'],
+    };
+  }
+
+  const command = tasks[name];
+  if (command === undefined) {
+    const known = Object.keys(tasks).sort();
+    return {
+      ok: false,
+      lines: [
+        `error: task "${name}" is not defined in [tasks].`,
+        known.length > 0
+          ? `Known tasks: ${known.join(', ')}.`
+          : 'No tasks defined yet — use `pixi task add <name> <command>`.',
+      ],
+    };
+  }
+
+  const lines: string[] = [
+    `Running task "${name}" in the locked Pixi environment...`,
+    `$ ${command}`,
+    '(simulated execution — command finished with exit code 0)',
+    `Task "${name}" completed.`,
+  ];
+  return { ok: true, lines };
+}

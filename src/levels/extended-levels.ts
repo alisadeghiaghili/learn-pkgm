@@ -4,7 +4,7 @@
  * Real-world scenarios powered by the Phase 9–17+ engines:
  * - Build & Publish (uv build, twine check, uv publish --oidc)
  * - Binary Wheels & Alpine musl compatibility (wheel check)
- * - Pixi hybrid conda-forge + PyPI manifests
+ * - Pixi hybrid conda-forge + PyPI manifests, tasks & unified lockfile
  * - Multi-stage uv Dockerfiles
  * - Real-world error diagnosis (PEP 668), tool advisor, and supply-chain policy audits
  * - Air-gapped offline installation (pip download + pip install --no-index --find-links)
@@ -89,6 +89,19 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     goal: { envs: [] },
     hint: 'Use `pixi init sci-lab` and `pixi add fastapi --pypi`.',
     solution: ['pixi init sci-lab', 'pixi add fastapi --pypi'],
+  },
+  {
+    id: 'pixi-02',
+    series: 'conda',
+    name: 'Pixi tasks & the unified lockfile',
+    difficulty: 3,
+    par: 3,
+    instructions:
+      'Drive a Pixi project through its full workflow: define a task with `pixi task add test pytest -q` (written to `[tasks]` in pixi.toml), resolve conda-forge + PyPI together with `pixi lock` (one deterministic pixi.lock for both ecosystems), then execute the task inside the locked environment with `pixi run test`.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `pixi task add test pytest -q`, then `pixi lock`, then `pixi run test`.',
+    solution: ['pixi task add test pytest -q', 'pixi lock', 'pixi run test'],
   },
   {
     id: 'docker-01',
