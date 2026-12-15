@@ -35,6 +35,9 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** Normalize a command for solution matching: trim, collapse inner spaces, lowercase. */
+const normCmd = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+
 /** Open the interactive Extended Lab modal (Extended Terminal + Levels + Inspector). */
 export function openExtendedLabModal(): { overlay: HTMLElement; close: () => void } {
   const locale = detectLocale();
@@ -111,12 +114,12 @@ export function openExtendedLabModal(): { overlay: HTMLElement; close: () => voi
 
   /** Track solution completion; persist + flag cards when a level is done. */
   function recordCommand(cmd: string): void {
-    sessionCommands.add(cmd.trim().toLowerCase());
+    sessionCommands.add(normCmd(cmd));
     for (const level of EXTENDED_LEVELS) {
       const solution = level.solution ?? [];
       if (solution.length === 0) continue;
       const complete = solution.every((c) =>
-        sessionCommands.has(c.trim().toLowerCase()),
+        sessionCommands.has(normCmd(c)),
       );
       if (!complete) continue;
       const wasSolved = loadSolvedExtended().has(level.id);

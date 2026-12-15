@@ -94,4 +94,21 @@ describe('Extended Lab & Inspector Launcher (Phase 20; P3 progress)', () => {
     close();
     root.remove();
   });
+
+  it('normalizes extra internal whitespace when matching solution commands', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    mountExtendedLauncher(root);
+
+    const { overlay, close } = openExtendedLabModal();
+    const input = overlay.querySelector<HTMLInputElement>('.extended-lab-input')!;
+    const form = overlay.querySelector<HTMLFormElement>('.extended-lab-form')!;
+    input.value = 'sbom  generate   --format cyclonedx';
+    form.dispatchEvent(new Event('submit'));
+
+    expect(readSolved()).toContain('sbom-01');
+
+    close();
+    root.remove();
+  });
 });
