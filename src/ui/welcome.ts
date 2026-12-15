@@ -17,9 +17,13 @@ export const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
 export const COFFEEBEDE_URL = 'https://www.coffeebede.com/alisadeghiaghili';
 export const GITHUB_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
 
-// Buy Me a Coffee image button (learn-dvc COFFEE_BUTTON_HTML pattern — the
-// button-api image, no external script needed).
-const BMC_BUTTON_HTML = `<a class="bmc-img" href="${COFFEE_URL}" target="_blank" rel="noopener noreferrer"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=alisadeghil&button_colour=2a3a4a&font_colour=ffffff&font_family=Cookie&outline_colour=ffffff&coffee_colour=FFDD00" alt="Buy me a coffee" /></a>`;
+// Buy Me a Coffee button — self-contained HTML, no external image. The old
+// learn-dvc pattern embedded an <img> from img.buymeacoffee.com; that host is
+// unreachable for some visitors (verified timeout from Iran, UX report
+// 2026-12-15) and the button rendered broken beside CoffeeBede. Palette
+// matches the official BMC button params that image used: 2a3a4a body,
+// FFDD00 cup, white text.
+const BMC_BUTTON_HTML = `<a class="bmc-btn" href="${COFFEE_URL}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="#FFDD00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3c-1 1.5 1 2.5 0 4"/><path d="M12 3c-1 1.5 1 2.5 0 4"/><path d="M4 10h13v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-3z"/><path d="M17 11h2a2 2 0 0 1 0 4h-2"/><path d="M6 21h9"/></g></svg><span>Buy Me a Coffee</span></a>`;
 
 // CoffeeBede cup mark — identical path to the learn-sql welcome dialog.
 const KBD_CUP_SVG =

@@ -313,11 +313,21 @@ describe('App shell — WP-F UX', () => {
     expect(body).toContain('uv');
     expect(body).toContain(String(LEVELS.length));
     expect(body).toContain('Ali Sadeghi Aghili');
-    // GitHub + support row (Buy Me a Coffee image button, CoffeeBede key button).
+    // GitHub + support row. UX report 2026-12-15: the Buy Me a Coffee button
+    // used to be an <img> from img.buymeacoffee.com — that host is unreachable
+    // for some visitors (verified timeout from Iran), so the button rendered
+    // broken next to CoffeeBede. Both support buttons are now self-contained
+    // HTML: no external image, equal height, side by side.
     expect(
       modal?.querySelector('a[href="https://github.com/alisadeghiaghili/learn-pkgm"]'),
     ).toBeTruthy();
-    expect(modal?.querySelector('.support-actions img[alt="Buy me a coffee"]')).toBeTruthy();
+    const bmcBtn = modal?.querySelector('.support-actions a.bmc-btn');
+    expect(bmcBtn, 'self-contained Buy Me a Coffee button').toBeTruthy();
+    expect(bmcBtn?.getAttribute('href')).toBe('https://www.buymeacoffee.com/alisadeghil');
+    expect(bmcBtn?.getAttribute('target')).toBe('_blank');
+    expect(bmcBtn?.getAttribute('rel')).toContain('noopener');
+    expect(bmcBtn?.textContent).toContain('Buy Me a Coffee');
+    expect(modal?.querySelector('.support-actions img'), 'no external image buttons').toBeNull();
     expect(modal?.querySelector('.support-actions .kbd-btn')?.textContent).toContain('CoffeeBede');
     // Footer mirrors the suite: sandbox (dismiss) + open levels (primary).
     const footerBtns = modal?.querySelectorAll('.modal-footer button');

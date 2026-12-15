@@ -1213,8 +1213,10 @@ footer.status {
   color: var(--accent);
 }
 
-/* Support row — same grouping as the learn-sql welcome: BMC image button +
-   CoffeeBede key button, side by side, wrapping on narrow screens. */
+/* Support row — same grouping as the learn-sql welcome: Buy Me a Coffee +
+   CoffeeBede button, side by side, wrapping on narrow screens. Both are
+   self-contained HTML (the old BMC <img> from img.buymeacoffee.com never
+   loaded for blocked visitors — UX report 2026-12-15). */
 .support-actions {
   display: flex;
   align-items: center;
@@ -1223,17 +1225,43 @@ footer.status {
   flex-wrap: wrap;
 }
 
-.support-actions .bmc-img {
-  display: inline-block;
-  line-height: 0;
+/* Buy Me a Coffee — mirrors the CoffeeBede button geometry (52px tall,
+   rounded, same shadow/hover) so the row stays aligned; BMC palette:
+   2a3a4a body, FFDD00 cup, white text. */
+.support-actions .bmc-btn {
+  min-width: 210px;
+  height: 52px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #2a3a4a;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+  padding: 0 22px;
+  box-sizing: border-box;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  direction: ltr;
+  white-space: nowrap;
 }
 
-.support-actions .bmc-img img {
-  display: inline-block;
-  max-width: 220px;
-  height: auto;
-  border-radius: 8px;
-  vertical-align: middle;
+.support-actions .bmc-btn:hover,
+.support-actions .bmc-btn:active,
+.support-actions .bmc-btn:focus {
+  text-decoration: none;
+  cursor: pointer;
+  background-color: #35485c;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.support-actions .bmc-btn svg {
+  flex-shrink: 0;
 }
 
 .support-actions .kbd-btn {
@@ -1278,7 +1306,7 @@ footer.status {
     align-items: stretch;
   }
 
-  .support-actions .bmc-img,
+  .support-actions .bmc-btn,
   .support-actions .kbd-btn {
     width: 100%;
   }
