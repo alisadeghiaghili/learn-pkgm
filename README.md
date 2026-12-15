@@ -143,7 +143,7 @@ src/
   levels/     level definitions (start + goal + solution)
   viz/        SVG environment cards + dependency DAG
   ui/         app shell: terminal, toolbar, modals, inspector-modal, completion, confetti
-tests/        vitest — engine, extended modules, 74 level solutions + 12 extended drills
+tests/        vitest — engine, extended modules, 74 level solutions + 18 extended drills
 ```
 
 - **No DOM in `core/`** — the engine is unit-testable headlessly.
@@ -153,11 +153,11 @@ tests/        vitest — engine, extended modules, 74 level solutions + 12 exten
   and optional DFS backtracking with step-by-step `backtrackTrace` over a curated
   mock index so conflict drills work offline.
 
-## Extended Packaging Engines (v1.14.0–v1.17.0)
+## Extended Packaging Engines (v1.14.0–v1.18.0)
 
-Pure TypeScript domain modules shipped in `src/core/` and `src/commands/extended.ts` with full Vitest coverage, played through the in-app **Extended Lab** (nav-drawer button → interactive command input + level grid + Inspector):
+Pure TypeScript domain modules shipped in `src/core/` and `src/commands/extended.ts` with full Vitest coverage, played through the in-app **Extended Lab** (nav-drawer button with a persistent `Extended Lab (X/18)` progress badge → interactive command input + level grid + Inspector):
 
-- **Extended Command Router (`src/commands/extended.ts`)** — routes `uv build`, `twine check`, `uv publish`, `wheel check`, `pixi init/add`, `docker init-uv`, `diagnose`, `advise`, `audit-policy`, `pip download` / `pip install --no-index`, `pip-compile` / `pip-sync`, and `uv workspace init` / `uv sync --package`.
+- **Extended Command Router (`src/commands/extended.ts`)** — routes `uv build`, `twine check`, `uv publish`, `wheel check`, `pixi init/add`, `docker init-uv`, `diagnose`, `advise`, `audit-policy`, `pip download` / `pip install --no-index`, `pip-compile` / `pip-sync`, `uv workspace init` / `uv sync --package`, `uv add --group` / `uv sync --group`, `uv init/add/run --script`, `layout check`, `script add`, `policy check` / `policy binary-only`, `uv export --format pylock.toml` / `pylock verify`, and `sbom generate`.
 - **File Diff & Inspector (`src/core/diff.ts`, `src/ui/inspector-modal.ts`)** — unified line diffs for `pyproject.toml`, `requirements.txt`, `uv.lock`, `poetry.lock`, and `environment.yml`, plus a 3-tab Inspector modal (Diff, Backtrack Trace, Export).
 - **Real-Shell Export (`src/core/export-shell.ts`)** — exports any level's solution as a runnable Bash or PowerShell script, or a `.devcontainer/devcontainer.json` config.
 - **Build & Publish (`src/core/publish.ts`)** — PEP 621 validation, sdist + wheel generation (`hatchling`, `uv_build`, `setuptools`), `twine check`, and TestPyPI/PyPI publishing with Trusted Publishing (OIDC) vs API token guidance.
@@ -166,6 +166,11 @@ Pure TypeScript domain modules shipped in `src/core/` and `src/commands/extended
 - **uv Workspaces & Monorepo (`src/core/workspace.ts`)** — `[tool.uv.workspace]` + `[tool.uv.sources]` rendering, topological build ordering, and cycle detection; plus CLI simulation: `uv workspace init <root> --members m1,m2` (shared `uv.lock`) and `uv sync --package <member>` against it.
 - **Air-gapped Offline Install (`src/core/offline.ts`)** — two-stage wheelhouse flow: `pip download -d wheelhouse` (with `--only-binary`) on the online host, strict `pip install --no-index --find-links` on the offline target, backed by a session wheelhouse.
 - **pip-tools (`src/core/pip-tools.ts`)** — `pip-compile` (pinned `requirements.txt` with `# via` provenance and `--generate-hashes`) and `pip-sync` (exact sync with orphan pruning).
+- **PEP 735 & PEP 723 (`src/core/pep-standards.ts`)** — `[dependency-groups]` add/sync with the separation rationale, and PEP 723 `# /// script` inline metadata init/add/run in an ephemeral isolated env.
+- **Project Layout & Entry Points (`src/core/layout.ts`)** — `src/` vs flat layout import-shadowing audit, and `[project.scripts]` console entry-point generation with a simulated `uv run`.
+- **Dependency & Binary-Only Policy (`src/core/policy.ts`)** — library-vs-app dependency policy gates (over-constrained `==` pins vs unpinned deps without a lockfile) and `--only-binary=:all:` sdist code-execution enforcement.
+- **PEP 751 pylock.toml (`src/core/pylock.ts`)** — standardized lockfile export (`lock-version`, `created-by`, `[[packages]]` with wheels + sha256) and verification.
+- **CycloneDX SBOM (`src/core/sbom.ts`)** — CycloneDX 1.5 JSON generation with `pkg:pypi` PURLs and SHA-256 hashes for supply-chain audits.
 - **Docker Linter & Multi-Stage Builder (`src/core/docker.ts`)** — diagnoses Python container pitfalls (layer-cache busting, Alpine `musl`, unfrozen installs, root user) and generates cache-friendly multi-stage `uv` Dockerfiles.
 - **Real-World Troubleshooting (`src/core/troubleshoot.ts`)** — diagnoses PEP 668 (`externally-managed-environment`), Jupyter kernel mismatches, wrong-env `ModuleNotFoundError`, and corporate proxy SSL errors.
 - **Tool Decision Advisor (`src/core/advisor.ts`)** — maps project constraints to `uv`, `pixi`, `conda`, or `pip+venv` with starter commands and tradeoffs.

@@ -4,6 +4,66 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.18.0 — 2026-12-15
+
+### Added
+
+- **PEP 735 dependency groups & PEP 723 inline scripts (P2.3)**
+  (`src/core/pep-standards.ts`, levels `pep735-01` / `pep723-01`):
+  `uv add --group <group> <pkg>` renders the `[dependency-groups]` TOML and
+  explains why groups stay separate from `[project.optional-dependencies]`;
+  `uv sync --group <group>` installs base + the requested group.
+  `uv add --script <file.py> <pkg>` / `uv init --script` write PEP 723
+  `# /// script` metadata blocks, and `uv run --script` builds an ephemeral,
+  isolated environment from them. en/fa/de copy for both levels.
+- **src/ layout audit & `[project.scripts]` (P2.4)** (`src/core/layout.ts`,
+  level `layout-01`): `layout check --src|--flat` explains why `src/` prevents
+  accidental imports of uninstalled local code during pytest while flat
+  layouts can shadow installed wheels; `script add <cliName> <module:func>`
+  writes `[project.scripts]` and simulates `uv run <cliName>`.
+- **Library-vs-app & binary-only policy gates (P2.5)** (`src/core/policy.ts`,
+  level `policy-01`): `policy check --library` flags over-constrained `==`
+  pins in published metadata and recommends bounded ranges (`>=2.32.3,<3`);
+  `policy check --app` flags unpinned deps without a lockfile (recommends
+  exact lock + `uv sync --frozen`); `policy binary-only <pkg>` explains how
+  `--only-binary=:all:` blocks arbitrary `setup.py` code execution from sdists
+  in CI.
+- **PEP 751 pylock.toml (P2.6)** (`src/core/pylock.ts`, level `pylock-01`):
+  `uv export --format pylock.toml` generates a standards-compliant PEP 751
+  lockfile (`lock-version = "1.0"`, `created-by`, `[[packages]]` with wheels
+  and sha256 hashes); `pylock verify` validates the document.
+- **CycloneDX SBOM (P3)** (`src/core/sbom.ts`, level `sbom-01`):
+  `sbom generate --format cyclonedx` emits a CycloneDX 1.5 JSON SBOM with
+  `pkg:pypi` PURLs and SHA-256 hashes for every dependency.
+- **Persistent Extended Lab progress (P3)** (`src/ui/extended-progress.ts`,
+  `src/ui/extended-lab-modal.ts`): solved level IDs persist in localStorage
+  (`learn-pkgm:extended-solved`); the launcher button shows a live
+  `Extended Lab (X/18)` badge; solved cards carry ✓ checkmarks. A level is
+  marked solved via "Run solution" or by typing all of its solution commands
+  into the lab input (whitespace-normalized matching). The modal was extracted
+  from `extended-launcher.ts` into `extended-lab-modal.ts`.
+- **README "0-to-100 Curriculum Coverage" table**: every track (venv → pip →
+  pip-tools → uv → Poetry → Conda/Pixi → workspaces → PEP 723/735/751 →
+  wheels/Alpine → air-gapped → SBOM → supply-chain → Docker → capstone)
+  mapped to its levels and engine files.
+- The extended pack grows to **18 levels** (pep735-01, pep723-01, layout-01,
+  policy-01, pylock-01, sbom-01 join the pack), all with en/fa/de copy and
+  machine-replayed solutions.
+
+### Fixed
+
+- `uv sync --package=<member>` (equals form) is accepted alongside
+  `--package <member>`.
+- Extended Lab solution matching normalizes internal whitespace —
+  `sbom  generate   --format cyclonedx` counts toward `sbom-01`.
+- Mobile & RTL polish (P4 QA): drawer buttons (`#btn-inspect`,
+  `#btn-extended-lab`) wrap cleanly without horizontal overflow (explicit
+  `min-width: 0` / `overflow-wrap`), `.extended-lab-modal` gets
+  `box-sizing: border-box`, and the lab input/output render as LTR islands
+  under `dir="rtl"` (Persian UI, English commands).
+- German `policy-01` phrasing corrected; policy recommendations now use
+  spaced `->` arrows.
+
 ## v1.17.0 — 2026-12-15
 
 ### Added

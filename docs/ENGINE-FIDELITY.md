@@ -116,3 +116,18 @@ prose that uses it.
 | `pip-compile` / `pip-sync` | live PyPI resolution, real wheel hashes, env-wide exact sync | curated pin catalog with static sha256 stand-ins; `# via` provenance from the fixture dependency graph; `pip-sync` prunes one fixed orphan package | piptools-01 instructions |
 | `pip download` / `pip install --no-index` | real wheel fetching from an index into a wheelhouse | session wheelhouse keyed by destination dir; offline install resolves only against staged entries; `--only-binary` gates sdist-only fixtures | offline-01 instructions |
 | `uv build` / `twine check` / `uv publish` | real sdist+wheel build, metadata validation, index upload | PEP 621 validation + deterministic artifact names; OIDC vs token guidance is narrative | build-01/build-02 instructions |
+
+## Extended Lab engines (v1.18.0) — CLI simulation simplifications
+
+Continuation of the table above: the P2.3–P3 engines. Same rules — session
+state only, no real environments, simplifications disclosed in the level prose.
+
+| Area | Real tooling | Simulated | Disclosure |
+|---|---|---|---|
+| `uv add --group` / `uv sync --group` (PEP 735) | writes `[dependency-groups]` to pyproject.toml, locks and installs per group | session map of group → package names; TOML render is illustrative; sync installs "base + group" narratively | pep735-01 instructions — the groups-vs-extras separation is the lesson |
+| `uv init/add/run --script` (PEP 723) | inline `# /// script` metadata + ephemeral isolated env | session map of filename → deps; `# /// script` block rendered for teaching; run = narrated ephemeral env + exit code 0 | pep723-01 instructions |
+| `layout check --src\|--flat` | no real tool — layout guidance from packaging docs | pure explanatory audit; verdicts reflect the src/-vs-flat shadowing tradeoff | layout-01 instructions |
+| `script add <cli> <module:func>` | `[project.scripts]` in pyproject.toml + console-script shims | session map rendered as TOML; `uv run <cli>` is a simulated one-line execution | layout-01 instructions |
+| `policy check --library/--app`, `policy binary-only` | pip/uv resolution + real index wheel availability | curated `WHEEL_SHIPPING` set (unknown packages have no verified wheel); findings are rule-based on specifiers/lockfile presence | policy-01 instructions |
+| `uv export --format pylock.toml` / `pylock verify` (PEP 751) | real resolver output with real digests | static catalog (versions + sha256 stand-ins shared with pip-tools/pylock); document shape follows PEP 751's example layout | pylock-01 instructions |
+| `sbom generate --format cyclonedx` | real SBOM tooling over the resolved graph | CycloneDX 1.5 shape with the same catalog stand-ins; PURLs are normalized `pkg:pypi/<name>@<version>` | sbom-01 instructions |
