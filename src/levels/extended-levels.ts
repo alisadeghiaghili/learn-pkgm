@@ -14,6 +14,7 @@
  * - src/ layout audit & [project.scripts] entry points
  * - Library-vs-app dependency policy & binary-only CI enforcement
  * - PEP 751 pylock.toml export & verify
+ * - CycloneDX SBOM generation (sbom generate)
  * - Final 0-to-100 Production Capstone (cap-final)
  */
 
@@ -259,6 +260,19 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     goal: { envs: [] },
     hint: 'Run `uv export --format pylock.toml`, then `pylock verify`.',
     solution: ['uv export --format pylock.toml', 'pylock verify'],
+  },
+  {
+    id: 'sbom-01',
+    series: 'security',
+    name: 'CycloneDX SBOM for supply-chain audits',
+    difficulty: 3,
+    par: 1,
+    instructions:
+      'Produce a machine-readable Software Bill of Materials: run `sbom generate --format cyclonedx` to emit a CycloneDX 1.5 JSON document listing every dependency with its `pkg:pypi` PURL and SHA-256 hash — the standard artifact downstream security teams and auditors consume for supply-chain review.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `sbom generate --format cyclonedx`.',
+    solution: ['sbom generate --format cyclonedx'],
   },
   {
     id: 'cap-final',

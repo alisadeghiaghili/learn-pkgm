@@ -110,6 +110,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Export the project\'s resolved graph as a standard PEP 751 lockfile with `uv export --format pylock.toml` — pylock.toml records lock-version, tool provenance (created-by), and per-package name/version/wheels/sha256 hashes, so installers need no dependency resolution — then validate the file with `pylock verify`.',
       hint: 'Run `uv export --format pylock.toml`, then `pylock verify`.',
     },
+    'sbom-01': {
+      name: 'CycloneDX SBOM for supply-chain audits',
+      instructions:
+        'Produce a machine-readable Software Bill of Materials: run `sbom generate --format cyclonedx` to emit a CycloneDX 1.5 JSON document listing every dependency with its `pkg:pypi` PURL and SHA-256 hash — the standard artifact downstream security teams and auditors consume for supply-chain review.',
+      hint: 'Run `sbom generate --format cyclonedx`.',
+    },
     'cap-final': {
       name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
       instructions:
@@ -214,6 +220,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'گراف حل‌شدهٔ پروژه را با `uv export --format pylock.toml` به‌ عنوان فایل قفل استاندارد PEP 751 صادر کنید — pylock.toml شامل lock-version، ابزار سازنده (created-by) و برای هر پکیج نام/نسخه/wheelها/هش‌های sha256 است، بنابراین نصب‌کننده در زمان نصب هیچ حل وابستگی انجام نمی‌دهد — سپس فایل را با `pylock verify` اعتبارسنجی کنید.',
       hint: 'ابتدا `uv export --format pylock.toml` و بعد `pylock verify` را اجرا کنید.',
     },
+    'sbom-01': {
+      name: 'تولید SBOM با CycloneDX برای ممیزی زنجیره تأمین',
+      instructions:
+        'یک فهرست مواد نرم‌افزاری (SBOM) ماشین‌خوان تولید کنید: با `sbom generate --format cyclonedx` سندی JSON از نوع CycloneDX 1.5 خروجی بگیرید که هر وابستگی را با شناسهٔ `pkg:pypi` (PURL) و هش SHA-256 فهرست می‌کند — همان فایل استانداردی که تیم‌های امنیت و حسابرس آن را در پایین‌دست برای ممیزی زنجیره تأمین مصرف می‌کنند.',
+      hint: 'دستور `sbom generate --format cyclonedx` را اجرا کنید.',
+    },
     'cap-final': {
       name: 'کپستون نهایی ۰ تا ۱۰۰ (امنیت + بیلد + آفلاین + Docker)',
       instructions:
@@ -317,6 +329,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Exportiere den aufgelösten Abhängigkeitsgraph des Projekts mit `uv export --format pylock.toml` als standardbasierten PEP-751-Lockfile — pylock.toml erfasst lock-version, Tool-Provenienz (created-by) sowie pro Paket name/version/wheels/sha256-Hashes, damit Installer zur Installationszeit keine Abhängigkeiten mehr auflösen müssen — und validiere die Datei anschließend mit `pylock verify`.',
       hint: 'Führe `uv export --format pylock.toml` und danach `pylock verify` aus.',
+    },
+    'sbom-01': {
+      name: 'CycloneDX-SBOM für Supply-Chain-Audits',
+      instructions:
+        'Erzeuge eine maschinenlesbare Software Bill of Materials: Führe `sbom generate --format cyclonedx` aus, um ein CycloneDX-1.5-JSON-Dokument zu erzeugen, das jede Abhängigkeit mit `pkg:pypi`-PURL und SHA-256-Hash listet — das Standardartefakt, das Sicherheits-Teams und Auditoren in der Lieferkette für die Supply-Chain-Prüfung konsumieren.',
+      hint: 'Führe `sbom generate --format cyclonedx` aus.',
     },
     'cap-final': {
       name: '0-auf-100 Produktions-Capstone (Sicherheit + Build + Offline + Docker)',

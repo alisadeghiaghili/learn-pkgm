@@ -3,7 +3,7 @@
  *
  * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
  * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`, `pip-tools`,
- * `workspace`, `pep-standards`, `layout`, `policy`, `pylock`)
+ * `workspace`, `pep-standards`, `layout`, `policy`, `pylock`, `sbom`)
  * to interactive terminal commands without modifying the core command executor.
  */
 
@@ -28,6 +28,7 @@ import {
   shipsBinary,
 } from '../core/policy';
 import { exportPylockToml, verifyPylockToml } from '../core/pylock';
+import { generateCycloneDxSbom } from '../core/sbom';
 import { diagnosePackagingError } from '../core/troubleshoot';
 import {
   simulateWorkspaceInit,
@@ -492,6 +493,25 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
 
   if (cmd === 'pylock' && sub === 'verify') {
     const res = verifyPylockToml(pylockToml !== null);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 16. SBOM generation (P3)
+  if (cmd === 'sbom' && sub === 'generate') {
+    const format = flagValue(rest, ['--format']) ?? 'cyclonedx';
+    if (format !== 'cyclonedx') {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          `error: SBOM format "${format}" is not simulated.`,
+          'Available: --format cyclonedx (CycloneDX 1.5 JSON).',
+        ],
+      };
+    }
+    const projectName = state.files.pyprojectToml?.name ?? 'demo-pkg';
+    const deps = state.files.pyprojectToml?.dependencies ?? ['requests'];
+    const res = generateCycloneDxSbom(projectName, deps);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

@@ -1,25 +1,17 @@
 /**
- * Non-invasive Extended Lab & Inspector Launcher (Phase 20).
+ * Non-invasive Extended Lab & Inspector Launcher (Phase 20; P3 progress badge).
  *
  * Mounts an "Extended Lab" button directly into `#nav-drawer` using the
  * native toolbar button styling (falling back to `root` in isolated tests),
  * and re-injects it via MutationObserver whenever the app shell re-renders
- * (e.g. on language switch).
+ * (e.g. on language switch). The button carries a persistent progress badge
+ * (`Extended Lab (3/18)`) backed by localStorage (`learn-pkgm:extended-solved`);
+ * the modal itself lives in `extended-lab-modal.ts`.
  */
 
-import { runExtendedCommand } from '../commands/extended';
-import { createEmptyState, stateFromStart } from '../core/state';
-import { getOs } from '../core/os';
-import { getExtendedLevelCopy, type ExtendedLocale } from '../i18n/extended-levels';
 import { EXTENDED_LEVELS } from '../levels/extended-levels';
-import { openInspectorModal } from './inspector-modal';
-
-function detectLocale(): ExtendedLocale {
-  const lang = (document.documentElement.lang || 'en').toLowerCase();
-  if (lang.startsWith('fa')) return 'fa';
-  if (lang.startsWith('de')) return 'de';
-  return 'en';
-}
+import { loadSolvedExtended, onExtendedProgressChange } from './extended-progress';
+import { openExtendedLabModal } from './extended-lab-modal';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -32,158 +24,23 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** Open the interactive Extended Lab modal (Extended Terminal + Levels + Inspector). */
-export function openExtendedLabModal(): { overlay: HTMLElement; close: () => void } {
-  const locale = detectLocale();
-  const overlay = el('div', 'modal-overlay extended-lab-overlay');
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', 'LearnPkgM Extended Lab');
-  overlay.style.cssText =
-    'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:16px;';
-
-  const dialog = el('div', 'modal extended-lab-modal');
-  dialog.style.cssText =
-    'background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:10px;max-width:760px;width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;font-family:inherit;';
-
-  const close = (): void => {
-    overlay.remove();
-  };
-
-  const header = el('div', 'modal-header');
-  header.style.cssText =
-    'display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #30363d;';
-  header.appendChild(
-    el('h3', 'modal-title', locale === 'fa' ? 'آزمایشگاه توسعه‌یافته و Inspector' : 'Extended Lab & Inspector'),
-  );
-  const closeBtn = el('button', 'modal-close', '×');
-  closeBtn.type = 'button';
-  closeBtn.style.cssText =
-    'background:none;border:none;color:#e6edf3;font-size:22px;cursor:pointer;padding:0 6px;';
-  closeBtn.addEventListener('click', close);
-  header.appendChild(closeBtn);
-  dialog.appendChild(header);
-
-  const body = el('div', 'extended-lab-body');
-  body.style.cssText = 'padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;';
-
-  // Interactive command input + output
-  let state = createEmptyState();
-  state.files.pyprojectToml = { name: 'demo-pkg', dependencies: ['requests'], requiresPython: '>=3.11' };
-
-  const form = el('form', 'extended-lab-form');
-  form.style.cssText = 'display:flex;gap:8px;';
-  const input = el('input', 'extended-lab-input');
-  input.type = 'text';
-  input.placeholder = 'uv build | twine check | pip download -d wheelhouse requests | docker init-uv | audit-policy';
-  input.style.cssText =
-    'flex:1;padding:8px 10px;border-radius:6px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-family:monospace;font-size:13px;';
-  const runBtn = el('button', 'extended-lab-run', locale === 'fa' ? 'اجرا' : 'Run');
-  runBtn.type = 'submit';
-  runBtn.style.cssText =
-    'padding:8px 14px;border-radius:6px;border:none;background:#238636;color:#fff;cursor:pointer;font-weight:600;';
-  form.appendChild(input);
-  form.appendChild(runBtn);
-  body.appendChild(form);
-
-  const output = el('pre', 'extended-lab-output', '$ Ready — try a command or click any level below.');
-  output.style.cssText =
-    'margin:0;padding:12px;border-radius:6px;background:#0d1117;border:1px solid #30363d;color:#7ee787;font-family:monospace;font-size:12px;white-space:pre-wrap;min-height:90px;max-height:220px;overflow-y:auto;';
-  body.appendChild(output);
-
-  const runLine = (cmd: string): void => {
-    const res = runExtendedCommand(cmd, state);
-    const text = res.handled
-      ? `$ ${cmd}\n${res.lines.join('\n')}`
-      : `$ ${cmd}\nUnrecognized extended command. Try: uv build, twine check, uv publish --testpypi --oidc, wheel check, pixi init, docker init-uv, pip download, diagnose, advise, audit-policy`;
-    output.textContent = text;
-  };
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const cmd = input.value.trim();
-    if (cmd) runLine(cmd);
-  });
-
-  // Extended Levels grid with Run + Export Inspector buttons
-  const levelsHeading = el(
-    'h4',
-    'extended-lab-heading',
-    locale === 'fa'
-      ? `${EXTENDED_LEVELS.length} مرحله توسعه‌یافته`
-      : `${EXTENDED_LEVELS.length} Extended Levels`,
-  );
-  levelsHeading.style.cssText = 'margin:4px 0 0;font-size:14px;color:#8b949e;';
-  body.appendChild(levelsHeading);
-
-  const list = el('div', 'extended-levels-list');
-  list.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px;';
-
-  for (const level of EXTENDED_LEVELS) {
-    const copy = getExtendedLevelCopy(level.id, locale);
-    const card = el('div', 'extended-level-card');
-    card.style.cssText =
-      'padding:10px 12px;border-radius:8px;border:1px solid #30363d;background:#0d1117;display:flex;flex-direction:column;gap:6px;';
-    card.appendChild(el('strong', undefined, `${level.id}: ${copy?.name ?? level.name}`));
-    const desc = el('p', undefined, copy?.instructions ?? level.instructions);
-    desc.style.cssText = 'margin:0;font-size:12px;color:#8b949e;line-height:1.45;';
-    card.appendChild(desc);
-
-    const actions = el('div', undefined);
-    actions.style.cssText = 'display:flex;gap:8px;margin-top:4px;';
-
-    const playBtn = el('button', undefined, locale === 'fa' ? 'اجرای راه‌حل' : 'Run solution');
-    playBtn.type = 'button';
-    playBtn.style.cssText =
-      'padding:5px 10px;border-radius:5px;border:1px solid #30363d;background:#21262d;color:#e6edf3;cursor:pointer;font-size:12px;';
-    playBtn.addEventListener('click', () => {
-      state = stateFromStart(level.start);
-      const allLines: string[] = [];
-      for (const cmd of level.solution ?? []) {
-        const res = runExtendedCommand(cmd, state);
-        allLines.push(`$ ${cmd}`, ...res.lines, '');
-      }
-      output.textContent = allLines.join('\n').trim();
-    });
-
-    const inspectBtn = el('button', undefined, locale === 'fa' ? 'Inspector / خروجی' : 'Inspector / Export');
-    inspectBtn.type = 'button';
-    inspectBtn.style.cssText =
-      'padding:5px 10px;border-radius:5px;border:1px solid #30363d;background:#21262d;color:#e6edf3;cursor:pointer;font-size:12px;';
-    inspectBtn.addEventListener('click', () => {
-      openInspectorModal({
-        diffs: [],
-        level,
-        os: getOs(),
-        initialTab: 'export',
-      });
-    });
-
-    actions.appendChild(playBtn);
-    actions.appendChild(inspectBtn);
-    card.appendChild(actions);
-    list.appendChild(card);
-  }
-
-  body.appendChild(list);
-  dialog.appendChild(body);
-  overlay.appendChild(dialog);
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) close();
-  });
-  document.body.appendChild(overlay);
-
-  return { overlay, close };
+/** Render the persistent solved-count badge into the launcher button. */
+function updateExtendedLabBadge(btn: HTMLElement): void {
+  const solved = loadSolvedExtended().size;
+  btn.textContent = `Extended Lab (${solved}/${EXTENDED_LEVELS.length})`;
 }
+
+let badgeUnsubscribe: (() => void) | null = null;
 
 function injectExtendedButton(root: HTMLElement): HTMLButtonElement {
   const existing = root.querySelector<HTMLButtonElement>('.extended-lab-btn');
   if (existing) return existing;
 
-  const btn = el('button', 'tb-btn extended-lab-btn', 'Extended Lab');
+  const btn = el('button', 'tb-btn extended-lab-btn', '');
   btn.id = 'btn-extended-lab';
   btn.type = 'button';
   btn.setAttribute('aria-label', 'Open Extended Lab & Inspector');
+  updateExtendedLabBadge(btn);
   btn.addEventListener('click', () => {
     openExtendedLabModal();
   });
@@ -202,10 +59,18 @@ function injectExtendedButton(root: HTMLElement): HTMLButtonElement {
 
 /**
  * Mount the Extended Lab button inside `#nav-drawer` and re-inject it whenever
- * the app shell re-renders (e.g. on language switch — fixes #8).
+ * the app shell re-renders (e.g. on language switch — fixes #8). Also keeps
+ * the progress badge in sync with solved-level persistence (P3).
  */
 export function mountExtendedLauncher(root: HTMLElement): HTMLButtonElement {
   const btn = injectExtendedButton(root);
+  updateExtendedLabBadge(btn);
+  if (!badgeUnsubscribe) {
+    badgeUnsubscribe = onExtendedProgressChange(() => {
+      const current = document.querySelector<HTMLElement>('.extended-lab-btn');
+      if (current) updateExtendedLabBadge(current);
+    });
+  }
   const observer = new MutationObserver(() => {
     if (root.querySelector('#nav-drawer') && !root.querySelector('.extended-lab-btn')) {
       injectExtendedButton(root);

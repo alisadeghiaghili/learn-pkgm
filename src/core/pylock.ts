@@ -19,8 +19,9 @@ export interface PylockResult {
 /**
  * Simulated wheel index — versions and sha256 stand-ins match `pip-tools.ts`,
  * wheel filenames match `offline.ts` (same packages, same simulated digests).
+ * Exported for reuse by sibling engines (e.g. `sbom.ts`).
  */
-const PYLOCK_CATALOG: Readonly<
+export const PYLOCK_CATALOG: Readonly<
   Record<string, { version: string; wheel: string; sha256: string }>
 > = {
   requests: {
