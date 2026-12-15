@@ -62,9 +62,9 @@ function lowerBoundRecommendation(spec: string): string {
   if (m) {
     const [, name, major, minor, patch] = m;
     const ver = [major, minor ?? '0', patch ?? '0'].join('.');
-    return `${name}->>=${ver},<${Number(major) + 1}`;
+    return `${name} -> >=${ver},<${Number(major) + 1}`;
   }
-  return `${spec}->declare a bounded range, e.g. >=2.0,<3`;
+  return `${spec} -> declare a bounded range, e.g. >=2.0,<3`;
 }
 
 /**

@@ -309,7 +309,7 @@ export const EXTENDED_LEVEL_I18N: Readonly<
     'policy-01': {
       name: 'Library-vs-App-Policy & Binary-only in CI',
       instructions:
-        'Erzwinge zwei Richtlinien-Gates: Prüfe eine LIBRARY-Spec mit `policy check --library requests==2.32.3` — exakte `==`-Pins in einem veröffentlichten pyproject.toml über constrainen Downstream-Resolver; Libraries sollten begrenzte Bereiche deklarieren (`>=2.32.3,<3`) und nur im Lockfile exakt pinnen — und führe dann `policy binary-only requests` aus, das zeigt, wie `--only-binary=:all:` in CI die beliebige `setup.py`-Codeausführung aus SDists blockiert, indem es sdist-only-Pakete ablehnt.',
+        'Erzwinge zwei Richtlinien-Gates: Prüfe eine LIBRARY-Spec mit `policy check --library requests==2.32.3` — exakte `==`-Pins in einem veröffentlichten pyproject.toml können Downstream-Resolver zu stark einschränken; Libraries sollten begrenzte Bereiche deklarieren (`>=2.32.3,<3`) und nur im Lockfile exakt pinnen — und führe dann `policy binary-only requests` aus, das zeigt, wie `--only-binary=:all:` in CI die beliebige `setup.py`-Codeausführung aus SDists blockiert, indem es sdist-only-Pakete ablehnt.',
       hint: 'Führe `policy check --library requests==2.32.3` und danach `policy binary-only requests` aus.',
     },
     'pylock-01': {
