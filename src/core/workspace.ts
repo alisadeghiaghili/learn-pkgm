@@ -113,3 +113,123 @@ export function renderWorkspacePyproject(ws: WorkspaceConfig): string {
 
   return lines.join('\n') + '\n';
 }
+
+/** Session state for the CLI-facing workspace simulation (P2.2). */
+export interface WorkspaceCliState {
+  rootName: string;
+  /** Member directory paths, e.g. `packages/core`, `services/api`. */
+  members: string[];
+}
+
+export interface WorkspaceCliResult {
+  ok: boolean;
+  lines: string[];
+  /** Present when the command created or updated session state. */
+  state?: WorkspaceCliState;
+}
+
+function normMemberPath(p: string): string {
+  return p.trim().replace(/\\/g, '/').replace(/\/+$/, '');
+}
+
+/**
+ * Simulate `uv workspace init <root-name> --members <m1,m2>`.
+ *
+ * Prints the root `pyproject.toml` with a `[tool.uv.workspace]` table listing
+ * the members; every member then resolves against one shared `uv.lock`.
+ */
+export function simulateWorkspaceInit(
+  rootName: string,
+  memberArgs: string[] = [],
+): WorkspaceCliResult {
+  const root = rootName.trim();
+  const members = memberArgs.map(normMemberPath).filter((m) => m.length > 0);
+
+  if (!root) {
+    return {
+      ok: false,
+      lines: [
+        'error: a workspace root name is required.',
+        'Usage: uv workspace init <root-name> --members <m1,m2>',
+      ],
+    };
+  }
+  if (members.length === 0) {
+    return {
+      ok: false,
+      lines: [
+        `error: workspace "${root}" needs at least one member.`,
+        'Usage: uv workspace init <root-name> --members <m1,m2>',
+      ],
+    };
+  }
+
+  const state: WorkspaceCliState = { rootName: normalizeName(root), members };
+  const lines: string[] = [
+    `Creating workspace "${state.rootName}" with ${members.length} member(s)...`,
+    '',
+    '# ./pyproject.toml',
+    '[project]',
+    `name = "${state.rootName}"`,
+    'version = "0.1.0"',
+    'requires-python = ">=3.11"',
+    '',
+    '[tool.uv.workspace]',
+    `members = [${members.map((m) => `"${m}"`).join(', ')}]`,
+    '',
+    ...members.map((m) => `  + ${m}`),
+    '',
+    'Workspace initialized. All members share a single lockfile: uv.lock',
+  ];
+  return { ok: true, lines, state };
+}
+
+/**
+ * Simulate `uv sync --package <member>`: resolve a single workspace member
+ * against the shared workspace `uv.lock`.
+ */
+export function simulateWorkspaceSync(
+  member: string,
+  ws: WorkspaceCliState | null,
+): WorkspaceCliResult {
+  if (!ws) {
+    return {
+      ok: false,
+      lines: [
+        'error: no uv workspace found in this directory.',
+        'Run `uv workspace init <root-name> --members <m1,m2>` first.',
+      ],
+    };
+  }
+
+  const target = normMemberPath(member);
+  if (!target) {
+    return {
+      ok: false,
+      lines: [
+        'error: `uv sync --package` requires a member name.',
+        `Known members: ${ws.members.join(', ') || '(none)'}`,
+      ],
+    };
+  }
+
+  const match = ws.members.find((m) => m.toLowerCase() === target.toLowerCase());
+  if (!match) {
+    return {
+      ok: false,
+      lines: [
+        `error: package "${target}" is not a member of the workspace "${ws.rootName}".`,
+        `Known members: ${ws.members.join(', ')}.`,
+        'Add it to `members` in [tool.uv.workspace] or fix the --package value.',
+      ],
+    };
+  }
+
+  const lines: string[] = [
+    `Resolving workspace member "${match}" against the shared uv.lock...`,
+    `Using workspace root "${ws.rootName}" with ${ws.members.length} member(s).`,
+    `Installed/verified ${match} (member of ${ws.rootName}) from the shared lockfile.`,
+    `Sync complete: only "${match}" and its dependencies were refreshed; other members untouched.`,
+  ];
+  return { ok: true, lines };
+}

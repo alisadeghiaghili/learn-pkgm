@@ -9,6 +9,7 @@
  * - Real-world error diagnosis (PEP 668), tool advisor, and supply-chain policy audits
  * - Air-gapped offline installation (pip download + pip install --no-index --find-links)
  * - pip-tools lock & exact sync (pip-compile + pip-sync)
+ * - uv Workspaces & Monorepo (uv workspace init + uv sync --package)
  * - Final 0-to-100 Production Capstone (cap-final)
  */
 
@@ -169,6 +170,22 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     solution: [
       'pip-compile requirements.in --generate-hashes',
       'pip-sync requirements.txt',
+    ],
+  },
+  {
+    id: 'ws-01',
+    series: 'uv',
+    name: 'uv workspace: monorepo init + member sync',
+    difficulty: 3,
+    par: 2,
+    instructions:
+      'Bootstrap a uv monorepo: initialize the `acme-mono` workspace with members `packages/core` and `services/api` via `uv workspace init acme-mono --members packages/core,services/api` (writes the root `[tool.uv.workspace]` TOML; all members share one `uv.lock`), then sync only the `services/api` member against that shared lockfile with `uv sync --package services/api`.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `uv workspace init acme-mono --members packages/core,services/api`, then `uv sync --package services/api`.',
+    solution: [
+      'uv workspace init acme-mono --members packages/core,services/api',
+      'uv sync --package services/api',
     ],
   },
   {

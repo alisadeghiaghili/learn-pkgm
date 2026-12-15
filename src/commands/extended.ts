@@ -2,7 +2,8 @@
  * Extended terminal command router (Phase 17+).
  *
  * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
- * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`, `pip-tools`)
+ * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`, `pip-tools`,
+ * `workspace`)
  * to interactive terminal commands without modifying the core command executor.
  */
 
@@ -22,6 +23,11 @@ import { addPixiDependency, initPixiManifest, renderPixiToml } from '../core/pix
 import { buildArtifacts, checkDistributions, simulatePublish } from '../core/publish';
 import { auditSupplyChain } from '../core/supply-chain';
 import { diagnosePackagingError } from '../core/troubleshoot';
+import {
+  simulateWorkspaceInit,
+  simulateWorkspaceSync,
+  type WorkspaceCliState,
+} from '../core/workspace';
 import { checkWheelCompatibility, parseWheelFilename } from '../core/wheels';
 import type { ProjectState } from '../core/types';
 
@@ -37,6 +43,9 @@ const wheelhouses = new Map<string, WheelhouseEntry[]>();
 /** Session-scoped compiled requirements keyed by output filename. */
 const compiledLocks = new Map<string, CompiledPin[]>();
 
+/** Session-scoped uv workspace created by `uv workspace init` (P2.2). */
+let workspaceState: WorkspaceCliState | null = null;
+
 /** Reset simulated wheelhouses (used by unit tests). */
 export function resetOfflineWheelhouses(): void {
   wheelhouses.clear();
@@ -45,6 +54,11 @@ export function resetOfflineWheelhouses(): void {
 /** Reset simulated pip-tools compiled locks (used by unit tests). */
 export function resetPipToolsState(): void {
   compiledLocks.clear();
+}
+
+/** Reset the simulated uv workspace session state (used by unit tests). */
+export function resetWorkspaceState(): void {
+  workspaceState = null;
 }
 
 function flagValue(tokens: string[], names: string[]): string | undefined {
@@ -243,6 +257,26 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const lockFile = pos[0] ?? 'requirements.txt';
     const pins = compiledLocks.get(lockFile) ?? [];
     const res = simulatePipSync(pins, { lockFile });
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 10. uv workspaces: `uv workspace init <root> --members m1,m2` &
+  //     `uv sync --package <member>` (plain `uv sync` stays in the core engine)
+  if (cmd === 'uv' && sub === 'workspace' && rest[0] === 'init') {
+    const args = rest.slice(1);
+    const rootName = positionalAfterFlags(args, ['--members'])[0] ?? '';
+    const membersRaw = flagValue(args, ['--members']) ?? '';
+    const memberArgs = membersRaw.split(',');
+    const res = simulateWorkspaceInit(rootName, memberArgs);
+    if (res.ok && res.state) {
+      workspaceState = res.state;
+    }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'uv' && sub === 'sync' && rest.includes('--package')) {
+    const member = flagValue(rest, ['--package']) ?? '';
+    const res = simulateWorkspaceSync(member, workspaceState);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

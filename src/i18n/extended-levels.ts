@@ -74,6 +74,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Separate direct dependencies (`requirements.in`) from the pinned lockfile: run `pip-compile requirements.in --generate-hashes` to produce a hashed `requirements.txt`, then run `pip-sync requirements.txt` to sync and prune orphans.',
       hint: 'Run `pip-compile requirements.in --generate-hashes`, then `pip-sync requirements.txt`.',
     },
+    'ws-01': {
+      name: 'uv workspace: monorepo init + member sync',
+      instructions:
+        'Bootstrap a uv monorepo: initialize the `acme-mono` workspace with members `packages/core` and `services/api` via `uv workspace init acme-mono --members packages/core,services/api` (writes the root `[tool.uv.workspace]` TOML; all members share one `uv.lock`), then sync only the `services/api` member against that shared lockfile with `uv sync --package services/api`.',
+      hint: 'Run `uv workspace init acme-mono --members packages/core,services/api`, then `uv sync --package services/api`.',
+    },
     'cap-final': {
       name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
       instructions:
@@ -142,6 +148,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'وابستگی‌های مستقیم (`requirements.in`) را از فایل قفل جدا کنید: ابتدا با `pip-compile requirements.in --generate-hashes` فایل `requirements.txt` هش‌شده بسازید، سپس با `pip-sync requirements.txt` محیط را دقیق همگام و پکیج‌های یتیم را پاک کنید.',
       hint: 'ابتدا `pip-compile requirements.in --generate-hashes` و بعد `pip-sync requirements.txt`.',
     },
+    'ws-01': {
+      name: 'فضای کاری uv: مقداردهی مونورپو و همگام‌سازی یک عضو',
+      instructions:
+        'یک مونورپوی uv راه بیندازید: ابتدا با `uv workspace init acme-mono --members packages/core,services/api` فضای کاری `acme-mono` را با عضوهای `packages/core` و `services/api` مقداردهی کنید (این دستور TOML ریشه‌ی `[tool.uv.workspace]` را می‌نویسد و همهٔ اعضا از یک `uv.lock` مشترک استفاده می‌کنند)، سپس فقط عضو `services/api` را با `uv sync --package services/api` همگام کنید.',
+      hint: 'ابتدا `uv workspace init acme-mono --members packages/core,services/api` و بعد `uv sync --package services/api` را اجرا کنید.',
+    },
     'cap-final': {
       name: 'کپستون نهایی ۰ تا ۱۰۰ (امنیت + بیلد + آفلاین + Docker)',
       instructions:
@@ -209,6 +221,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Trenne direkte Abhängigkeiten (`requirements.in`) vom Lockfile: führe `pip-compile requirements.in --generate-hashes` aus und synchronisiere anschließend mit `pip-sync requirements.txt`.',
       hint: 'Führe `pip-compile requirements.in --generate-hashes` und danach `pip-sync requirements.txt` aus.',
+    },
+    'ws-01': {
+      name: 'uv-Workspace: Monorepo-Init + Member-Sync',
+      instructions:
+        'Starte ein uv-Monorepo: Initialisiere mit `uv workspace init acme-mono --members packages/core,services/api` den Workspace `acme-mono` mit den Members `packages/core` und `services/api` (schreibt das Root-`[tool.uv.workspace]`-TOML; alle Members teilen eine gemeinsame `uv.lock`), synchronisiere anschließend nur den Member `services/api` gegen diesen gemeinsamen Lockfile mit `uv sync --package services/api`.',
+      hint: 'Führe `uv workspace init acme-mono --members packages/core,services/api` und danach `uv sync --package services/api` aus.',
     },
     'cap-final': {
       name: '0-auf-100 Produktions-Capstone (Sicherheit + Build + Offline + Docker)',
