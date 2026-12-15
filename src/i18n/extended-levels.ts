@@ -104,6 +104,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Enforce two policy gates: audit a LIBRARY spec with `policy check --library requests==2.32.3` — exact `==` pins in published pyproject.toml over-constrain downstream resolvers, so libraries should declare bounded ranges (`>=2.32.3,<3`) and pin exactly only in lockfiles — then run `policy binary-only requests`, which shows how `--only-binary=:all:` blocks arbitrary `setup.py` code execution from sdists in CI by refusing sdist-only packages.',
       hint: 'Run `policy check --library requests==2.32.3`, then `policy binary-only requests`.',
     },
+    'pylock-01': {
+      name: 'PEP 751 pylock.toml export & verify',
+      instructions:
+        'Export the project\'s resolved graph as a standard PEP 751 lockfile with `uv export --format pylock.toml` — pylock.toml records lock-version, tool provenance (created-by), and per-package name/version/wheels/sha256 hashes, so installers need no dependency resolution — then validate the file with `pylock verify`.',
+      hint: 'Run `uv export --format pylock.toml`, then `pylock verify`.',
+    },
     'cap-final': {
       name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
       instructions:
@@ -202,6 +208,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'دو دروازهٔ سیاست را اعمال کنید: با `policy check --library requests==2.32.3` یک وابستگی کتابخانه‌ای را ممیزی کنید — پین دقیق `==` در `pyproject.toml` منتشرشده، رزولوترهای پایین‌دست را محدود می‌کند؛ بنابراین کتابخانه‌ها باید بازهٔ کران‌دار اعلام کنند (`>=2.32.3,<3`) و فقط در فایل قفل پین دقیق داشته باشند — سپس `policy binary-only requests` را اجرا کنید تا ببینید `--only-binary=:all:` چگونه در CI از اجرای کد دلخواه `setup.py` روی sdistها جلوگیری می‌کند: پکیج‌های بدون wheel رد می‌شوند.',
       hint: 'ابتدا `policy check --library requests==2.32.3` و بعد `policy binary-only requests` را اجرا کنید.',
     },
+    'pylock-01': {
+      name: 'صادر و اعتبارسنجی pylock.toml با PEP 751',
+      instructions:
+        'گراف حل‌شدهٔ پروژه را با `uv export --format pylock.toml` به‌ عنوان فایل قفل استاندارد PEP 751 صادر کنید — pylock.toml شامل lock-version، ابزار سازنده (created-by) و برای هر پکیج نام/نسخه/wheelها/هش‌های sha256 است، بنابراین نصب‌کننده در زمان نصب هیچ حل وابستگی انجام نمی‌دهد — سپس فایل را با `pylock verify` اعتبارسنجی کنید.',
+      hint: 'ابتدا `uv export --format pylock.toml` و بعد `pylock verify` را اجرا کنید.',
+    },
     'cap-final': {
       name: 'کپستون نهایی ۰ تا ۱۰۰ (امنیت + بیلد + آفلاین + Docker)',
       instructions:
@@ -299,6 +311,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Erzwinge zwei Richtlinien-Gates: Prüfe eine LIBRARY-Spec mit `policy check --library requests==2.32.3` — exakte `==`-Pins in einem veröffentlichten pyproject.toml über constrainen Downstream-Resolver; Libraries sollten begrenzte Bereiche deklarieren (`>=2.32.3,<3`) und nur im Lockfile exakt pinnen — und führe dann `policy binary-only requests` aus, das zeigt, wie `--only-binary=:all:` in CI die beliebige `setup.py`-Codeausführung aus SDists blockiert, indem es sdist-only-Pakete ablehnt.',
       hint: 'Führe `policy check --library requests==2.32.3` und danach `policy binary-only requests` aus.',
+    },
+    'pylock-01': {
+      name: 'PEP-751-pylock.toml-Export & Verifikation',
+      instructions:
+        'Exportiere den aufgelösten Abhängigkeitsgraph des Projekts mit `uv export --format pylock.toml` als standardbasierten PEP-751-Lockfile — pylock.toml erfasst lock-version, Tool-Provenienz (created-by) sowie pro Paket name/version/wheels/sha256-Hashes, damit Installer zur Installationszeit keine Abhängigkeiten mehr auflösen müssen — und validiere die Datei anschließend mit `pylock verify`.',
+      hint: 'Führe `uv export --format pylock.toml` und danach `pylock verify` aus.',
     },
     'cap-final': {
       name: '0-auf-100 Produktions-Capstone (Sicherheit + Build + Offline + Docker)',

@@ -3,7 +3,7 @@
  *
  * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
  * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`, `pip-tools`,
- * `workspace`, `pep-standards`, `layout`, `policy`)
+ * `workspace`, `pep-standards`, `layout`, `policy`, `pylock`)
  * to interactive terminal commands without modifying the core command executor.
  */
 
@@ -27,6 +27,7 @@ import {
   checkBinaryOnlyPolicy,
   shipsBinary,
 } from '../core/policy';
+import { exportPylockToml, verifyPylockToml } from '../core/pylock';
 import { diagnosePackagingError } from '../core/troubleshoot';
 import {
   simulateWorkspaceInit,
@@ -68,6 +69,9 @@ let scriptMetadata: Map<string, InlineScript> = new Map();
 /** Session-scoped [project.scripts] entry points (cliName -> module:func). */
 let projectScripts: Map<string, string> = new Map();
 
+/** Session-scoped PEP 751 pylock.toml document (P2.6). */
+let pylockToml: string | null = null;
+
 /** Reset simulated wheelhouses (used by unit tests). */
 export function resetOfflineWheelhouses(): void {
   wheelhouses.clear();
@@ -92,6 +96,11 @@ export function resetPepStandardsState(): void {
 /** Reset the simulated layout & entry-point session state (used by unit tests). */
 export function resetLayoutState(): void {
   projectScripts = new Map();
+}
+
+/** Reset the simulated PEP 751 pylock.toml session state (used by unit tests). */
+export function resetPylockState(): void {
+  pylockToml = null;
 }
 
 function flagValue(tokens: string[], names: string[]): string | undefined {
@@ -457,6 +466,32 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
       };
     }
     const res = checkBinaryOnlyPolicy(pkg, shipsBinary(pkg));
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 15. PEP 751 pylock.toml export & verify (P2.6)
+  if (cmd === 'uv' && sub === 'export' && hasFlag(rest, '--format')) {
+    const format = flagValue(rest, ['--format']) ?? '';
+    if (format !== 'pylock.toml') {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          `error: export format "${format || '(empty)'}" is not simulated.`,
+          'Available: --format pylock.toml (PEP 751).',
+        ],
+      };
+    }
+    const deps = state.files.pyprojectToml?.dependencies ?? ['requests'];
+    const res = exportPylockToml(deps);
+    if (res.ok && res.toml !== undefined) {
+      pylockToml = res.toml;
+    }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pylock' && sub === 'verify') {
+    const res = verifyPylockToml(pylockToml !== null);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

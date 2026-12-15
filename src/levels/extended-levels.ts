@@ -13,6 +13,7 @@
  * - PEP 735 dependency groups & PEP 723 inline script metadata
  * - src/ layout audit & [project.scripts] entry points
  * - Library-vs-app dependency policy & binary-only CI enforcement
+ * - PEP 751 pylock.toml export & verify
  * - Final 0-to-100 Production Capstone (cap-final)
  */
 
@@ -245,6 +246,19 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
       'policy check --library requests==2.32.3',
       'policy binary-only requests',
     ],
+  },
+  {
+    id: 'pylock-01',
+    series: 'uv',
+    name: 'PEP 751 pylock.toml export & verify',
+    difficulty: 3,
+    par: 2,
+    instructions:
+      'Export the project\'s resolved graph as a standard PEP 751 lockfile with `uv export --format pylock.toml` — pylock.toml records lock-version, tool provenance (created-by), and per-package name/version/wheels/sha256 hashes, so installers need no dependency resolution — then validate the file with `pylock verify`.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `uv export --format pylock.toml`, then `pylock verify`.',
+    solution: ['uv export --format pylock.toml', 'pylock verify'],
   },
   {
     id: 'cap-final',
