@@ -26,6 +26,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Build your package and publish it to TestPyPI using OIDC Trusted Publishing (no long-lived API tokens).',
       hint: 'Use `uv publish --testpypi --oidc` after `uv build`.',
     },
+    'publish-03': {
+      name: 'Strict checks & OIDC trusted publishing',
+      instructions:
+        'Harden the release pipeline: run `twine check --strict` — strict mode turns README/license metadata warnings into hard failures, catching gaps that a loose `twine check` waves through — then wire zero-token releases with `publish init-oidc demo-pkg`, which generates a GitHub Actions workflow using PyPI Trusted Publishing (`permissions: id-token: write`, `environment: pypi`, `pypa/gh-action-pypi-publish@release/v1`) instead of stored API tokens.',
+      hint: 'Run `twine check --strict`, then `publish init-oidc demo-pkg`.',
+    },
     'wheel-01': {
       name: 'Why Alpine compiles NumPy from source',
       instructions:
@@ -154,6 +160,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'بسته خود را بسازید و بدون نیاز به توکن بلندمدت، با OIDC Trusted Publishing روی TestPyPI منتشر کنید.',
       hint: 'پس از `uv build` دستور `uv publish --testpypi --oidc` را بزنید.',
     },
+    'publish-03': {
+      name: 'بررسی سختگیرانه و انتشار امن OIDC',
+      instructions:
+        'چین انتشار را سخت کنید: با `twine check --strict` اجرا کنید — حالت سختگیرانه هشدارهای متادیتای README/license را به خطای قطعی تبدیل می‌کند و شکاف‌هایی را می‌گیرد که `twine check` معمولی می‌بخشد — سپس با `publish init-oidc demo-pkg` انتشار بدون توکن را راه بیندازید که یک ورک‌فلو GitHub Actions با Trusted Publishing پای‌پی‌آی تولید می‌کند (`permissions: id-token: write`، `environment: pypi`، `pypa/gh-action-pypi-publish@release/v1`) به‌جای توکن API ذخیره‌شده.',
+      hint: 'ابتدا `twine check --strict` و بعد `publish init-oidc demo-pkg` را اجرا کنید.',
+    },
     'wheel-01': {
       name: 'چرا Alpine پکیج NumPy را از سورس کامپایل می‌کند؟',
       instructions:
@@ -281,6 +293,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Baue dein Paket und veröffentliche es per OIDC Trusted Publishing auf TestPyPI (ohne langlebige API-Tokens).',
       hint: 'Nutze `uv publish --testpypi --oidc` nach `uv build`.',
+    },
+    'publish-03': {
+      name: 'Strict Checks & OIDC Trusted Publishing',
+      instructions:
+        'Härte die Release-Pipeline ab: Führe `twine check --strict` aus — der Strict-Modus macht README-/Lizenz-Metadaten-Warnungen zu harten Fehlern und deckt Lücken auf, die loses `twine check` durchwinkt — und binde anschließend mit `publish init-oidc demo-pkg` Token-freie Releases ein: ein GitHub-Actions-Workflow mit PyPI Trusted Publishing (`permissions: id-token: write`, `environment: pypi`, `pypa/gh-action-pypi-publish@release/v1`) statt gespeicherter API-Tokens.',
+      hint: 'Führe `twine check --strict` und danach `publish init-oidc demo-pkg` aus.',
     },
     'wheel-01': {
       name: 'Warum Alpine NumPy aus dem Quellcode kompiliert',

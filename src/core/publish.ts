@@ -22,6 +22,10 @@ export interface BuiltArtifact {
   version: string;
   sha256: string;
   backend: BuildBackend;
+  /** Rendered README content type, when the project declares one. */
+  readme?: string;
+  /** SPDX license identifier, when the project declares one. */
+  license?: string;
 }
 
 export interface BuildResult {
@@ -57,7 +61,12 @@ export function validatePyproject(files: ProjectFiles): { ok: boolean; errors: s
 /** Simulate `uv build` / `python -m build` producing an sdist and a pure-Python wheel. */
 export function buildArtifacts(
   files: ProjectFiles,
-  opts: { version?: string; backend?: BuildBackend } = {},
+  opts: {
+    version?: string;
+    backend?: BuildBackend;
+    readme?: string;
+    license?: string;
+  } = {},
 ): BuildResult {
   const check = validatePyproject(files);
   if (!check.ok) {
@@ -80,6 +89,8 @@ export function buildArtifacts(
       version,
       sha256: simulatedHash(sdistName, version),
       backend,
+      ...(opts.readme ? { readme: opts.readme } : {}),
+      ...(opts.license ? { license: opts.license } : {}),
     },
     {
       kind: 'wheel',
@@ -88,6 +99,8 @@ export function buildArtifacts(
       version,
       sha256: simulatedHash(wheelName, version),
       backend,
+      ...(opts.readme ? { readme: opts.readme } : {}),
+      ...(opts.license ? { license: opts.license } : {}),
     },
   ];
 
@@ -103,8 +116,15 @@ export function buildArtifacts(
   };
 }
 
-/** Simulate `twine check dist/*` on built artifacts. */
-export function checkDistributions(artifacts: readonly BuiltArtifact[]): CheckResult {
+/**
+ * Simulate `twine check dist/*` on built artifacts. With `{ strict: true }`
+ * (twine's `--strict`), README/license metadata warnings become hard failures
+ * instead of loose-mode warnings (P5.4).
+ */
+export function checkDistributions(
+  artifacts: readonly BuiltArtifact[],
+  opts: { strict?: boolean } = {},
+): CheckResult {
   if (artifacts.length === 0) {
     return {
       ok: false,
@@ -112,6 +132,7 @@ export function checkDistributions(artifacts: readonly BuiltArtifact[]): CheckRe
     };
   }
 
+  const strict = opts.strict === true;
   const lines: string[] = [];
   let allOk = true;
 
@@ -119,15 +140,114 @@ export function checkDistributions(artifacts: readonly BuiltArtifact[]): CheckRe
     const validExt =
       (art.kind === 'sdist' && art.filename.endsWith('.tar.gz')) ||
       (art.kind === 'wheel' && art.filename.endsWith('.whl'));
-    if (!validExt || !art.sha256.startsWith('sha256:')) {
+    const metadataOk = validExt && art.sha256.startsWith('sha256:');
+    if (!metadataOk) {
       allOk = false;
       lines.push(`Checking dist/${art.filename}: FAILED (invalid artifact metadata)`);
-    } else {
+      continue;
+    }
+
+    // README/license metadata warnings — warnings in loose mode, hard
+    // failures with `twine check --strict` (P5.4).
+    const warnings: string[] = [];
+    if (!art.readme) {
+      warnings.push(
+        'README metadata missing — long_description not declared, PyPI will show plain text',
+      );
+    }
+    if (!art.license) {
+      warnings.push('license metadata missing — no SPDX license field declared');
+    }
+
+    if (warnings.length === 0) {
       lines.push(`Checking dist/${art.filename}: PASSED`);
+      continue;
+    }
+
+    for (const w of warnings) {
+      lines.push(`  WARN: ${w}`);
+    }
+    if (strict) {
+      allOk = false;
+      lines.push(
+        `Checking dist/${art.filename}: FAILED (strict mode — ${warnings.length} warning(s) above are hard failures)`,
+      );
+    } else {
+      lines.push(
+        `Checking dist/${art.filename}: PASSED (${warnings.length} warning(s); re-run with --strict to fail on them)`,
+      );
     }
   }
 
   return { ok: allOk, lines };
+}
+
+export interface OidcWorkflowResult {
+  ok: boolean;
+  lines: string[];
+  /** Generated GitHub Actions workflow YAML; present when ok. */
+  yaml?: string;
+}
+
+/**
+ * Generate a complete `.github/workflows/publish.yml` snippet using PyPI
+ * Trusted Publishing (OIDC, P5.4): `permissions: id-token: write`,
+ * `environment: pypi`, `uv build`, and `pypa/gh-action-pypi-publish@release/v1`
+ * — zero stored API tokens.
+ */
+export function generateOidcPublishWorkflow(projectName: string): OidcWorkflowResult {
+  const name = projectName.trim();
+  if (!name) {
+    return {
+      ok: false,
+      lines: [
+        'error: a project name is required.',
+        'Usage: publish init-oidc [projectName]',
+      ],
+    };
+  }
+
+  const yaml = [
+    `# .github/workflows/publish.yml — ${name}`,
+    '# PyPI Trusted Publishing (OIDC): zero stored API tokens.',
+    'name: publish',
+    '',
+    'on:',
+    '  release:',
+    '    types: [published]',
+    '',
+    'jobs:',
+    '  build-and-publish:',
+    '    runs-on: ubuntu-latest',
+    '    environment: pypi',
+    '    permissions:',
+    '      contents: read',
+    '      id-token: write   # OIDC: PyPI exchanges this for a short-lived token',
+    '',
+    '    steps:',
+    '      - uses: actions/checkout@v4',
+    '      - name: Install uv',
+    '        uses: astral-sh/setup-uv@v5',
+    '        with:',
+    '          enable-cache: true',
+    '      - name: Build sdist + wheel',
+    '        run: uv build',
+    '      - name: Publish to PyPI (Trusted Publishing)',
+    '        uses: pypa/gh-action-pypi-publish@release/v1',
+    '        # No password / API token needed — id-token: write does the work.',
+    '',
+  ].join('\n');
+
+  const lines: string[] = [
+    `Generating .github/workflows/publish.yml for "${name}"...`,
+    '',
+    ...yaml.split('\n'),
+    '',
+    'Workflow written: releases publish via PyPI Trusted Publishing (OIDC).',
+    'No API tokens to store or rotate — PyPI trusts the repo + environment identity.',
+    'Prereq: configure the Trusted Publisher on pypi.org (this repo + the "pypi" environment).',
+  ];
+  return { ok: true, lines, yaml };
 }
 
 /** Simulate `uv publish` / `twine upload` to TestPyPI or PyPI. */

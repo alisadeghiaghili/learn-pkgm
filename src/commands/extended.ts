@@ -29,7 +29,12 @@ import {
   simulatePixiRun,
   type PixiManifest,
 } from '../core/pixi';
-import { buildArtifacts, checkDistributions, simulatePublish } from '../core/publish';
+import {
+  buildArtifacts,
+  checkDistributions,
+  generateOidcPublishWorkflow,
+  simulatePublish,
+} from '../core/publish';
 import { auditSupplyChain } from '../core/supply-chain';
 import {
   auditDependencyPolicy,
@@ -180,8 +185,20 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
   if (cmd === 'twine' && sub === 'check') {
     const built = buildArtifacts(state.files);
     if (!built.ok) return { handled: true, ok: false, lines: built.lines };
-    const checked = checkDistributions(built.artifacts);
+    const checked = checkDistributions(built.artifacts, {
+      strict: rest.includes('--strict'),
+    });
     return { handled: true, ok: checked.ok, lines: checked.lines };
+  }
+
+  // 1b. OIDC publish workflow generator (P5.4)
+  if (cmd === 'publish' && sub === 'init-oidc') {
+    const name =
+      positionalAfterFlags(rest, [])[0] ??
+      state.files.pyprojectToml?.name ??
+      'demo-pkg';
+    const res = generateOidcPublishWorkflow(name);
+    return { handled: true, ok: res.ok, lines: res.lines };
   }
   if (cmd === 'uv' && sub === 'publish') {
     const built = buildArtifacts(state.files);

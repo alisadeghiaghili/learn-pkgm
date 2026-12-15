@@ -65,6 +65,27 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     solution: ['uv build', 'uv publish --testpypi --oidc'],
   },
   {
+    id: 'publish-03',
+    series: 'advanced',
+    name: 'Strict checks & OIDC trusted publishing',
+    difficulty: 3,
+    par: 2,
+    instructions:
+      'Harden the release pipeline: run `twine check --strict` — strict mode turns README/license metadata warnings into hard failures, catching gaps that a loose `twine check` waves through — then wire zero-token releases with `publish init-oidc demo-pkg`, which generates a GitHub Actions workflow using PyPI Trusted Publishing (`permissions: id-token: write`, `environment: pypi`, `pypa/gh-action-pypi-publish@release/v1`) instead of stored API tokens.',
+    start: {
+      files: {
+        pyprojectToml: {
+          name: 'demo-pkg',
+          dependencies: [],
+          requiresPython: '>=3.11',
+        },
+      },
+    },
+    goal: { envs: [] },
+    hint: 'Run `twine check --strict`, then `publish init-oidc demo-pkg`.',
+    solution: ['twine check --strict', 'publish init-oidc demo-pkg'],
+  },
+  {
     id: 'wheel-01',
     series: 'advanced',
     name: 'Why Alpine compiles NumPy from source',
