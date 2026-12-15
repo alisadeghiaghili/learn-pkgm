@@ -37,6 +37,19 @@ describe('uv Workspaces & Monorepo CLI (P2.2)', () => {
     expect(out).toContain('uv.lock');
   });
 
+  it('uv sync --package accepts the --package=<member> form', () => {
+    const state = createEmptyState();
+    runExtendedCommand(
+      'uv workspace init acme-mono --members packages/core,services/api',
+      state,
+    );
+
+    const res = runExtendedCommand('uv sync --package=services/api', state);
+    expect(res.handled).toBe(true);
+    expect(res.ok).toBe(true);
+    expect(res.lines.join('\n')).toContain('services/api');
+  });
+
   it('uv sync --package errors for a member outside the workspace', () => {
     const state = createEmptyState();
     runExtendedCommand(

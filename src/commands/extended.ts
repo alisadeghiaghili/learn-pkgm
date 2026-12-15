@@ -274,7 +274,11 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
-  if (cmd === 'uv' && sub === 'sync' && rest.includes('--package')) {
+  if (
+    cmd === 'uv' &&
+    sub === 'sync' &&
+    rest.some((t) => t === '--package' || t.startsWith('--package='))
+  ) {
     const member = flagValue(rest, ['--package']) ?? '';
     const res = simulateWorkspaceSync(member, workspaceState);
     return { handled: true, ok: res.ok, lines: res.lines };
