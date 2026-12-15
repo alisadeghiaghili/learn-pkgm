@@ -3,7 +3,7 @@
  *
  * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
  * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`, `pip-tools`,
- * `workspace`)
+ * `workspace`, `pep-standards`)
  * to interactive terminal commands without modifying the core command executor.
  */
 
@@ -28,6 +28,13 @@ import {
   simulateWorkspaceSync,
   type WorkspaceCliState,
 } from '../core/workspace';
+import {
+  simulateGroupAdd,
+  simulateGroupSync,
+  simulateScriptInit,
+  simulateScriptRun,
+  type InlineScript,
+} from '../core/pep-standards';
 import { checkWheelCompatibility, parseWheelFilename } from '../core/wheels';
 import type { ProjectState } from '../core/types';
 
@@ -46,6 +53,12 @@ const compiledLocks = new Map<string, CompiledPin[]>();
 /** Session-scoped uv workspace created by `uv workspace init` (P2.2). */
 let workspaceState: WorkspaceCliState | null = null;
 
+/** Session-scoped PEP 735 dependency groups (group -> packages). */
+let dependencyGroups: Map<string, string[]> = new Map();
+
+/** Session-scoped PEP 723 inline script metadata (filename -> metadata). */
+let scriptMetadata: Map<string, InlineScript> = new Map();
+
 /** Reset simulated wheelhouses (used by unit tests). */
 export function resetOfflineWheelhouses(): void {
   wheelhouses.clear();
@@ -59,6 +72,12 @@ export function resetPipToolsState(): void {
 /** Reset the simulated uv workspace session state (used by unit tests). */
 export function resetWorkspaceState(): void {
   workspaceState = null;
+}
+
+/** Reset the simulated PEP standards session state (used by unit tests). */
+export function resetPepStandardsState(): void {
+  dependencyGroups = new Map();
+  scriptMetadata = new Map();
 }
 
 function flagValue(tokens: string[], names: string[]): string | undefined {
@@ -84,6 +103,11 @@ function positionalAfterFlags(tokens: string[], valueFlags: string[]): string[] 
     out.push(t);
   }
   return out;
+}
+
+/** True when a `--flag` or `--flag=value` token is present. */
+function hasFlag(tokens: string[], name: string): boolean {
+  return tokens.some((t) => t === name || t.startsWith(`${name}=`));
 }
 
 /** Try to execute an extended terminal command. */
@@ -277,10 +301,56 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
   if (
     cmd === 'uv' &&
     sub === 'sync' &&
-    rest.some((t) => t === '--package' || t.startsWith('--package='))
+    hasFlag(rest, '--package')
   ) {
     const member = flagValue(rest, ['--package']) ?? '';
     const res = simulateWorkspaceSync(member, workspaceState);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 11. PEP 735 dependency groups: `uv add --group <group> <pkg>` &
+  //     `uv sync --group <group>` (plain `uv add`/`uv sync` stay in the core engine)
+  if (cmd === 'uv' && sub === 'add' && hasFlag(rest, '--group')) {
+    const group = flagValue(rest, ['--group']) ?? '';
+    const pkgs = positionalAfterFlags(rest, ['--group']);
+    const res = simulateGroupAdd(group, pkgs, dependencyGroups);
+    if (res.ok && res.groups) {
+      dependencyGroups = res.groups;
+    }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'uv' && sub === 'sync' && hasFlag(rest, '--group')) {
+    const group = flagValue(rest, ['--group']) ?? '';
+    const res = simulateGroupSync(group, dependencyGroups);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 12. PEP 723 inline scripts: `uv init --script`, `uv add --script`,
+  //     `uv run --script` (plain `uv init`/`uv run` stay in the core engine)
+  if (cmd === 'uv' && sub === 'init' && hasFlag(rest, '--script')) {
+    const file = flagValue(rest, ['--script']) ?? '';
+    const python = flagValue(rest, ['--python', '-p']);
+    const res = simulateScriptInit(file, [], scriptMetadata, { python });
+    if (res.ok && res.scripts) {
+      scriptMetadata = res.scripts;
+    }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'uv' && sub === 'add' && hasFlag(rest, '--script')) {
+    const file = flagValue(rest, ['--script']) ?? '';
+    const pkgs = positionalAfterFlags(rest, ['--script']);
+    const res = simulateScriptInit(file, pkgs, scriptMetadata, { requireDeps: true });
+    if (res.ok && res.scripts) {
+      scriptMetadata = res.scripts;
+    }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'uv' && sub === 'run' && hasFlag(rest, '--script')) {
+    const file = flagValue(rest, ['--script']) ?? '';
+    const res = simulateScriptRun(file, scriptMetadata);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

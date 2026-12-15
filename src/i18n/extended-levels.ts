@@ -80,6 +80,18 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Bootstrap a uv monorepo: initialize the `acme-mono` workspace with members `packages/core` and `services/api` via `uv workspace init acme-mono --members packages/core,services/api` (writes the root `[tool.uv.workspace]` TOML; all members share one `uv.lock`), then sync only the `services/api` member against that shared lockfile with `uv sync --package services/api`.',
       hint: 'Run `uv workspace init acme-mono --members packages/core,services/api`, then `uv sync --package services/api`.',
     },
+    'pep735-01': {
+      name: 'PEP 735 dependency groups with uv',
+      instructions:
+        'PEP 735 adds `[dependency-groups]` to pyproject.toml — dev-team tooling (lint/test) that never ships to users, kept separate from `[project.optional-dependencies]`. Add `ruff` to a new `lint` group with `uv add --group lint ruff`, then install the base project plus that group with `uv sync --group lint`.',
+      hint: 'Run `uv add --group lint ruff`, then `uv sync --group lint`.',
+    },
+    'pep723-01': {
+      name: 'PEP 723 inline script metadata',
+      instructions:
+        'PEP 723 stores a script\'s dependencies inside the .py file itself (`# /// script` block), so a single file carries its own environment. Add `httpx` to `report.py` with `uv add --script report.py httpx`, then run the script in an ephemeral, isolated environment with `uv run --script report.py`.',
+      hint: 'Run `uv add --script report.py httpx`, then `uv run --script report.py`.',
+    },
     'cap-final': {
       name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
       instructions:
@@ -154,6 +166,18 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'یک مونورپوی uv راه بیندازید: ابتدا با `uv workspace init acme-mono --members packages/core,services/api` فضای کاری `acme-mono` را با عضوهای `packages/core` و `services/api` مقداردهی کنید (این دستور TOML ریشه‌ی `[tool.uv.workspace]` را می‌نویسد و همهٔ اعضا از یک `uv.lock` مشترک استفاده می‌کنند)، سپس فقط عضو `services/api` را با `uv sync --package services/api` همگام کنید.',
       hint: 'ابتدا `uv workspace init acme-mono --members packages/core,services/api` و بعد `uv sync --package services/api` را اجرا کنید.',
     },
+    'pep735-01': {
+      name: 'گروه‌های وابستگی PEP 735 با uv',
+      instructions:
+        'PEP 735 بخش `[dependency-groups]` را به `pyproject.toml` اضافه می‌کند — ابزارهای تیم توسعه (lint/test) که هرگز برای کاربران نهایی منتشر نمی‌شوند و جدا از `[project.optional-dependencies]` نگه داشته می‌شوند. با `uv add --group lint ruff` پکیج `ruff` را به گروه جدید `lint` اضافه کنید، سپس با `uv sync --group lint` وابستگی‌های پایهٔ پروژه را به همراه این گروه نصب کنید.',
+      hint: 'ابتدا `uv add --group lint ruff` و بعد `uv sync --group lint` را اجرا کنید.',
+    },
+    'pep723-01': {
+      name: 'متادیتای درون‌خطی اسکریپت PEP 723',
+      instructions:
+        'PEP 723 وابستگی‌های یک اسکریپت را داخل خودِ فایل .py نگه می‌دارد (بلوک `# /// script`)، بنابراین یک فایل تنها، محیط خودش را حمل می‌کند. با `uv add --script report.py httpx` پکیج `httpx` را به `report.py` اضافه کنید، سپس با `uv run --script report.py` اسکریپت را در یک محیط موقت و ایزوله اجرا کنید.',
+      hint: 'ابتدا `uv add --script report.py httpx` و بعد `uv run --script report.py` را اجرا کنید.',
+    },
     'cap-final': {
       name: 'کپستون نهایی ۰ تا ۱۰۰ (امنیت + بیلد + آفلاین + Docker)',
       instructions:
@@ -227,6 +251,18 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Starte ein uv-Monorepo: Initialisiere mit `uv workspace init acme-mono --members packages/core,services/api` den Workspace `acme-mono` mit den Members `packages/core` und `services/api` (schreibt das Root-`[tool.uv.workspace]`-TOML; alle Members teilen eine gemeinsame `uv.lock`), synchronisiere anschließend nur den Member `services/api` gegen diesen gemeinsamen Lockfile mit `uv sync --package services/api`.',
       hint: 'Führe `uv workspace init acme-mono --members packages/core,services/api` und danach `uv sync --package services/api` aus.',
+    },
+    'pep735-01': {
+      name: 'PEP-735-Abhängigkeitsgruppen mit uv',
+      instructions:
+        'PEP 735 fügt `[dependency-groups]` in pyproject.toml hinzu — Dev-Team-Werkzeuge (Lint/Test), die nie an Nutzer ausgeliefert werden und getrennt von `[project.optional-dependencies]` bleiben. Füge `ruff` mit `uv add --group lint ruff` einer neuen Gruppe `lint` hinzu und installiere anschließend mit `uv sync --group lint` das Basisprojekt samt dieser Gruppe.',
+      hint: 'Führe `uv add --group lint ruff` und danach `uv sync --group lint` aus.',
+    },
+    'pep723-01': {
+      name: 'PEP-723-Inline-Metadaten für Skripte',
+      instructions:
+        'PEP 723 speichert die Abhängigkeiten eines Skripts direkt in der .py-Datei (`# /// script`-Block) — eine einzige Datei trägt ihre eigene Umgebung. Füge `httpx` mit `uv add --script report.py httpx` zu `report.py` hinzu und führe das Skript anschließend mit `uv run --script report.py` in einer flüchtigen, isolierten Umgebung aus.',
+      hint: 'Führe `uv add --script report.py httpx` und danach `uv run --script report.py` aus.',
     },
     'cap-final': {
       name: '0-auf-100 Produktions-Capstone (Sicherheit + Build + Offline + Docker)',

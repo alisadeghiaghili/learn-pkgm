@@ -10,6 +10,7 @@
  * - Air-gapped offline installation (pip download + pip install --no-index --find-links)
  * - pip-tools lock & exact sync (pip-compile + pip-sync)
  * - uv Workspaces & Monorepo (uv workspace init + uv sync --package)
+ * - PEP 735 dependency groups & PEP 723 inline script metadata
  * - Final 0-to-100 Production Capstone (cap-final)
  */
 
@@ -187,6 +188,32 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
       'uv workspace init acme-mono --members packages/core,services/api',
       'uv sync --package services/api',
     ],
+  },
+  {
+    id: 'pep735-01',
+    series: 'uv',
+    name: 'PEP 735 dependency groups with uv',
+    difficulty: 3,
+    par: 2,
+    instructions:
+      'PEP 735 adds `[dependency-groups]` to pyproject.toml — dev-team tooling (lint/test) that never ships to users, kept separate from `[project.optional-dependencies]`. Add `ruff` to a new `lint` group with `uv add --group lint ruff`, then install the base project plus that group with `uv sync --group lint`.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `uv add --group lint ruff`, then `uv sync --group lint`.',
+    solution: ['uv add --group lint ruff', 'uv sync --group lint'],
+  },
+  {
+    id: 'pep723-01',
+    series: 'uv',
+    name: 'PEP 723 inline script metadata',
+    difficulty: 3,
+    par: 2,
+    instructions:
+      'PEP 723 stores a script\'s dependencies inside the .py file itself (`# /// script` block), so a single file carries its own environment. Add `httpx` to `report.py` with `uv add --script report.py httpx`, then run the script in an ephemeral, isolated environment with `uv run --script report.py`.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `uv add --script report.py httpx`, then `uv run --script report.py`.',
+    solution: ['uv add --script report.py httpx', 'uv run --script report.py'],
   },
   {
     id: 'cap-final',
