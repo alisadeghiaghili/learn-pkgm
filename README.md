@@ -77,6 +77,34 @@ npm run build    # static bundle in dist/
 74 levels, difficulty 1–5, every level's goal machine-verified (solutions replay 74/74 in
 `tests/`, and no level is solvable without doing its lesson — see `tests/goal-quality.test.ts`).
 
+## 0-to-100 Curriculum Coverage
+
+From first venv to production hardening, in learning order: 74 core levels
+(`src/levels/levels.ts`) + 18 Extended Lab drills (`src/levels/extended-levels.ts`,
+en/fa/de copy, machine-replayed solutions, persistent progress in the Extended Lab).
+
+| Track | What you master | Levels | Engine |
+|---|---|---|---|
+| venv & isolation | venv lifecycle, per-OS activation, system site-packages | pip series (core) | `src/commands/exec.ts` |
+| pip fundamentals & deps | pins, transitive trees, requirements in/out, specifiers, resolver honesty | pip + deps series (21) | `src/core/resolver.ts` |
+| pip-tools | `pip-compile` locks with `# via` + hashes; `pip-sync` exact prune | `piptools-01` | `src/core/pip-tools.ts` |
+| uv | project mode, lock & sync idioms, interpreter shelf, dev deps, `--frozen` CI | uv series (13) | `src/commands/exec.ts` |
+| Poetry | new/add/install/remove/show, lock-refresh cycle | p series (6) | `src/commands/exec.ts` |
+| Conda & Pixi | channels, non-Python stacks (GDAL), environment.yml; hybrid conda-forge+PyPI | conda series (8), `pixi-01` | `src/core/pixi.ts` |
+| Workspaces & monorepo | `[tool.uv.workspace]`, shared `uv.lock`, member-scoped sync | `ws-01` | `src/core/workspace.ts` |
+| PEP 723 / 735 / 751 | inline script metadata, dependency groups, standardized `pylock.toml` | `pep723-01`, `pep735-01`, `pylock-01` | `src/core/pep-standards.ts`, `src/core/pylock.ts` |
+| Wheels & Alpine | PEP 425 tags, manylinux vs musl sdist fallbacks | `wheel-01` | `src/core/wheels.ts` |
+| Air-gapped offline | `pip download` wheelhouse + `--no-index --find-links` install | `offline-01` | `src/core/offline.ts` |
+| SBOM | CycloneDX 1.5 with `pkg:pypi` PURLs + SHA-256 hashes | `sbom-01` | `src/core/sbom.ts` |
+| Supply-chain security | hashes, typosquatting, dependency confusion, library-vs-app & binary-only policy, audit cycle | sec series (7), `sec-08`, `policy-01` | `src/core/supply-chain.ts`, `src/core/policy.ts` |
+| Docker | multi-stage `uv` Dockerfiles, cache-safe builds | `docker-01` | `src/core/docker.ts` |
+| Build & publish | sdist+wheel, `twine check`, OIDC Trusted Publishing | `build-01`, `build-02` | `src/core/publish.ts` |
+| Production capstone | 0-to-100: policy → build → publish → air-gap → Docker | `cap-final` | `src/commands/extended.ts` |
+
+Around the tracks: `ops-01` (PEP 668 diagnosis), `advise-01` (tool advisor),
+`layout-01` (src/ layout & `[project.scripts]`), and the cross-tool migration
+drills (x series, 5) tie the stories together.
+
 ## Languages
 
 UI chrome and all level prose: **English / فارسی / Deutsch**, switchable from the

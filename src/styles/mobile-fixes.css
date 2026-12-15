@@ -358,3 +358,33 @@
     border-radius: 8px;
   }
 }
+
+/* ── P4 QA: Extended Lab controls — mobile wrap + RTL polish ─────────────
+   #btn-inspect & #btn-extended-lab live in .nav-drawer (inline toolbar on
+   desktop via display:contents, column drawer ≤1080px). The launcher label
+   grows with the pack ("Extended Lab (12/18)"), so drawer buttons must wrap
+   cleanly and never force horizontal overflow — in LTR or RTL (dir="rtl"
+   for fa, set on <html> by src/i18n/index.ts). */
+@media (max-width: 1080px) {
+  .nav-drawer button {
+    min-width: 0; /* allow flex shrink below intrinsic width */
+    max-width: 100%;
+    white-space: normal; /* wrap labels instead of overflowing */
+    overflow-wrap: break-word;
+  }
+}
+
+/* Match the inspector/concept modals: border-box keeps the inline
+   width:100% + 1px border from overflowing the overlay on small screens. */
+.extended-lab-modal {
+  box-sizing: border-box;
+}
+
+/* Technical command surfaces stay LTR even when the page is RTL — same
+   island treatment as #viz and the visitor count: commands, flags, and
+   tool output are English/LTR content inside a Persian UI. */
+[dir="rtl"] .extended-lab-input,
+[dir="rtl"] .extended-lab-output {
+  direction: ltr;
+  text-align: left;
+}
