@@ -11,6 +11,7 @@
  * - pip-tools lock & exact sync (pip-compile + pip-sync)
  * - uv Workspaces & Monorepo (uv workspace init + uv sync --package)
  * - PEP 735 dependency groups & PEP 723 inline script metadata
+ * - src/ layout audit & [project.scripts] entry points
  * - Final 0-to-100 Production Capstone (cap-final)
  */
 
@@ -214,6 +215,19 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     goal: { envs: [] },
     hint: 'Run `uv add --script report.py httpx`, then `uv run --script report.py`.',
     solution: ['uv add --script report.py httpx', 'uv run --script report.py'],
+  },
+  {
+    id: 'layout-01',
+    series: 'advanced',
+    name: 'src/ layout & [project.scripts] entry points',
+    difficulty: 2,
+    par: 2,
+    instructions:
+      'Choose the safe project layout and ship a console command: audit the `src/` layout with `layout check --src` — it keeps the package out of the import path during pytest, so tests can only see the installed wheel (no shadowing of uninstalled local code) — then register a CLI entry point with `script add demo-cli demo.cli:main`, which writes `[project.scripts]` and simulates `uv run demo-cli`.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `layout check --src`, then `script add demo-cli demo.cli:main`.',
+    solution: ['layout check --src', 'script add demo-cli demo.cli:main'],
   },
   {
     id: 'cap-final',

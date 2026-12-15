@@ -92,6 +92,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'PEP 723 stores a script\'s dependencies inside the .py file itself (`# /// script` block), so a single file carries its own environment. Add `httpx` to `report.py` with `uv add --script report.py httpx`, then run the script in an ephemeral, isolated environment with `uv run --script report.py`.',
       hint: 'Run `uv add --script report.py httpx`, then `uv run --script report.py`.',
     },
+    'layout-01': {
+      name: 'src/ layout & [project.scripts] entry points',
+      instructions:
+        'Choose the safe project layout and ship a console command: audit the `src/` layout with `layout check --src` — it keeps the package out of the import path during pytest, so tests can only see the installed wheel (no shadowing of uninstalled local code) — then register a CLI entry point with `script add demo-cli demo.cli:main`, which writes `[project.scripts]` and simulates `uv run demo-cli`.',
+      hint: 'Run `layout check --src`, then `script add demo-cli demo.cli:main`.',
+    },
     'cap-final': {
       name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
       instructions:
@@ -178,6 +184,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'PEP 723 وابستگی‌های یک اسکریپت را داخل خودِ فایل .py نگه می‌دارد (بلوک `# /// script`)، بنابراین یک فایل تنها، محیط خودش را حمل می‌کند. با `uv add --script report.py httpx` پکیج `httpx` را به `report.py` اضافه کنید، سپس با `uv run --script report.py` اسکریپت را در یک محیط موقت و ایزوله اجرا کنید.',
       hint: 'ابتدا `uv add --script report.py httpx` و بعد `uv run --script report.py` را اجرا کنید.',
     },
+    'layout-01': {
+      name: 'چیدمان src/ و نقطه ورود [project.scripts]',
+      instructions:
+        'چیدمان امن پروژه را انتخاب کنید و یک فرمان کنسول تعریف کنید: با `layout check --src` چیدمان `src/` را بررسی کنید — این چیدمان پکیج را از مسیر import در زمان pytest دور نگه می‌دارد، بنابراین تست‌ها فقط wheel نصب‌شده را می‌بینند و کد محلیِ نصب‌نشده هرگز سایه نمی‌سازد — سپس با `script add demo-cli demo.cli:main` یک نقطه ورود CLI ثبت کنید که `[project.scripts]` را می‌نویسد و اجرای `uv run demo-cli` را شبیه‌سازی می‌کند.',
+      hint: 'ابتدا `layout check --src` و بعد `script add demo-cli demo.cli:main` را اجرا کنید.',
+    },
     'cap-final': {
       name: 'کپستون نهایی ۰ تا ۱۰۰ (امنیت + بیلد + آفلاین + Docker)',
       instructions:
@@ -263,6 +275,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'PEP 723 speichert die Abhängigkeiten eines Skripts direkt in der .py-Datei (`# /// script`-Block) — eine einzige Datei trägt ihre eigene Umgebung. Füge `httpx` mit `uv add --script report.py httpx` zu `report.py` hinzu und führe das Skript anschließend mit `uv run --script report.py` in einer flüchtigen, isolierten Umgebung aus.',
       hint: 'Führe `uv add --script report.py httpx` und danach `uv run --script report.py` aus.',
+    },
+    'layout-01': {
+      name: 'src/-Layout & [project.scripts]-Einstiegspunkte',
+      instructions:
+        'Wähle das sichere Projekt-Layout und definiere einen Konsolen-Befehl: Prüfe mit `layout check --src` das `src/`-Layout — es hält das Paket während von pytest außerhalb des Importpfads, sodass Tests nur das installierte Wheel sehen (kein Shadowing durch nicht installierten lokalen Code) — und registriere anschließend mit `script add demo-cli demo.cli:main` einen CLI-Einstiegspunkt, der `[project.scripts]` schreibt und `uv run demo-cli` simuliert.',
+      hint: 'Führe `layout check --src` und danach `script add demo-cli demo.cli:main` aus.',
     },
     'cap-final': {
       name: '0-auf-100 Produktions-Capstone (Sicherheit + Build + Offline + Docker)',

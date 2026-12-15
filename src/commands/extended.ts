@@ -3,7 +3,7 @@
  *
  * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
  * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`, `pip-tools`,
- * `workspace`, `pep-standards`)
+ * `workspace`, `pep-standards`, `layout`)
  * to interactive terminal commands without modifying the core command executor.
  */
 
@@ -35,6 +35,7 @@ import {
   simulateScriptRun,
   type InlineScript,
 } from '../core/pep-standards';
+import { auditProjectLayout, defineEntryPoint } from '../core/layout';
 import { checkWheelCompatibility, parseWheelFilename } from '../core/wheels';
 import type { ProjectState } from '../core/types';
 
@@ -59,6 +60,9 @@ let dependencyGroups: Map<string, string[]> = new Map();
 /** Session-scoped PEP 723 inline script metadata (filename -> metadata). */
 let scriptMetadata: Map<string, InlineScript> = new Map();
 
+/** Session-scoped [project.scripts] entry points (cliName -> module:func). */
+let projectScripts: Map<string, string> = new Map();
+
 /** Reset simulated wheelhouses (used by unit tests). */
 export function resetOfflineWheelhouses(): void {
   wheelhouses.clear();
@@ -78,6 +82,11 @@ export function resetWorkspaceState(): void {
 export function resetPepStandardsState(): void {
   dependencyGroups = new Map();
   scriptMetadata = new Map();
+}
+
+/** Reset the simulated layout & entry-point session state (used by unit tests). */
+export function resetLayoutState(): void {
+  projectScripts = new Map();
 }
 
 function flagValue(tokens: string[], names: string[]): string | undefined {
@@ -351,6 +360,53 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
   if (cmd === 'uv' && sub === 'run' && hasFlag(rest, '--script')) {
     const file = flagValue(rest, ['--script']) ?? '';
     const res = simulateScriptRun(file, scriptMetadata);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 13. Project layout audit & [project.scripts] entry points (P2.4)
+  if (cmd === 'layout' && sub === 'check') {
+    const hasSrc = hasFlag(rest, '--src');
+    const hasFlat = hasFlag(rest, '--flat');
+    if (hasSrc && hasFlat) {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          'error: choose exactly one layout: --src or --flat.',
+          'Usage: layout check --src | layout check --flat',
+        ],
+      };
+    }
+    if (!hasSrc && !hasFlat) {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          'error: `layout check` needs a layout flag.',
+          'Usage: layout check --src | layout check --flat',
+        ],
+      };
+    }
+    const res = auditProjectLayout(hasSrc ? 'src' : 'flat');
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'script' && sub === 'add') {
+    const pos = positionalAfterFlags(rest, []);
+    if (pos.length < 2) {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          'error: `script add` needs a CLI name and a <module:func> target.',
+          'Usage: script add <cliName> <module:func>',
+        ],
+      };
+    }
+    const res = defineEntryPoint(pos[0]!, pos[1]!, projectScripts);
+    if (res.ok && res.scripts) {
+      projectScripts = res.scripts;
+    }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
