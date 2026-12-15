@@ -21,11 +21,13 @@ import { execute } from '../commands/exec';
 import { parseCommand, splitCommands } from '../commands/parse';
 import { LEVELS, SERIES, getLevel } from '../levels/levels';
 import { renderGraph } from '../viz/graph';
+import { diffProjectFiles, type FileDiff } from '../core/diff';
 import { LOCALES, getLocale, setLocale, ui, applyDocumentLocale, levelCopyFor, seriesCopyFor } from '../i18n';
 import { OS_LABELS, OSES, adaptCommandDisplay, getOs, isOs, setOs, type Os } from '../core/os';
 import { loadVisitorCount, readCachedCount, SEED_COUNT } from './visitor-counter';
 import { LessonModal, lessonStepsFromInstructions } from './lesson-modal';
 import { LevelCompleteModal } from './level-complete-modal';
+import { openInspectorModal } from './inspector-modal';
 import { launchConfetti, playFanfare } from './confetti';
 import { UiGuideModal } from './ui-guide';
 import { showWelcomeModal } from './welcome';
@@ -88,6 +90,8 @@ export class App {
   private mobileTab: 'terminal' | 'graph' = 'terminal';
   /** Last engine run errored — drives the red dot on the terminal tab. */
   private lastRunError = false;
+  /** Artifact diffs of the most recent engine command (Inspector diff tab). */
+  private lastDiffs: FileDiff[] = [];
 
   constructor(private root: HTMLElement) {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
@@ -158,6 +162,7 @@ export class App {
             <button type="button" data-action="goal" id="btn-goal">${escapeHtml(u.goal)}</button>
             <button type="button" data-action="hint" id="btn-hint">${escapeHtml(u.hint)}</button>
             <button type="button" data-action="solution" id="btn-solution">${escapeHtml(u.solution)}</button>
+            <button type="button" class="tb-btn" data-action="inspect" id="btn-inspect">Inspect</button>
             <button type="button" class="nav-btn-undo" data-action="undo" id="btn-undo">${escapeHtml(u.undo)}</button>
             <button type="button" data-action="reset">${escapeHtml(u.reset)}</button>
             <button type="button" data-action="sandbox" id="btn-sandbox">${escapeHtml(u.sandboxBtn)}</button>
@@ -383,6 +388,9 @@ export class App {
       case 'solution':
         this.handleMeta('solution');
         break;
+      case 'inspect':
+        this.handleMeta('diff');
+        break;
       case 'os':
         // learn-sql dialect-button parity: the OS picker is a setting, always
         // available (also in the sandbox) — it shapes engine output, not goals.
@@ -605,6 +613,10 @@ export class App {
       if (this.undoStack.length > 50) this.undoStack.shift();
       const out = execute(this.state, cmd);
       this.state = out.state;
+      // Inspector diff: the undo-stack top holds the pre-command state, so
+      // this diffs what the command just changed (issue #7).
+      const prev = this.undoStack[this.undoStack.length - 1]?.state;
+      this.lastDiffs = prev ? diffProjectFiles(prev.files, this.state.files) : [];
       // Solution gate (learn-sql): a command error is a failed attempt.
       if (out.result.error) {
         this.failedOnce = true;
@@ -748,6 +760,17 @@ export class App {
 
     if (lower === 'clear') {
       this.$('term-scroll').innerHTML = '';
+      return 'handled';
+    }
+
+    if (lower === 'diff' || lower === 'export' || lower === 'inspect') {
+      openInspectorModal({
+        diffs: this.lastDiffs,
+        level: this.level,
+        os: getOs(),
+        initialTab: lower === 'export' ? 'export' : 'diff',
+      });
+      this.println(`Inspector opened (${lower}) →`, 'meta');
       return 'handled';
     }
 

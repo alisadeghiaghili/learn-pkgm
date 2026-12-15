@@ -563,3 +563,78 @@ describe('OS picker (learn-sql dialect-modal parity)', () => {
     expect(root.querySelector('#os-backdrop')).toBeNull();
   });
 });
+
+describe('Inspector modal wiring (issue #7)', () => {
+  /** The inspector overlay mounts on document.body (openInspectorModal). */
+  const inspector = (): HTMLElement | null =>
+    document.querySelector('.inspector-overlay') as HTMLElement | null;
+
+  function closeInspector(): void {
+    const btn = inspector()?.querySelector('.modal-close') as HTMLButtonElement | null;
+    expect(btn, 'inspector close button').toBeTruthy();
+    btn?.click();
+  }
+
+  function typeLine(root: HTMLElement, line: string): void {
+    const input = root.querySelector('#term-input') as HTMLInputElement;
+    input.value = line;
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  }
+
+  it('typing `diff` opens the inspector on the diff tab with the last command\'s file changes', () => {
+    const root = mountApp();
+    // `uv init` writes pyproject.toml — the diff tab must show it as created.
+    typeLine(root, 'uv init');
+    typeLine(root, 'diff');
+
+    const overlay = inspector();
+    expect(overlay, 'inspector overlay open').toBeTruthy();
+    expect(
+      overlay?.querySelector('.inspector-tab[data-tab="diff"]')?.getAttribute('aria-selected'),
+    ).toBe('true');
+    const card = overlay?.querySelector('.diff-card');
+    expect(card?.querySelector('.diff-filename')?.textContent).toBe('pyproject.toml');
+    expect(card?.querySelector('.diff-badge')?.textContent).toBe('created');
+    expect(root.querySelector('#term-scroll')?.textContent).toContain('Inspector opened (diff)');
+    closeInspector();
+    expect(inspector()).toBeNull();
+  });
+
+  it('typing `export` opens the inspector on the export tab', () => {
+    const root = mountApp();
+    typeLine(root, 'export');
+
+    const overlay = inspector();
+    expect(overlay, 'inspector overlay open').toBeTruthy();
+    expect(
+      overlay?.querySelector('.inspector-tab[data-tab="export"]')?.getAttribute('aria-selected'),
+    ).toBe('true');
+    // Sandbox: no level loaded — the export panel explains what to do.
+    expect(overlay?.querySelector('.inspector-export .inspector-empty')?.textContent).toContain(
+      'Load a level',
+    );
+    expect(root.querySelector('#term-scroll')?.textContent).toContain('Inspector opened (export)');
+    closeInspector();
+  });
+
+  it('the Inspect toolbar button (next to Solution) opens the diff inspector', () => {
+    const root = mountApp();
+    const btn = root.querySelector('#btn-inspect') as HTMLButtonElement;
+    expect(btn, 'inspect button in toolbar').toBeTruthy();
+    expect(btn.getAttribute('data-action')).toBe('inspect');
+    // Sits directly next to the Solution button in the nav drawer.
+    expect(btn.previousElementSibling?.getAttribute('data-action')).toBe('solution');
+
+    typeLine(root, 'uv init');
+    btn.click();
+
+    const overlay = inspector();
+    expect(overlay, 'inspector opened from button').toBeTruthy();
+    expect(
+      overlay?.querySelector('.inspector-tab[data-tab="diff"]')?.getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(overlay?.querySelector('.diff-filename')?.textContent).toBe('pyproject.toml');
+    expect(root.querySelector('#term-scroll')?.textContent).toContain('Inspector opened (diff)');
+    closeInspector();
+  });
+});
