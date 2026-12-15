@@ -3,7 +3,8 @@
  *
  * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
  * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`, `pip-tools`,
- * `workspace`, `pep-standards`, `layout`, `policy`, `pylock`, `sbom`)
+ * `workspace`, `pep-standards`, `layout`, `policy`, `pylock`, `sbom`,
+ * `pyproject-audit`)
  * to interactive terminal commands without modifying the core command executor.
  */
 
@@ -29,6 +30,12 @@ import {
 } from '../core/policy';
 import { exportPylockToml, verifyPylockToml } from '../core/pylock';
 import { generateCycloneDxSbom } from '../core/sbom';
+import {
+  auditPep621,
+  migrateSetupPy,
+  selectBuildBackend,
+  type MigratedProject,
+} from '../core/pyproject-audit';
 import { diagnosePackagingError } from '../core/troubleshoot';
 import {
   simulateWorkspaceInit,
@@ -73,6 +80,9 @@ let projectScripts: Map<string, string> = new Map();
 /** Session-scoped PEP 751 pylock.toml document (P2.6). */
 let pylockToml: string | null = null;
 
+/** Session-scoped working pyproject from `pyproject migrate-setup` (P5.1). */
+let workingPyproject: MigratedProject | null = null;
+
 /** Reset simulated wheelhouses (used by unit tests). */
 export function resetOfflineWheelhouses(): void {
   wheelhouses.clear();
@@ -102,6 +112,11 @@ export function resetLayoutState(): void {
 /** Reset the simulated PEP 751 pylock.toml session state (used by unit tests). */
 export function resetPylockState(): void {
   pylockToml = null;
+}
+
+/** Reset the simulated pyproject migration session state (used by unit tests). */
+export function resetPyprojectState(): void {
+  workingPyproject = null;
 }
 
 function flagValue(tokens: string[], names: string[]): string | undefined {
@@ -512,6 +527,39 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const projectName = state.files.pyprojectToml?.name ?? 'demo-pkg';
     const deps = state.files.pyprojectToml?.dependencies ?? ['requests'];
     const res = generateCycloneDxSbom(projectName, deps);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 17. PEP 517/621 & setup.py migration (P5.1)
+  if (cmd === 'pyproject' && sub === 'migrate-setup') {
+    const name = positionalAfterFlags(rest, [])[0] ?? '';
+    const res = migrateSetupPy(name);
+    if (res.ok && res.project) {
+      workingPyproject = res.project;
+    }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pyproject' && sub === 'backend') {
+    const backend = positionalAfterFlags(rest, [])[0] ?? '';
+    const res = selectBuildBackend(backend);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pyproject' && sub === 'audit') {
+    if (!hasFlag(rest, '--pep621')) {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          'error: `pyproject audit` currently supports --pep621 only.',
+          'Usage: pyproject audit --pep621',
+        ],
+      };
+    }
+    const res = auditPep621({
+      pyprojectToml: workingPyproject ?? state.files.pyprojectToml,
+    });
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

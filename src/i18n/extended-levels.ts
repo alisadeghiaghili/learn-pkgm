@@ -116,6 +116,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Produce a machine-readable Software Bill of Materials: run `sbom generate --format cyclonedx` to emit a CycloneDX 1.5 JSON document listing every dependency with its `pkg:pypi` PURL and SHA-256 hash — the standard artifact downstream security teams and auditors consume for supply-chain review.',
       hint: 'Run `sbom generate --format cyclonedx`.',
     },
+    'pep621-01': {
+      name: 'setup.py → PEP 517/621 migration & audit',
+      instructions:
+        'Modernize a legacy package: migrate `setup.py` to PEP 517 + PEP 621 with `pyproject migrate-setup legacy-app` (writes the `[build-system]` + `[project]` tables), choose the build backend with `pyproject backend hatchling`, then validate the metadata with `pyproject audit --pep621` — PEP 621 requires `name`, `version`, `requires-python`, and `dependencies` in pyproject.toml.',
+      hint: 'Run `pyproject migrate-setup legacy-app`, `pyproject backend hatchling`, then `pyproject audit --pep621`.',
+    },
     'cap-final': {
       name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
       instructions:
@@ -226,6 +232,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'یک فهرست مواد نرم‌افزاری (SBOM) ماشین‌خوان تولید کنید: با `sbom generate --format cyclonedx` سندی JSON از نوع CycloneDX 1.5 خروجی بگیرید که هر وابستگی را با شناسهٔ `pkg:pypi` (PURL) و هش SHA-256 فهرست می‌کند — همان فایل استانداردی که تیم‌های امنیت و حسابرس آن را در پایین‌دست برای ممیزی زنجیره تأمین مصرف می‌کنند.',
       hint: 'دستور `sbom generate --format cyclonedx` را اجرا کنید.',
     },
+    'pep621-01': {
+      name: 'مهاجرت setup.py به PEP 517/621 و ممیزی متادیتا',
+      instructions:
+        'یک پکیج قدیمی را مدرن کنید: با `pyproject migrate-setup legacy-app` فایل `setup.py` را به PEP 517 + PEP 621 مهاجرت دهید (جداول `[build-system]` و `[project]` نوشته می‌شوند)، با `pyproject backend hatchling` بیلد بک‌اند را انتخاب کنید، سپس با `pyproject audit --pep621` متادیتا را اعتبارسنجی کنید — PEP 621 فیلدهای `name`، `version`، `requires-python` و `dependencies` را در pyproject.toml الزامی می‌داند.',
+      hint: 'ابتدا `pyproject migrate-setup legacy-app` و `pyproject backend hatchling` را اجرا کنید، سپس `pyproject audit --pep621`.',
+    },
     'cap-final': {
       name: 'کپستون نهایی ۰ تا ۱۰۰ (امنیت + بیلد + آفلاین + Docker)',
       instructions:
@@ -335,6 +347,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Erzeuge eine maschinenlesbare Software Bill of Materials: Führe `sbom generate --format cyclonedx` aus, um ein CycloneDX-1.5-JSON-Dokument zu erzeugen, das jede Abhängigkeit mit `pkg:pypi`-PURL und SHA-256-Hash listet — das Standardartefakt, das Sicherheits-Teams und Auditoren in der Lieferkette für die Supply-Chain-Prüfung konsumieren.',
       hint: 'Führe `sbom generate --format cyclonedx` aus.',
+    },
+    'pep621-01': {
+      name: 'setup.py → PEP-517/621-Migration & Audit',
+      instructions:
+        'Modernisiere ein Legacy-Paket: Migriere `setup.py` mit `pyproject migrate-setup legacy-app` nach PEP 517 + PEP 621 (schreibt die Tabellen `[build-system]` + `[project]`), wähle mit `pyproject backend hatchling` das Build-Backend, und validiere die Metadaten mit `pyproject audit --pep621` — PEP 621 verlangt `name`, `version`, `requires-python` und `dependencies` in pyproject.toml.',
+      hint: 'Führe `pyproject migrate-setup legacy-app` und `pyproject backend hatchling` aus, danach `pyproject audit --pep621`.',
     },
     'cap-final': {
       name: '0-auf-100 Produktions-Capstone (Sicherheit + Build + Offline + Docker)',

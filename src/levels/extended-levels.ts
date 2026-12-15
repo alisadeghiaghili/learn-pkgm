@@ -15,6 +15,7 @@
  * - Library-vs-app dependency policy & binary-only CI enforcement
  * - PEP 751 pylock.toml export & verify
  * - CycloneDX SBOM generation (sbom generate)
+ * - PEP 517/621 & setup.py migration (pyproject migrate/backend/audit)
  * - Final 0-to-100 Production Capstone (cap-final)
  */
 
@@ -273,6 +274,23 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     goal: { envs: [] },
     hint: 'Run `sbom generate --format cyclonedx`.',
     solution: ['sbom generate --format cyclonedx'],
+  },
+  {
+    id: 'pep621-01',
+    series: 'advanced',
+    name: 'setup.py → PEP 517/621 migration & audit',
+    difficulty: 2,
+    par: 3,
+    instructions:
+      'Modernize a legacy package: migrate `setup.py` to PEP 517 + PEP 621 with `pyproject migrate-setup legacy-app` (writes the `[build-system]` + `[project]` tables), choose the build backend with `pyproject backend hatchling`, then validate the metadata with `pyproject audit --pep621` — PEP 621 requires `name`, `version`, `requires-python`, and `dependencies` in pyproject.toml.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `pyproject migrate-setup legacy-app`, `pyproject backend hatchling`, then `pyproject audit --pep621`.',
+    solution: [
+      'pyproject migrate-setup legacy-app',
+      'pyproject backend hatchling',
+      'pyproject audit --pep621',
+    ],
   },
   {
     id: 'cap-final',
