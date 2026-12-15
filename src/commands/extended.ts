@@ -3,7 +3,7 @@
  *
  * Bridges the v1.14+ pure-domain engines (`publish`, `wheels`, `pixi`,
  * `docker`, `troubleshoot`, `advisor`, `supply-chain`, `offline`, `pip-tools`,
- * `workspace`, `pep-standards`, `layout`)
+ * `workspace`, `pep-standards`, `layout`, `policy`)
  * to interactive terminal commands without modifying the core command executor.
  */
 
@@ -22,6 +22,11 @@ import {
 import { addPixiDependency, initPixiManifest, renderPixiToml } from '../core/pixi';
 import { buildArtifacts, checkDistributions, simulatePublish } from '../core/publish';
 import { auditSupplyChain } from '../core/supply-chain';
+import {
+  auditDependencyPolicy,
+  checkBinaryOnlyPolicy,
+  shipsBinary,
+} from '../core/policy';
 import { diagnosePackagingError } from '../core/troubleshoot';
 import {
   simulateWorkspaceInit,
@@ -407,6 +412,51 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     if (res.ok && res.scripts) {
       projectScripts = res.scripts;
     }
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 14. Dependency & binary-only policy gates (P2.5)
+  if (cmd === 'policy' && sub === 'check') {
+    const isLibrary = hasFlag(rest, '--library');
+    const isApp = hasFlag(rest, '--app');
+    if (isLibrary === isApp) {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          'error: `policy check` needs exactly one mode: --library or --app.',
+          'Usage: policy check --library <spec...> | policy check --app <spec...>',
+        ],
+      };
+    }
+    const kind = isLibrary ? 'library' : 'app';
+    const specs = positionalAfterFlags(rest, []);
+    if (specs.length === 0) {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          `error: no dependency specs given for --${kind}.`,
+          `Usage: policy check --${kind} <spec...>`,
+        ],
+      };
+    }
+    const res = auditDependencyPolicy(kind, specs, {
+      hasLockfile: Boolean(state.files.uvLock),
+    });
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'policy' && sub === 'binary-only') {
+    const pkg = rest[0];
+    if (!pkg) {
+      return {
+        handled: true,
+        ok: false,
+        lines: ['error: `policy binary-only` needs a package name.', 'Usage: policy binary-only <pkg>'],
+      };
+    }
+    const res = checkBinaryOnlyPolicy(pkg, shipsBinary(pkg));
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

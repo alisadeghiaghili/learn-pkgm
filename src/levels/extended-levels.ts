@@ -12,6 +12,7 @@
  * - uv Workspaces & Monorepo (uv workspace init + uv sync --package)
  * - PEP 735 dependency groups & PEP 723 inline script metadata
  * - src/ layout audit & [project.scripts] entry points
+ * - Library-vs-app dependency policy & binary-only CI enforcement
  * - Final 0-to-100 Production Capstone (cap-final)
  */
 
@@ -228,6 +229,22 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     goal: { envs: [] },
     hint: 'Run `layout check --src`, then `script add demo-cli demo.cli:main`.',
     solution: ['layout check --src', 'script add demo-cli demo.cli:main'],
+  },
+  {
+    id: 'policy-01',
+    series: 'security',
+    name: 'Library vs app policy & binary-only CI',
+    difficulty: 3,
+    par: 2,
+    instructions:
+      'Enforce two policy gates: audit a LIBRARY spec with `policy check --library requests==2.32.3` — exact `==` pins in published pyproject.toml over-constrain downstream resolvers, so libraries should declare bounded ranges (`>=2.32.3,<3`) and pin exactly only in lockfiles — then run `policy binary-only requests`, which shows how `--only-binary=:all:` blocks arbitrary `setup.py` code execution from sdists in CI by refusing sdist-only packages.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `policy check --library requests==2.32.3`, then `policy binary-only requests`.',
+    solution: [
+      'policy check --library requests==2.32.3',
+      'policy binary-only requests',
+    ],
   },
   {
     id: 'cap-final',

@@ -98,6 +98,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Choose the safe project layout and ship a console command: audit the `src/` layout with `layout check --src` — it keeps the package out of the import path during pytest, so tests can only see the installed wheel (no shadowing of uninstalled local code) — then register a CLI entry point with `script add demo-cli demo.cli:main`, which writes `[project.scripts]` and simulates `uv run demo-cli`.',
       hint: 'Run `layout check --src`, then `script add demo-cli demo.cli:main`.',
     },
+    'policy-01': {
+      name: 'Library vs app policy & binary-only CI',
+      instructions:
+        'Enforce two policy gates: audit a LIBRARY spec with `policy check --library requests==2.32.3` — exact `==` pins in published pyproject.toml over-constrain downstream resolvers, so libraries should declare bounded ranges (`>=2.32.3,<3`) and pin exactly only in lockfiles — then run `policy binary-only requests`, which shows how `--only-binary=:all:` blocks arbitrary `setup.py` code execution from sdists in CI by refusing sdist-only packages.',
+      hint: 'Run `policy check --library requests==2.32.3`, then `policy binary-only requests`.',
+    },
     'cap-final': {
       name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
       instructions:
@@ -190,6 +196,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'چیدمان امن پروژه را انتخاب کنید و یک فرمان کنسول تعریف کنید: با `layout check --src` چیدمان `src/` را بررسی کنید — این چیدمان پکیج را از مسیر import در زمان pytest دور نگه می‌دارد، بنابراین تست‌ها فقط wheel نصب‌شده را می‌بینند و کد محلیِ نصب‌نشده هرگز سایه نمی‌سازد — سپس با `script add demo-cli demo.cli:main` یک نقطه ورود CLI ثبت کنید که `[project.scripts]` را می‌نویسد و اجرای `uv run demo-cli` را شبیه‌سازی می‌کند.',
       hint: 'ابتدا `layout check --src` و بعد `script add demo-cli demo.cli:main` را اجرا کنید.',
     },
+    'policy-01': {
+      name: 'سیاست کتابخانه در برابر اپ و باینری-فقط در CI',
+      instructions:
+        'دو دروازهٔ سیاست را اعمال کنید: با `policy check --library requests==2.32.3` یک وابستگی کتابخانه‌ای را ممیزی کنید — پین دقیق `==` در `pyproject.toml` منتشرشده، رزولوترهای پایین‌دست را محدود می‌کند؛ بنابراین کتابخانه‌ها باید بازهٔ کران‌دار اعلام کنند (`>=2.32.3,<3`) و فقط در فایل قفل پین دقیق داشته باشند — سپس `policy binary-only requests` را اجرا کنید تا ببینید `--only-binary=:all:` چگونه در CI از اجرای کد دلخواه `setup.py` روی sdistها جلوگیری می‌کند: پکیج‌های بدون wheel رد می‌شوند.',
+      hint: 'ابتدا `policy check --library requests==2.32.3` و بعد `policy binary-only requests` را اجرا کنید.',
+    },
     'cap-final': {
       name: 'کپستون نهایی ۰ تا ۱۰۰ (امنیت + بیلد + آفلاین + Docker)',
       instructions:
@@ -281,6 +293,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Wähle das sichere Projekt-Layout und definiere einen Konsolen-Befehl: Prüfe mit `layout check --src` das `src/`-Layout — es hält das Paket während von pytest außerhalb des Importpfads, sodass Tests nur das installierte Wheel sehen (kein Shadowing durch nicht installierten lokalen Code) — und registriere anschließend mit `script add demo-cli demo.cli:main` einen CLI-Einstiegspunkt, der `[project.scripts]` schreibt und `uv run demo-cli` simuliert.',
       hint: 'Führe `layout check --src` und danach `script add demo-cli demo.cli:main` aus.',
+    },
+    'policy-01': {
+      name: 'Library-vs-App-Policy & Binary-only in CI',
+      instructions:
+        'Erzwinge zwei Richtlinien-Gates: Prüfe eine LIBRARY-Spec mit `policy check --library requests==2.32.3` — exakte `==`-Pins in einem veröffentlichten pyproject.toml über constrainen Downstream-Resolver; Libraries sollten begrenzte Bereiche deklarieren (`>=2.32.3,<3`) und nur im Lockfile exakt pinnen — und führe dann `policy binary-only requests` aus, das zeigt, wie `--only-binary=:all:` in CI die beliebige `setup.py`-Codeausführung aus SDists blockiert, indem es sdist-only-Pakete ablehnt.',
+      hint: 'Führe `policy check --library requests==2.32.3` und danach `policy binary-only requests` aus.',
     },
     'cap-final': {
       name: '0-auf-100 Produktions-Capstone (Sicherheit + Build + Offline + Docker)',
