@@ -162,7 +162,7 @@ export class App {
             <button type="button" data-action="goal" id="btn-goal">${escapeHtml(u.goal)}</button>
             <button type="button" data-action="hint" id="btn-hint">${escapeHtml(u.hint)}</button>
             <button type="button" data-action="solution" id="btn-solution">${escapeHtml(u.solution)}</button>
-            <button type="button" class="tb-btn" data-action="inspect" id="btn-inspect">Inspect</button>
+            <button type="button" data-action="inspect" id="btn-inspect">${escapeHtml(u.inspect)}</button>
             <button type="button" class="nav-btn-undo" data-action="undo" id="btn-undo">${escapeHtml(u.undo)}</button>
             <button type="button" data-action="reset">${escapeHtml(u.reset)}</button>
             <button type="button" data-action="sandbox" id="btn-sandbox">${escapeHtml(u.sandboxBtn)}</button>
@@ -743,6 +743,8 @@ export class App {
       }
       const prev = this.undoStack.pop()!;
       this.state = prev.state;
+      // The undone change is no longer "last" — the inspector diff goes empty.
+      this.lastDiffs = [];
       this.println('undid last command', 'meta');
       return 'handled';
     }
@@ -780,6 +782,8 @@ export class App {
   private startLevel(lv: LevelDefinition): void {
     this.level = lv;
     this.undoStack = [];
+    // A fresh level starts with no pending artifact diff.
+    this.lastDiffs = [];
     // Solution gate (learn-sql): a fresh visit starts locked.
     this.failedOnce = false;
     // Celebration guard (learn-sql): every level visit may celebrate once.
@@ -805,6 +809,8 @@ export class App {
   private resetSandbox(): void {
     this.undoStack = [];
     this.state = stateFromStart({ envs: [], activeEnv: null });
+    // Sandbox entry/reset re-arms the state — no pending artifact diff.
+    this.lastDiffs = [];
     this.lastRunError = false;
     this.persistSession();
     this.refresh();

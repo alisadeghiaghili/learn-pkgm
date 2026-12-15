@@ -12,6 +12,7 @@ export const en: Catalog = {
     goal: 'goal',
     hint: 'hint',
     solution: 'solution',
+    inspect: 'Inspect',
     undo: 'undo',
     reset: 'reset',
     sandboxBtn: 'sandbox',

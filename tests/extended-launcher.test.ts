@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { mountExtendedLauncher, openExtendedLabModal } from '../src/ui/extended-launcher';
+import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
 describe('Extended Lab & Inspector Launcher (Phase 20)', () => {
   it('mounts the floating trigger button and opens the interactive modal', () => {
@@ -11,8 +12,10 @@ describe('Extended Lab & Inspector Launcher (Phase 20)', () => {
     expect(btn.textContent).toContain('Extended Lab');
 
     const { overlay, close } = openExtendedLabModal();
-    // One card per extended level — the pack grew to 10 (offline-01, cap-final).
-    expect(overlay.querySelectorAll('.extended-level-card').length).toBe(10);
+    // One card per extended level — dynamic, so the pack can grow.
+    expect(overlay.querySelectorAll('.extended-level-card').length).toBe(
+      EXTENDED_LEVELS.length,
+    );
 
     const input = overlay.querySelector<HTMLInputElement>('.extended-lab-input')!;
     const form = overlay.querySelector<HTMLFormElement>('.extended-lab-form')!;

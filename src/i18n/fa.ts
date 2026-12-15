@@ -11,6 +11,7 @@ export const fa: Catalog = {
     goal: 'هدف',
     hint: 'راهنمایی',
     solution: 'راه‌حل',
+    inspect: 'بازرسی',
     undo: 'واگرد',
     reset: 'بازنشانی',
     sandboxBtn: 'سندباکس',

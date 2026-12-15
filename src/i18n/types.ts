@@ -16,6 +16,8 @@ export interface UiCopy {
   goal: string;
   hint: string;
   solution: string;
+  /** Nav-drawer Inspect button — opens the artifact Inspector modal. */
+  inspect: string;
   undo: string;
   reset: string;
   sandboxBtn: string;

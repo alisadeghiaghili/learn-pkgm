@@ -637,4 +637,39 @@ describe('Inspector modal wiring (issue #7)', () => {
     expect(root.querySelector('#term-scroll')?.textContent).toContain('Inspector opened (diff)');
     closeInspector();
   });
+
+  it('clears the pending diff on level switch, sandbox entry, reset, and undo', () => {
+    const root = mountApp();
+    const emptyDiff = (): string | null =>
+      inspector()?.querySelector('.inspector-empty')?.textContent ?? null;
+
+    typeLine(root, 'uv init'); // sandbox: writes pyproject.toml → one diff
+
+    // `reset` clears the pending diff.
+    typeLine(root, 'reset');
+    typeLine(root, 'diff');
+    expect(emptyDiff()).toContain('No project file changes');
+    closeInspector();
+
+    // `undo` clears it too — the undone change is no longer "last".
+    typeLine(root, 'uv init');
+    typeLine(root, 'undo');
+    typeLine(root, 'diff');
+    expect(emptyDiff()).toContain('No project file changes');
+    closeInspector();
+
+    // Entering the sandbox clears it.
+    typeLine(root, 'uv init');
+    typeLine(root, 'sandbox');
+    typeLine(root, 'diff');
+    expect(emptyDiff()).toContain('No project file changes');
+    closeInspector();
+
+    // Switching levels clears it (startLevel re-arms the level).
+    typeLine(root, 'uv init');
+    startLevelFromModal(root, 'uv-01');
+    typeLine(root, 'diff');
+    expect(emptyDiff()).toContain('No project file changes');
+    closeInspector();
+  });
 });

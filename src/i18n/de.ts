@@ -11,6 +11,7 @@ export const de: Catalog = {
     goal: 'Ziel',
     hint: 'Hinweis',
     solution: 'Lösung',
+    inspect: 'Prüfen',
     undo: 'Rückgängig',
     reset: 'Zurücksetzen',
     sandboxBtn: 'Sandbox',
