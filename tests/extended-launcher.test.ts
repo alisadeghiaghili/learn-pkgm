@@ -11,7 +11,8 @@ describe('Extended Lab & Inspector Launcher (Phase 20)', () => {
     expect(btn.textContent).toContain('Extended Lab');
 
     const { overlay, close } = openExtendedLabModal();
-    expect(overlay.querySelectorAll('.extended-level-card').length).toBe(8);
+    // One card per extended level — the pack grew to 10 (offline-01, cap-final).
+    expect(overlay.querySelectorAll('.extended-level-card').length).toBe(10);
 
     const input = overlay.querySelector<HTMLInputElement>('.extended-lab-input')!;
     const form = overlay.querySelector<HTMLFormElement>('.extended-lab-form')!;
