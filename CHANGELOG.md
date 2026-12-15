@@ -4,6 +4,25 @@ All notable changes to LearnPkgM are documented here. Versioning follows
 [semver](https://semver.org/); pushing to `main` deploys to GitHub Pages
 (see `.github/workflows/pages.yml`).
 
+## v1.19.1 — 2026-12-15
+
+### Changed
+
+- **`?` UI guide documents the nav buttons** (`src/ui/ui-guide.ts`): the
+  toolbar region now names every drawer action in en/fa/de — including
+  **Inspect** (artifact diff of your last command plus the "Run for real"
+  export), **OS**, and **Extended Lab** — and mentions that typing `diff`,
+  `inspect` or `export` in the terminal opens the same Inspector. Covered by
+  `tests/ui-guide.test.ts`.
+
+### Removed
+
+- **Inspector "Backtrack" tab** (`src/ui/inspector-modal.ts`): no production
+  command path ever fed it — every resolution is greedy by design (the levels
+  teach *manual* backtracking), so the tab could only show its empty state.
+  The resolver's `resolveWithBacktracking` / `backtrackTrace` engine and its
+  core tests stay; the tab can return when a command surfaces a real trace.
+
 ## v1.19.0 — 2026-12-15
 
 ### Removed

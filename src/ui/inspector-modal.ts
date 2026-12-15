@@ -3,12 +3,16 @@
  *
  * Connects the three headless Phase 8/10 engines to the DOM:
  * - Artifact Diff Inspector (`diffProjectFiles`)
- * - Backtrack Trace Viewer (`BacktrackStep[]`)
  * - Real-Shell & DevContainer Exporter (`exportLevelScript`, `exportDevContainerJson`)
+ *
+ * The Backtrack Trace tab was removed: no production command path feeds it
+ * (every resolution is greedy by design — the levels teach manual
+ * backtracking), so it could only ever show the empty state. The resolver's
+ * `resolveWithBacktracking` / `backtrackTrace` engine stays in core; the tab
+ * can return when a command actually surfaces a trace.
  */
 
 import type { FileDiff } from '../core/diff';
-import type { BacktrackStep } from '../core/resolver';
 import {
   exportDevContainerJson,
   exportLevelScript,
@@ -18,10 +22,9 @@ import type { LevelDefinition } from '../core/types';
 
 export interface InspectorModalOptions {
   diffs: FileDiff[];
-  backtrackTrace?: BacktrackStep[];
   level?: LevelDefinition | null;
   os?: Os;
-  initialTab?: 'diff' | 'trace' | 'export';
+  initialTab?: 'diff' | 'export';
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -65,32 +68,6 @@ export function renderDiffPanel(diffs: FileDiff[]): HTMLElement {
     card.appendChild(pre);
     wrap.appendChild(card);
   }
-  return wrap;
-}
-
-export function renderBacktrackPanel(trace?: BacktrackStep[]): HTMLElement {
-  const wrap = el('div', 'inspector-panel inspector-trace');
-  if (!trace || trace.length === 0) {
-    wrap.appendChild(
-      el('p', 'inspector-empty', 'No backtracking occurred during the last resolution.'),
-    );
-    return wrap;
-  }
-
-  const list = el('ol', 'trace-list');
-  for (const step of trace) {
-    const item = el('li', 'trace-step');
-    const head = el(
-      'div',
-      'trace-step-head',
-      `${step.pkg} ${step.tried} rejected${step.fallback ? ` → trying ${step.fallback}` : ''}`,
-    );
-    const reason = el('div', 'trace-step-reason', step.reason);
-    item.appendChild(head);
-    item.appendChild(reason);
-    list.appendChild(item);
-  }
-  wrap.appendChild(list);
   return wrap;
 }
 
@@ -156,20 +133,17 @@ export function openInspectorModal(
 
   const tabs = el('div', 'inspector-tabs');
   const body = el('div', 'inspector-body');
-  const tabDefs: Array<{ id: 'diff' | 'trace' | 'export'; label: string }> = [
+  const tabDefs: Array<{ id: 'diff' | 'export'; label: string }> = [
     { id: 'diff', label: `Diff (${options.diffs.length})` },
-    { id: 'trace', label: `Backtrack (${options.backtrackTrace?.length ?? 0})` },
     { id: 'export', label: 'Run for real' },
   ];
 
-  let activeTab: 'diff' | 'trace' | 'export' = options.initialTab ?? 'diff';
+  let activeTab: 'diff' | 'export' = options.initialTab ?? 'diff';
 
   const renderBody = (): void => {
     body.innerHTML = '';
     if (activeTab === 'diff') {
       body.appendChild(renderDiffPanel(options.diffs));
-    } else if (activeTab === 'trace') {
-      body.appendChild(renderBacktrackPanel(options.backtrackTrace));
     } else {
       body.appendChild(renderExportPanel(options.level, options.os ?? 'linux'));
     }

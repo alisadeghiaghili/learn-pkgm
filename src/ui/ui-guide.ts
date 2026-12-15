@@ -37,7 +37,7 @@ export function guideRegions(locale: Locale): GuideRegion[] {
         id: 'toolbar',
         selector: '.toolbar-actions',
         title: 'نوار ابزار و منو',
-        what: 'منوی زبان و دکمه‌های ناوبری: لول‌ها، درس، هدف، نکته، راه‌حل، واگرد، بازنشانی و سندباکس.',
+        what: 'منوی زبان و دکمه‌های ناوبری: لول‌ها، OS (مسیرهای فعال‌سازی)، درس، هدف، نکته، راه‌حل، بازرسی — که تغییرات آخرین دستور شما (Diff) به‌همراه خروجی «اجرای واقعی» را نشان می‌دهد — واگرد، بازنشانی، سندباکس و دکمه Extended Lab. تایپ `diff`، `inspect` یا `export` در ترمینال همان بازرسی را باز می‌کند.',
         how: 'فهرست (☰) را باز کنید و با دکمه‌های ناوبری کارهای سریع را انجام دهید.',
       },
       {
@@ -77,7 +77,7 @@ export function guideRegions(locale: Locale): GuideRegion[] {
         id: 'toolbar',
         selector: '.toolbar-actions',
         title: 'Werkzeugleiste & Menü',
-        what: 'Sprachmenü und Navigationsaktionen: Level, Lektion, Ziel, Hinweis, Lösung, Rückgängig, Zurücksetzen und Sandbox.',
+        what: 'Sprachmenü und Navigationsaktionen: Level, OS (Aktivierungspfade), Lektion, Ziel, Hinweis, Lösung, Prüfen — der Artefakt-Diff Ihres letzten Befehls plus „Run for real“-Export — Rückgängig, Zurücksetzen, Sandbox und Extended Lab. `diff`, `inspect` oder `export` im Terminal öffnen denselben Inspector.',
         how: 'Öffne das ☰-Menü und nutze die Navigationsbuttons für schnelle Aktionen.',
       },
       {
@@ -116,7 +116,7 @@ export function guideRegions(locale: Locale): GuideRegion[] {
       id: 'toolbar',
       selector: '.toolbar-actions',
       title: 'Toolbar & Menu',
-      what: 'Language menu and the navigation actions: Levels, Lesson, Goal, Hint, Solution, Undo, Reset, and Sandbox.',
+      what: 'Language menu and the navigation actions: Levels, OS (activation paths), Lesson, Goal, Hint, Solution, Inspect — the artifact diff of your last command plus a "Run for real" export — Undo, Reset, Sandbox, and the Extended Lab button. Typing `diff`, `inspect` or `export` in the terminal opens the same Inspector.',
       how: 'Open the ☰ menu and use the navigation buttons for quick actions.',
     },
     {
