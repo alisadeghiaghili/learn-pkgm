@@ -68,6 +68,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Prepare an air-gapped deployment: download `requests` and its transitive wheels into `wheelhouse/` with `pip download -d wheelhouse requests`, then install strictly offline using `pip install --no-index --find-links wheelhouse requests`.',
       hint: 'Run `pip download -d wheelhouse requests`, then `pip install --no-index --find-links wheelhouse requests`.',
     },
+    'cap-final': {
+      name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
+      instructions:
+        'Ship a production Python service end-to-end: (1) verify supply-chain policy with `audit-policy requests`, (2) build sdist+wheel with `uv build`, (3) validate metadata with `twine check`, (4) stage an offline wheelhouse with `pip download -d wheelhouse requests`, and (5) generate a hardened multi-stage Dockerfile with `docker init-uv`.',
+      hint: 'Run in order: `audit-policy requests`, `uv build`, `twine check`, `pip download -d wheelhouse requests`, `docker init-uv`.',
+    },
   },
   fa: {
     'build-01': {
@@ -124,6 +130,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'ابتدا روی سیستم آنلاین با `pip download -d wheelhouse requests` فایل‌های wheel را دانلود کنید، سپس روی سرور بدون اینترنت با `pip install --no-index --find-links wheelhouse requests` نصب را انجام دهید.',
       hint: 'ابتدا `pip download -d wheelhouse requests` و بعد `pip install --no-index --find-links wheelhouse requests`.',
     },
+    'cap-final': {
+      name: 'کپستون نهایی ۰ تا ۱۰۰ (امنیت + بیلد + آفلاین + Docker)',
+      instructions:
+        'یک سرویس تولیدی پایتون را از صفر تا صد آمادهٔ استقرار کنید: (۱) ممیزی سیاست امنیتی با `audit-policy requests`، (۲) ساخت بسته با `uv build`، (۳) بررسی متادیتا با `twine check`، (۴) آماده‌سازی wheelhouse آفلاین با `pip download -d wheelhouse requests` و (۵) ساخت Dockerfile چندمرحله‌ای با `docker init-uv`.',
+      hint: 'به ترتیب اجرا کنید: `audit-policy requests`، `uv build`، `twine check`، `pip download -d wheelhouse requests`، `docker init-uv`.',
+    },
   },
   de: {
     'build-01': {
@@ -179,6 +191,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Lade zuerst `requests` samt transitiver Wheels mit `pip download -d wheelhouse requests` herunter und installiere anschließend strikt offline mit `pip install --no-index --find-links wheelhouse requests`.',
       hint: 'Führe `pip download -d wheelhouse requests` und dann `pip install --no-index --find-links wheelhouse requests` aus.',
+    },
+    'cap-final': {
+      name: '0-auf-100 Produktions-Capstone (Sicherheit + Build + Offline + Docker)',
+      instructions:
+        'Mache einen Produktionsservice komplett einsatzbereit: (1) `audit-policy requests`, (2) `uv build`, (3) `twine check`, (4) `pip download -d wheelhouse requests` und (5) `docker init-uv`.',
+      hint: 'In dieser Reihenfolge: `audit-policy requests`, `uv build`, `twine check`, `pip download -d wheelhouse requests`, `docker init-uv`.',
     },
   },
 };

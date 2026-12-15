@@ -8,6 +8,7 @@
  * - Multi-stage uv Dockerfiles
  * - Real-world error diagnosis (PEP 668), tool advisor, and supply-chain policy audits
  * - Air-gapped offline installation (pip download + pip install --no-index --find-links)
+ * - Final 0-to-100 Production Capstone (cap-final)
  */
 
 import type { LevelDefinition } from '../core/types';
@@ -147,6 +148,33 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     solution: [
       'pip download -d wheelhouse requests',
       'pip install --no-index --find-links wheelhouse requests',
+    ],
+  },
+  {
+    id: 'cap-final',
+    series: 'security',
+    name: '0-to-100 Production Capstone (Security + Build + Air-gap + Docker)',
+    difficulty: 5,
+    par: 5,
+    instructions:
+      'Ship a production Python service end-to-end: (1) verify supply-chain policy with `audit-policy requests`, (2) build sdist+wheel with `uv build`, (3) validate metadata with `twine check`, (4) stage an offline wheelhouse with `pip download -d wheelhouse requests`, and (5) generate a hardened multi-stage Dockerfile with `docker init-uv`.',
+    start: {
+      files: {
+        pyprojectToml: {
+          name: 'prod-service',
+          dependencies: ['requests'],
+          requiresPython: '>=3.12',
+        },
+      },
+    },
+    goal: { envs: [] },
+    hint: 'Run in order: `audit-policy requests`, `uv build`, `twine check`, `pip download -d wheelhouse requests`, `docker init-uv`.',
+    solution: [
+      'audit-policy requests',
+      'uv build',
+      'twine check',
+      'pip download -d wheelhouse requests',
+      'docker init-uv',
     ],
   },
 ];
