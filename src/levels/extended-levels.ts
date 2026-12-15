@@ -3,7 +3,7 @@
  *
  * Real-world scenarios powered by the Phase 9–17+ engines:
  * - Build & Publish (uv build, twine check, uv publish --oidc)
- * - Binary Wheels & Alpine musl compatibility (wheel check)
+ * - Binary Wheels & Alpine musl compatibility (wheel check / wheel inspect)
  * - Pixi hybrid conda-forge + PyPI manifests, tasks & unified lockfile
  * - Multi-stage uv Dockerfiles
  * - Real-world error diagnosis (PEP 668), tool advisor, and supply-chain policy audits
@@ -97,6 +97,19 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
     goal: { envs: [] },
     hint: 'Run `wheel check numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl --alpine`.',
     solution: ['wheel check numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl --alpine'],
+  },
+  {
+    id: 'wheel-02',
+    series: 'advanced',
+    name: 'Deep wheel & ABI inspection',
+    difficulty: 3,
+    par: 1,
+    instructions:
+      'Decode a binary wheel before shipping it: run `wheel inspect numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` for a PEP 425 breakdown — distribution/version, the `cp312` Python tag (CPython 3.12 only), the `cp312` ABI tag (exact C-API, not the stable `abi3` Limited API), the `manylinux_2_17_x86_64` platform tag (glibc >= 2.17), and the C-compiler fallback risk when no matching wheel exists and pip compiles the sdist.',
+    start: { files: {} },
+    goal: { envs: [] },
+    hint: 'Run `wheel inspect numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl`.',
+    solution: ['wheel inspect numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl'],
   },
   {
     id: 'pixi-01',

@@ -153,3 +153,114 @@ export function checkWheelCompatibility(
         reason: `Wheel platform ${plat} does not match Linux ${arch} (${libc}).`,
       };
 }
+
+export interface WheelInspectResult {
+  ok: boolean;
+  lines: string[];
+  /** Parsed tags; present when the filename is valid. */
+  tags?: WheelTags;
+}
+
+/**
+ * Deep PEP 425 breakdown of a wheel filename (P5.5): distribution & version,
+ * Python/ABI/platform tag semantics (cp312 vs py3 universal, cp312 C-API vs
+ * abi3 Limited API vs none pure Python, manylinux glibc vs musllinux musl vs
+ * any), and the C-compiler fallback risk when no matching wheel exists and
+ * pip compiles the sdist.
+ */
+export function inspectWheelTags(filename: string): WheelInspectResult {
+  const wheel = parseWheelFilename(filename);
+  if (!wheel) {
+    return {
+      ok: false,
+      lines: [
+        `Invalid wheel filename: "${filename.trim() || '(empty)'}"`,
+        'Expected PEP 425 format: {distribution}-{version}(-{build})?-{python}-{abi}-{platform}.whl',
+        'Example: numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl',
+      ],
+    };
+  }
+
+  const dotted = (tag: string): string => {
+    const digits = tag.replace(/^cp/, '');
+    return `${digits[0] ?? ''}.${digits.slice(1)}`;
+  };
+
+  const lines: string[] = [
+    `Inspecting wheel: ${wheel.filename}`,
+    '',
+    `Distribution: ${wheel.distribution} (version ${wheel.version})`,
+  ];
+
+  // Python tag semantics.
+  if (wheel.pythonTag === 'py3' || wheel.pythonTag === 'py2.py3') {
+    lines.push(
+      `Python tag: ${wheel.pythonTag} — universal wheel, works on any Python 3 interpreter.`,
+    );
+  } else if (/^py3\d+$/.test(wheel.pythonTag)) {
+    lines.push(
+      `Python tag: ${wheel.pythonTag} — Python 3.${wheel.pythonTag.slice(3)}+ only.`,
+    );
+  } else if (/^cp\d+$/.test(wheel.pythonTag)) {
+    lines.push(
+      `Python tag: ${wheel.pythonTag} — CPython ${dotted(wheel.pythonTag)} only (compiled extension, not a universal wheel).`,
+    );
+  } else {
+    lines.push(`Python tag: ${wheel.pythonTag} — interpreter-specific wheel.`);
+  }
+
+  // ABI tag semantics.
+  if (wheel.abiTag === 'none') {
+    lines.push('ABI tag: none — pure Python, no C-ABI dependency.');
+  } else if (wheel.abiTag === 'abi3') {
+    lines.push(
+      'ABI tag: abi3 — CPython Limited API (stable ABI): one wheel runs across CPython versions at or above the build minimum.',
+    );
+  } else if (/^cp\d+$/.test(wheel.abiTag)) {
+    lines.push(
+      `ABI tag: ${wheel.abiTag} — exact CPython C-API; matches only CPython ${dotted(wheel.abiTag)} builds.`,
+    );
+  } else {
+    lines.push(`ABI tag: ${wheel.abiTag} — ABI-specific wheel.`);
+  }
+
+  // Platform tag semantics.
+  const plat = wheel.platformTag;
+  if (plat === 'any') {
+    lines.push('Platform tag: any — pure Python runs on every OS and architecture.');
+  } else if (plat.startsWith('manylinux')) {
+    const m = plat.match(/^manylinux_(\d+)_(\d+)_(.+)$/);
+    lines.push(
+      m
+        ? `Platform tag: ${plat} — glibc >= ${m[1]}.${m[2]}, arch ${m[3]}: prebuilt binary for mainstream glibc Linux distros.`
+        : `Platform tag: ${plat} — manylinux (glibc) binary wheel.`,
+    );
+  } else if (plat.startsWith('musllinux')) {
+    lines.push(
+      `Platform tag: ${plat} — musl (Alpine) binary wheel: NOT compatible with glibc distros, and vice versa.`,
+    );
+  } else if (plat.startsWith('win')) {
+    lines.push(`Platform tag: ${plat} — Windows binary wheel.`);
+  } else if (plat.startsWith('macosx')) {
+    lines.push(`Platform tag: ${plat} — macOS binary wheel.`);
+  } else {
+    lines.push(`Platform tag: ${plat} — platform-specific wheel.`);
+  }
+
+  // C-compiler fallback risk.
+  lines.push('');
+  if (wheel.isPurePython) {
+    lines.push(
+      'Compiler risk: none — pure-Python wheel, pip never compiles anything.',
+    );
+  } else {
+    lines.push(
+      'Compiler fallback risk: if no wheel matches the target runtime (Python version, ABI, OS/libc/arch),',
+      'pip falls back to the sdist and compiles from source — this FAILS on systems without a C',
+      'compiler and headers (missing gcc / build-essential; Alpine needs musl-dev + python3-dev).',
+      'Enforce `--only-binary=:all:` in CI to surface missing wheels as loud failures instead.',
+    );
+  }
+
+  return { ok: true, lines, tags: wheel };
+}

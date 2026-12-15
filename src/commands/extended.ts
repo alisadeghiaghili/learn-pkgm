@@ -63,7 +63,11 @@ import {
   type InlineScript,
 } from '../core/pep-standards';
 import { auditProjectLayout, defineEntryPoint } from '../core/layout';
-import { checkWheelCompatibility, parseWheelFilename } from '../core/wheels';
+import {
+  checkWheelCompatibility,
+  inspectWheelTags,
+  parseWheelFilename,
+} from '../core/wheels';
 import type { ProjectState } from '../core/types';
 
 export interface ExtendedCommandResult {
@@ -227,6 +231,12 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
         `${match.compatible ? 'COMPATIBLE' : 'INCOMPATIBLE'}: ${match.reason}`,
       ],
     };
+  }
+
+  // 2b. Deep wheel & ABI inspector (P5.5)
+  if (cmd === 'wheel' && sub === 'inspect' && rest[0]) {
+    const res = inspectWheelTags(rest[0]);
+    return { handled: true, ok: res.ok, lines: res.lines };
   }
 
   // 3. pixi init <name>

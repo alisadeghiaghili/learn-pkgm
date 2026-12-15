@@ -38,6 +38,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Check whether `numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` is compatible with an Alpine Linux container (`--alpine`, musl libc).',
       hint: 'Run `wheel check numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl --alpine`.',
     },
+    'wheel-02': {
+      name: 'Deep wheel & ABI inspection',
+      instructions:
+        'Decode a binary wheel before shipping it: run `wheel inspect numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` for a PEP 425 breakdown — distribution/version, the `cp312` Python tag (CPython 3.12 only), the `cp312` ABI tag (exact C-API, not the stable `abi3` Limited API), the `manylinux_2_17_x86_64` platform tag (glibc >= 2.17), and the C-compiler fallback risk when no matching wheel exists and pip compiles the sdist.',
+      hint: 'Run `wheel inspect numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl`.',
+    },
     'pixi-01': {
       name: 'Hybrid conda-forge + PyPI with Pixi',
       instructions:
@@ -172,6 +178,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'سازگاری فایل `numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` را با کانتینر Alpine Linux (`--alpine`، کتابخانه musl) بررسی کنید.',
       hint: 'دستور `wheel check numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl --alpine` را اجرا کنید.',
     },
+    'wheel-02': {
+      name: 'بازرسی عمیق ویل و ABI',
+      instructions:
+        'پیش از انتشار، یک ویل باینری را رمزگشایی کنید: با `wheel inspect numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` تجزیهٔ PEP 425 را ببینید — نام و نسخهٔ توزیع، تگ پایتون `cp312` (فقط CPython 3.12)، تگ ABI `cp312` (C-API دقیق، نه Limited API پایدار به‌نام `abi3`)، تگ پلتفرم `manylinux_2_17_x86_64` (glibc نسخهٔ ۲.۱۷ به بالا)، و یادداشت ریسک fallback به کامپایل sdist وقتی ویل منطبقی وجود ندارد و pip باید از سورس کامپایل کند.',
+      hint: 'دستور `wheel inspect numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` را اجرا کنید.',
+    },
     'pixi-01': {
       name: 'پروژه ترکیبی conda-forge و PyPI با Pixi',
       instructions:
@@ -305,6 +317,12 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Prüfe, ob `numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` mit einem Alpine-Linux-Container (`--alpine`, musl libc) kompatibel ist.',
       hint: 'Führe `wheel check numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl --alpine` aus.',
+    },
+    'wheel-02': {
+      name: 'Tiefe Wheel- & ABI-Inspektion',
+      instructions:
+        'Dekodiere ein Binär-Wheel vor dem Release: Führe `wheel inspect numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` aus für die PEP-425-Aufschlüsselung — Distribution/Version, das Python-Tag `cp312` (nur CPython 3.12), das ABI-Tag `cp312` (exakte C-API, nicht die stabile `abi3` Limited API), das Plattform-Tag `manylinux_2_17_x86_64` (glibc >= 2.17) und den C-Compiler-Fallback-Risiko-Hinweis, wenn kein passendes Wheel existiert und pip das sdist aus dem Quellcode kompilieren muss.',
+      hint: 'Führe `wheel inspect numpy-2.1.3-cp312-cp312-manylinux_2_17_x86_64.whl` aus.',
     },
     'pixi-01': {
       name: 'Hybrides conda-forge + PyPI mit Pixi',
