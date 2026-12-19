@@ -1,56 +1,33 @@
 /**
  * Extended Lab progress persistence (P3).
  *
- * Stores the IDs of extended levels the learner has completed in
- * localStorage (`learn-pkgm:extended-solved`) and notifies listeners when
- * the set changes, so the launcher badge (`Extended Lab (3/18)`) and the
- * lab modal checkmarks stay in sync across sessions.
+ * Stores the IDs of extended levels the learner has completed through the
+ * canonical progress store (`learn-pkgm-extended-solved`, with a backwards-
+ * compatible fallback for the legacy `learn-pkgm:extended-solved` key) and
+ * notifies listeners when the set changes, so the launcher badge
+ * (`Extended Lab (3/18)`) and the lab modal checkmarks stay in sync across
+ * sessions.
  */
 
-const STORAGE_KEY = 'learn-pkgm:extended-solved';
+import {
+  loadSolvedExtended as readSolvedExtended,
+  saveSolvedExtended,
+} from './progress-store';
 
 type Listener = (solved: ReadonlySet<string>) => void;
 const listeners = new Set<Listener>();
 
-function storage(): Storage | null {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null; // privacy modes can throw on access
-  }
-}
-
-/** Read the solved extended level IDs from localStorage (best-effort). */
+/** Read the solved extended level IDs (best-effort, via the progress store). */
 export function loadSolvedExtended(): ReadonlySet<string> {
-  const ls = storage();
-  if (!ls) return new Set();
-  try {
-    const raw = ls.getItem(STORAGE_KEY);
-    if (!raw) return new Set();
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.filter((x): x is string => typeof x === 'string'));
-  } catch {
-    return new Set();
-  }
-}
-
-function save(solved: ReadonlySet<string>): void {
-  const ls = storage();
-  if (!ls) return;
-  try {
-    ls.setItem(STORAGE_KEY, JSON.stringify([...solved]));
-  } catch {
-    /* storage full/blocked — progress is best-effort */
-  }
+  return readSolvedExtended();
 }
 
 /** Mark an extended level as solved (idempotent); notifies listeners on change. */
 export function markExtendedSolved(levelId: string): void {
-  const solved = new Set(loadSolvedExtended());
+  const solved = new Set(readSolvedExtended());
   if (solved.has(levelId)) return;
   solved.add(levelId);
-  save(solved);
+  saveSolvedExtended(solved);
   for (const cb of [...listeners]) cb(solved);
 }
 

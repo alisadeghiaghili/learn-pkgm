@@ -4,7 +4,9 @@ import { mountExtendedLauncher } from '../src/ui/extended-launcher';
 import { openExtendedLabModal } from '../src/ui/extended-lab-modal';
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
-const SOLVED_KEY = 'learn-pkgm:extended-solved';
+// Canonical progress-store key (P0-1); the legacy `learn-pkgm:extended-solved`
+// fallback is covered by tests/progress-store.test.ts.
+const SOLVED_KEY = 'learn-pkgm-extended-solved';
 
 function readSolved(): string[] {
   return JSON.parse(localStorage.getItem(SOLVED_KEY) ?? '[]') as string[];

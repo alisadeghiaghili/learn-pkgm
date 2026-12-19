@@ -14,25 +14,16 @@ import { getLocale } from '../i18n';
 import type { ConceptLesson } from '../levels/concept-quizzes';
 import { ALL_CONCEPT_LESSONS as CONCEPT_LESSONS } from '../levels/concept-placement';
 import { showConceptComplete } from './concept-complete';
+import { loadSolvedConcepts, saveSolvedConcepts } from './progress-store';
 
-const STORAGE_KEY = 'learn-pkgm-concepts-solved';
 const CHANGED_EVENT = 'learn-pkgm-concepts-changed';
 
 function loadSolved(): Set<string> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
-  } catch {
-    return new Set();
-  }
+  return loadSolvedConcepts();
 }
 
 function saveSolved(solved: Set<string>): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...solved]));
-  } catch {
-    /* ignore storage quota errors */
-  }
+  saveSolvedConcepts(solved);
   window.dispatchEvent(new Event(CHANGED_EVENT));
 }
 

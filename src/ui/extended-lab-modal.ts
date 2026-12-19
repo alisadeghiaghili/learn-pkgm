@@ -3,8 +3,8 @@
  *
  * The interactive modal: extended-command input, the extended level grid with
  * persistent progress checkmarks, and the Inspector export entry. A level is
- * marked solved — and persisted via `extended-progress.ts`
- * (`learn-pkgm:extended-solved`) — whenever the learner runs all of its
+ * marked solved — and persisted via `extended-progress.ts` → the canonical
+ * progress store (`learn-pkgm-extended-solved`) — whenever the learner runs all of its
  * solution commands, either through a card's "Run solution" button or by
  * typing them into the lab input.
  */

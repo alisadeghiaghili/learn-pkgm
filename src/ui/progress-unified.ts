@@ -1,8 +1,8 @@
 /**
  * One curriculum, one progress number: levels + concepts.
  *
- * - unifiedProgress() counts solved levels (learn-pkgm-solved) and solved
- *   concepts (learn-pkgm-concepts-solved) against LEVELS + concept lessons.
+ * - unifiedProgress() counts solved levels and solved concepts (both from
+ *   the canonical progress store) against LEVELS + concept lessons.
  * - mountUnifiedProgress() rewrites the progress bar of the level-clear modal
  *   (#complete-backdrop) so it shows the same combined number.
  */
@@ -10,23 +10,11 @@
 import { getLocale } from '../i18n';
 import { LEVELS } from '../levels/levels';
 import { ALL_CONCEPT_LESSONS } from '../levels/concept-placement';
-
-const LEVELS_KEY = 'learn-pkgm-solved';
-const CONCEPTS_KEY = 'learn-pkgm-concepts-solved';
-
-function readIds(key: string): Set<string> {
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return new Set(Array.isArray(parsed) ? (parsed as string[]) : []);
-  } catch {
-    return new Set();
-  }
-}
+import { loadSolvedLevels, loadSolvedConcepts } from './progress-store';
 
 export function unifiedProgress(): { solved: number; total: number } {
-  const lv = readIds(LEVELS_KEY);
-  const cs = readIds(CONCEPTS_KEY);
+  const lv = loadSolvedLevels();
+  const cs = loadSolvedConcepts();
   const solved =
     LEVELS.filter((l) => lv.has(l.id)).length +
     ALL_CONCEPT_LESSONS.filter((c) => cs.has(c.id)).length;

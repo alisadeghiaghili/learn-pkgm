@@ -32,12 +32,17 @@ import { launchConfetti, playFanfare } from './confetti';
 import { UiGuideModal } from './ui-guide';
 import { showWelcomeModal } from './welcome';
 import { TabCompleter } from './completion';
+import {
+  loadSolvedLevels,
+  saveSolvedLevels,
+  loadBestCounts,
+  saveBestCounts,
+} from './progress-store';
 
 const GH_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
 const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
 const COFFEEBEDE_URL = 'https://www.coffeebede.com/alisadeghiaghili';
 const SESSION_KEY = 'learn-pkgm-session';
-const BEST_KEY = 'learn-pkgm-best';
 
 // GitHub mark — identical path to learn-dvc / learn-sql toolbars.
 const GH_MARK =
@@ -54,9 +59,9 @@ export class App {
   private history: string[] = [];
   private historyIdx = -1;
   private level: LevelDefinition | null = null;
-  private solvedIds = new Set<string>(loadSolved());
+  private solvedIds = new Set<string>(loadSolvedLevels());
   /** Best (lowest) command count per solved level — the levels-modal chip. */
-  private bestCounts: Record<string, number> = loadBest();
+  private bestCounts: Record<string, number> = loadBestCounts();
   private sessionRestored = false;
   private globalEventsBound = false;
   private lessonModal: LessonModal | null = null;
@@ -896,7 +901,7 @@ export class App {
     const firstSolve = !this.solvedIds.has(this.level.id);
     if (firstSolve) {
       this.solvedIds.add(this.level.id);
-      saveSolved(this.solvedIds);
+      saveSolvedLevels(this.solvedIds);
       this.println('', 'out');
       this.println(`★ ${ui().solved} — ${this.lvCopy(this.level).name}`, 'ok');
       const cmds = this.state.commandCount;
@@ -1147,7 +1152,7 @@ export class App {
     const prev = this.bestCounts[id];
     if (prev === undefined || cmds < prev) {
       this.bestCounts[id] = cmds;
-      saveBest(this.bestCounts);
+      saveBestCounts(this.bestCounts);
     }
   }
 
@@ -1244,42 +1249,4 @@ function formatIdealCmds(par: number): string {
   if (loc === 'fa') return `ایده‌آل ${par} دستور`;
   if (loc === 'de') return `ideal ${par} Befehl${par === 1 ? '' : 'e'}`;
   return `ideal ${par} cmd${par === 1 ? '' : 's'}`;
-}
-
-function loadSolved(): string[] {
-  try {
-    const raw = localStorage.getItem('learn-pkgm-solved');
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveSolved(ids: Set<string>): void {
-  try {
-    localStorage.setItem('learn-pkgm-solved', JSON.stringify([...ids]));
-  } catch {
-    /* ignore quota */
-  }
-}
-
-function loadBest(): Record<string, number> {
-  try {
-    const raw = localStorage.getItem(BEST_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, number>;
-    }
-    return {};
-  } catch {
-    return {};
-  }
-}
-
-function saveBest(best: Record<string, number>): void {
-  try {
-    localStorage.setItem(BEST_KEY, JSON.stringify(best));
-  } catch {
-    /* ignore quota */
-  }
 }
