@@ -2,12 +2,19 @@
  * Python supply-chain security policy & typosquatting engine (Phase 16).
  *
  * Pure domain module (no DOM): audits package lists and install flags for
- * real-world supply-chain risks — typosquatting (edit-distance <= 1 against
- * popular PyPI packages), dependency confusion (`--extra-index-url`),
- * missing hash verification, and unfrozen CI installs.
+ * real-world supply-chain risks — typosquatting (P1-4: the shared
+ * Damerau-Levenshtein engine + canonical package list from `core/typosquat`,
+ * so adjacent transpositions like `reqeusts` are caught here exactly as the
+ * install-time warning catches them), dependency confusion
+ * (`--extra-index-url`), missing hash verification, and unfrozen CI installs.
  */
 
 import { normalizeName } from './registry';
+import {
+  POPULAR_PACKAGES,
+  findTyposquat,
+  levenshtein,
+} from './typosquat';
 
 export interface SupplyChainFinding {
   id: 'typosquat' | 'dependency-confusion' | 'missing-hashes' | 'unfrozen-ci';
@@ -15,47 +22,24 @@ export interface SupplyChainFinding {
   message: string;
 }
 
-const POPULAR_PYPI_PACKAGES = [
-  'requests',
-  'numpy',
-  'pandas',
-  'flask',
-  'django',
-  'fastapi',
-  'pydantic',
-  'scipy',
-  'pytest',
-  'urllib3',
-  'httpx',
-  'sqlalchemy',
-];
+/** The canonical popular-PyPI list lives in `core/typosquat` (P1-4). */
+export const POPULAR_PYPI_PACKAGES = POPULAR_PACKAGES;
 
-/** Compute Levenshtein edit distance between two normalized strings. */
+/**
+ * Plain Levenshtein edit distance between two normalized strings — kept for
+ * callers that need the raw metric; typosquat DETECTION uses the shared
+ * `damerauLevenshtein` via `findTyposquat`.
+ */
 export function editDistance(a: string, b: string): number {
-  const m = a.length;
-  const n = b.length;
-  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
-  for (let i = 0; i <= m; i++) dp[i][0] = i;
-  for (let j = 0; j <= n; j++) dp[0][j] = j;
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
-    }
-  }
-  return dp[m][n];
+  return levenshtein(a, b);
 }
 
-/** Check whether a package name is within edit distance 1 of a popular PyPI package. */
+/**
+ * Check whether a package name is a near-miss of a popular PyPI package,
+ * using the shared canonical engine (`core/typosquat.findTyposquat`).
+ */
 export function detectTyposquat(pkg: string): string | null {
-  const norm = normalizeName(pkg);
-  if (POPULAR_PYPI_PACKAGES.includes(norm)) return null;
-  for (const popular of POPULAR_PYPI_PACKAGES) {
-    if (editDistance(norm, popular) === 1) {
-      return popular;
-    }
-  }
-  return null;
+  return findTyposquat(normalizeName(pkg));
 }
 
 /** Audit a set of packages and install flags against supply-chain best practices. */
@@ -73,7 +57,7 @@ export function auditSupplyChain(input: {
       findings.push({
         id: 'typosquat',
         severity: 'error',
-        message: `Possible typosquat: "${pkg}" is 1 edit away from popular package "${match}".`,
+        message: `Possible typosquat: "${pkg}" is a near-miss (<=2 Damerau edits) of popular package "${match}".`,
       });
     }
   }
