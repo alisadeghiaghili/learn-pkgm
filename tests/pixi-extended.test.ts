@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetPixiState, runExtendedCommand } from '../src/commands/extended';
+import { describe, expect, it } from 'vitest';
+import { runExtendedCommand } from '../src/commands/extended';
 import { createEmptyState } from '../src/core/state';
 import {
   addPixiTask,
@@ -10,10 +10,6 @@ import {
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
 describe('Pixi tasks & lockfile (P5.2)', () => {
-  beforeEach(() => {
-    resetPixiState();
-  });
-
   it('addPixiTask writes a [tasks] entry and renders pixi.toml', () => {
     const m = initPixiManifest('sci-app');
     const res = addPixiTask(m, 'test', 'pytest -q');

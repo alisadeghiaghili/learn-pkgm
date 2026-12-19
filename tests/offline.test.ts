@@ -1,12 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetOfflineWheelhouses, runExtendedCommand } from '../src/commands/extended';
+import { describe, expect, it } from 'vitest';
+import { runExtendedCommand } from '../src/commands/extended';
 import { createEmptyState } from '../src/core/state';
 
 describe('Air-gapped offline installation (P1.1)', () => {
-  beforeEach(() => {
-    resetOfflineWheelhouses();
-  });
-
   it('downloads transitive wheels into wheelhouse and installs strictly offline', () => {
     const state = createEmptyState();
     const dl = runExtendedCommand('pip download -d wheelhouse requests', state);

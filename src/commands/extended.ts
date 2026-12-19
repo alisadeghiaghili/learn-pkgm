@@ -13,12 +13,10 @@ import { auditDockerCache, generateUvDockerfile } from '../core/docker';
 import {
   simulateOfflineInstall,
   simulatePipDownload,
-  type WheelhouseEntry,
 } from '../core/offline';
 import {
   simulatePipCompile,
   simulatePipSync,
-  type CompiledPin,
 } from '../core/pip-tools';
 import {
   addPixiDependency,
@@ -27,7 +25,6 @@ import {
   renderPixiToml,
   simulatePixiLock,
   simulatePixiRun,
-  type PixiManifest,
 } from '../core/pixi';
 import {
   buildArtifacts,
@@ -47,20 +44,17 @@ import {
   auditPep621,
   migrateSetupPy,
   selectBuildBackend,
-  type MigratedProject,
 } from '../core/pyproject-audit';
 import { diagnosePackagingError } from '../core/troubleshoot';
 import {
   simulateWorkspaceInit,
   simulateWorkspaceSync,
-  type WorkspaceCliState,
 } from '../core/workspace';
 import {
   simulateGroupAdd,
   simulateGroupSync,
   simulateScriptInit,
   simulateScriptRun,
-  type InlineScript,
 } from '../core/pep-standards';
 import { auditProjectLayout, defineEntryPoint } from '../core/layout';
 import {
@@ -68,7 +62,7 @@ import {
   inspectWheelTags,
   parseWheelFilename,
 } from '../core/wheels';
-import type { ProjectState } from '../core/types';
+import type { ExtendedState, ProjectState } from '../core/types';
 
 export interface ExtendedCommandResult {
   handled: boolean;
@@ -76,72 +70,31 @@ export interface ExtendedCommandResult {
   lines: string[];
 }
 
-/** Session-scoped simulated wheelhouses keyed by normalized directory name. */
-const wheelhouses = new Map<string, WheelhouseEntry[]>();
-
-/** Session-scoped compiled requirements keyed by output filename. */
-const compiledLocks = new Map<string, CompiledPin[]>();
-
-/** Session-scoped uv workspace created by `uv workspace init` (P2.2). */
-let workspaceState: WorkspaceCliState | null = null;
-
-/** Session-scoped PEP 735 dependency groups (group -> packages). */
-let dependencyGroups: Map<string, string[]> = new Map();
-
-/** Session-scoped PEP 723 inline script metadata (filename -> metadata). */
-let scriptMetadata: Map<string, InlineScript> = new Map();
-
-/** Session-scoped [project.scripts] entry points (cliName -> module:func). */
-let projectScripts: Map<string, string> = new Map();
-
-/** Session-scoped PEP 751 pylock.toml document (P2.6). */
-let pylockToml: string | null = null;
-
-/** Session-scoped working pyproject from `pyproject migrate-setup` (P5.1). */
-let workingPyproject: MigratedProject | null = null;
-
-/** Session-scoped Pixi manifest for the task/lock/run workflow (P5.2). */
-let pixiSession: PixiManifest = initPixiManifest('sci-app');
-
-/** Reset simulated wheelhouses (used by unit tests). */
-export function resetOfflineWheelhouses(): void {
-  wheelhouses.clear();
+/**
+ * Create a fresh extended-command session state (P0-3). Attached lazily to
+ * `ProjectState.extended` by the first extended command, so the session state
+ * rides the normal ProjectState lifecycle: `cloneState()` snapshots it for
+ * undo, and `stateFromStart()` leaves it unset so a fresh level/reset starts
+ * clean — no module-level singletons, no cross-test or cross-level leakage.
+ */
+export function createExtendedState(): ExtendedState {
+  return {
+    wheelhouses: new Map(),
+    compiledLocks: new Map(),
+    workspace: null,
+    dependencyGroups: new Map(),
+    scriptMetadata: new Map(),
+    projectScripts: new Map(),
+    pylockToml: null,
+    workingPyproject: null,
+    pixi: initPixiManifest('sci-app'),
+  };
 }
 
-/** Reset simulated pip-tools compiled locks (used by unit tests). */
-export function resetPipToolsState(): void {
-  compiledLocks.clear();
-}
-
-/** Reset the simulated uv workspace session state (used by unit tests). */
-export function resetWorkspaceState(): void {
-  workspaceState = null;
-}
-
-/** Reset the simulated PEP standards session state (used by unit tests). */
-export function resetPepStandardsState(): void {
-  dependencyGroups = new Map();
-  scriptMetadata = new Map();
-}
-
-/** Reset the simulated layout & entry-point session state (used by unit tests). */
-export function resetLayoutState(): void {
-  projectScripts = new Map();
-}
-
-/** Reset the simulated PEP 751 pylock.toml session state (used by unit tests). */
-export function resetPylockState(): void {
-  pylockToml = null;
-}
-
-/** Reset the simulated pyproject migration session state (used by unit tests). */
-export function resetPyprojectState(): void {
-  workingPyproject = null;
-}
-
-/** Reset the simulated Pixi session manifest (used by unit tests). */
-export function resetPixiState(): void {
-  pixiSession = initPixiManifest('sci-app');
+/** The extended session state attached to this ProjectState (created lazily). */
+function ext(state: ProjectState): ExtendedState {
+  if (!state.extended) state.extended = createExtendedState();
+  return state.extended;
 }
 
 function flagValue(tokens: string[], names: string[]): string | undefined {
@@ -353,10 +306,11 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const pkgs = positionalAfterFlags(rest, ['-d', '--dest', '-r', '--requirement']);
     const res = simulatePipDownload(pkgs, { destDir, onlyBinary });
     if (res.ok && res.downloaded) {
-      const prev = wheelhouses.get(destDir) ?? [];
+      const store = ext(state);
+      const prev = store.wheelhouses.get(destDir) ?? [];
       const merged = new Map(prev.map((w) => [w.name, w]));
       for (const w of res.downloaded) merged.set(w.name, w);
-      wheelhouses.set(destDir, [...merged.values()]);
+      store.wheelhouses.set(destDir, [...merged.values()]);
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
@@ -365,7 +319,7 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const findLinks = flagValue(rest, ['-f', '--find-links'])?.replace(/\/+$/, '');
     const onlyBinary = rest.some((t) => t.startsWith('--only-binary'));
     const pkgs = positionalAfterFlags(rest, ['-f', '--find-links', '-r', '--requirement']);
-    const entries = findLinks ? (wheelhouses.get(findLinks) ?? []) : [];
+    const entries = findLinks ? (ext(state).wheelhouses.get(findLinks) ?? []) : [];
     const res = simulateOfflineInstall(pkgs, entries, { findLinks, onlyBinary });
     return { handled: true, ok: res.ok, lines: res.lines };
   }
@@ -380,7 +334,7 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const directDeps = state.files.requirementsIn ?? state.files.pyprojectToml?.dependencies ?? ['requests'];
     const res = simulatePipCompile(directDeps, { inputFile, outputFile, generateHashes });
     if (res.ok && res.pins) {
-      compiledLocks.set(outputFile, res.pins);
+      ext(state).compiledLocks.set(outputFile, res.pins);
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
@@ -389,7 +343,7 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const allArgs = tokens.slice(1);
     const pos = positionalAfterFlags(allArgs, []);
     const lockFile = pos[0] ?? 'requirements.txt';
-    const pins = compiledLocks.get(lockFile) ?? [];
+    const pins = ext(state).compiledLocks.get(lockFile) ?? [];
     const res = simulatePipSync(pins, { lockFile });
     return { handled: true, ok: res.ok, lines: res.lines };
   }
@@ -403,7 +357,7 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const memberArgs = membersRaw.split(',');
     const res = simulateWorkspaceInit(rootName, memberArgs);
     if (res.ok && res.state) {
-      workspaceState = res.state;
+      ext(state).workspace = res.state;
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
@@ -414,7 +368,7 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     hasFlag(rest, '--package')
   ) {
     const member = flagValue(rest, ['--package']) ?? '';
-    const res = simulateWorkspaceSync(member, workspaceState);
+    const res = simulateWorkspaceSync(member, ext(state).workspace);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
@@ -423,16 +377,16 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
   if (cmd === 'uv' && sub === 'add' && hasFlag(rest, '--group')) {
     const group = flagValue(rest, ['--group']) ?? '';
     const pkgs = positionalAfterFlags(rest, ['--group']);
-    const res = simulateGroupAdd(group, pkgs, dependencyGroups);
+    const res = simulateGroupAdd(group, pkgs, ext(state).dependencyGroups);
     if (res.ok && res.groups) {
-      dependencyGroups = res.groups;
+      ext(state).dependencyGroups = res.groups;
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
   if (cmd === 'uv' && sub === 'sync' && hasFlag(rest, '--group')) {
     const group = flagValue(rest, ['--group']) ?? '';
-    const res = simulateGroupSync(group, dependencyGroups);
+    const res = simulateGroupSync(group, ext(state).dependencyGroups);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
@@ -441,9 +395,9 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
   if (cmd === 'uv' && sub === 'init' && hasFlag(rest, '--script')) {
     const file = flagValue(rest, ['--script']) ?? '';
     const python = flagValue(rest, ['--python', '-p']);
-    const res = simulateScriptInit(file, [], scriptMetadata, { python });
+    const res = simulateScriptInit(file, [], ext(state).scriptMetadata, { python });
     if (res.ok && res.scripts) {
-      scriptMetadata = res.scripts;
+      ext(state).scriptMetadata = res.scripts;
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
@@ -451,16 +405,16 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
   if (cmd === 'uv' && sub === 'add' && hasFlag(rest, '--script')) {
     const file = flagValue(rest, ['--script']) ?? '';
     const pkgs = positionalAfterFlags(rest, ['--script']);
-    const res = simulateScriptInit(file, pkgs, scriptMetadata, { requireDeps: true });
+    const res = simulateScriptInit(file, pkgs, ext(state).scriptMetadata, { requireDeps: true });
     if (res.ok && res.scripts) {
-      scriptMetadata = res.scripts;
+      ext(state).scriptMetadata = res.scripts;
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
   if (cmd === 'uv' && sub === 'run' && hasFlag(rest, '--script')) {
     const file = flagValue(rest, ['--script']) ?? '';
-    const res = simulateScriptRun(file, scriptMetadata);
+    const res = simulateScriptRun(file, ext(state).scriptMetadata);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
@@ -504,9 +458,9 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
         ],
       };
     }
-    const res = defineEntryPoint(pos[0]!, pos[1]!, projectScripts);
+    const res = defineEntryPoint(pos[0]!, pos[1]!, ext(state).projectScripts);
     if (res.ok && res.scripts) {
-      projectScripts = res.scripts;
+      ext(state).projectScripts = res.scripts;
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
@@ -572,13 +526,13 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const deps = state.files.pyprojectToml?.dependencies ?? ['requests'];
     const res = exportPylockToml(deps);
     if (res.ok && res.toml !== undefined) {
-      pylockToml = res.toml;
+      ext(state).pylockToml = res.toml;
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
   if (cmd === 'pylock' && sub === 'verify') {
-    const res = verifyPylockToml(pylockToml !== null);
+    const res = verifyPylockToml(ext(state).pylockToml !== null);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
@@ -606,7 +560,7 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const name = positionalAfterFlags(rest, [])[0] ?? '';
     const res = migrateSetupPy(name);
     if (res.ok && res.project) {
-      workingPyproject = res.project;
+      ext(state).workingPyproject = res.project;
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
@@ -629,7 +583,7 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
       };
     }
     const res = auditPep621({
-      pyprojectToml: workingPyproject ?? state.files.pyprojectToml,
+      pyprojectToml: ext(state).workingPyproject ?? state.files.pyprojectToml,
     });
     return { handled: true, ok: res.ok, lines: res.lines };
   }
@@ -639,21 +593,21 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
     const args = rest.slice(1);
     const taskName = args[0] ?? '';
     const command = args.slice(1).join(' ');
-    const res = addPixiTask(pixiSession, taskName, command);
+    const res = addPixiTask(ext(state).pixi, taskName, command);
     if (res.ok && res.manifest) {
-      pixiSession = res.manifest;
+      ext(state).pixi = res.manifest;
     }
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
   if (cmd === 'pixi' && sub === 'lock') {
-    const res = simulatePixiLock(pixiSession);
+    const res = simulatePixiLock(ext(state).pixi);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 
   if (cmd === 'pixi' && sub === 'run') {
     const taskName = rest[0] ?? '';
-    const res = simulatePixiRun(taskName, pixiSession.tasks);
+    const res = simulatePixiRun(taskName, ext(state).pixi.tasks);
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

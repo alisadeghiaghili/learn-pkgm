@@ -1,14 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetLayoutState, runExtendedCommand } from '../src/commands/extended';
+import { describe, expect, it } from 'vitest';
+import { runExtendedCommand } from '../src/commands/extended';
 import { createEmptyState } from '../src/core/state';
 import { auditProjectLayout, defineEntryPoint } from '../src/core/layout';
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
 describe('src/ layout & [project.scripts] (P2.4)', () => {
-  beforeEach(() => {
-    resetLayoutState();
-  });
-
   it('auditProjectLayout explains src/ isolation vs flat shadowing', () => {
     const src = auditProjectLayout('src');
     expect(src.ok).toBe(true);

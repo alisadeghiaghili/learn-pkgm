@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetPyprojectState, runExtendedCommand } from '../src/commands/extended';
+import { describe, expect, it } from 'vitest';
+import { runExtendedCommand } from '../src/commands/extended';
 import { createEmptyState, stateFromStart } from '../src/core/state';
 import {
   auditPep621,
@@ -9,10 +9,6 @@ import {
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
 describe('PEP 517/621 & setup.py migration (P5.1)', () => {
-  beforeEach(() => {
-    resetPyprojectState();
-  });
-
   it('migrateSetupPy renders PEP 517 [build-system] + PEP 621 [project]', () => {
     const res = migrateSetupPy('legacy-app');
     expect(res.ok).toBe(true);

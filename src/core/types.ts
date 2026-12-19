@@ -5,6 +5,13 @@
  * ProjectState clone; UI reads snapshots.
  */
 
+import type { WheelhouseEntry } from './offline';
+import type { CompiledPin } from './pip-tools';
+import type { WorkspaceCliState } from './workspace';
+import type { InlineScript } from './pep-standards';
+import type { MigratedProject } from './pyproject-audit';
+import type { PixiManifest } from './pixi';
+
 export type ToolKind = 'pip' | 'conda' | 'uv' | 'poetry';
 export type EnvKind = 'venv' | 'conda' | 'uv';
 export type SourceTool = ToolKind;
@@ -92,6 +99,36 @@ export interface Environment {
   systemSite?: boolean;
 }
 
+/**
+ * Session-scoped state for the Extended Lab command router (P0-3).
+ *
+ * These used to be seven module-level mutable singletons in
+ * `commands/extended.ts`, leaking across undo/reset/level switches. Attaching
+ * them to ProjectState makes them ride the existing state lifecycle:
+ * `cloneState()` (structuredClone) snapshots them for undo, and
+ * `stateFromStart()` leaves them unset so a fresh level starts clean.
+ */
+export interface ExtendedState {
+  /** Simulated wheelhouses keyed by normalized directory name (`pip download`). */
+  wheelhouses: Map<string, WheelhouseEntry[]>;
+  /** Compiled requirements keyed by output filename (`pip-compile`). */
+  compiledLocks: Map<string, CompiledPin[]>;
+  /** uv workspace created by `uv workspace init` (P2.2). */
+  workspace: WorkspaceCliState | null;
+  /** PEP 735 dependency groups (group -> packages). */
+  dependencyGroups: Map<string, string[]>;
+  /** PEP 723 inline script metadata (filename -> metadata). */
+  scriptMetadata: Map<string, InlineScript>;
+  /** [project.scripts] entry points (cliName -> module:func). */
+  projectScripts: Map<string, string>;
+  /** PEP 751 pylock.toml document (P2.6). */
+  pylockToml: string | null;
+  /** Working pyproject from `pyproject migrate-setup` (P5.1). */
+  workingPyproject: MigratedProject | null;
+  /** Pixi manifest for the task/lock/run workflow (P5.2). */
+  pixi: PixiManifest;
+}
+
 export interface ProjectState {
   envs: Environment[];
   activeEnvId: string | null;
@@ -102,6 +139,8 @@ export interface ProjectState {
   commandCount: number;
   /** Raw lines of every engine command executed in this state (for goal asserts). */
   history: string[];
+  /** Extended Lab session state — attached lazily by the extended router (P0-3). */
+  extended?: ExtendedState;
 }
 
 export interface GoalPackage {

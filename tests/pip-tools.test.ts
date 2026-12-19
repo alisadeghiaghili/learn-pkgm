@@ -1,13 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetPipToolsState, runExtendedCommand } from '../src/commands/extended';
+import { describe, expect, it } from 'vitest';
+import { runExtendedCommand } from '../src/commands/extended';
 import { createEmptyState, stateFromStart } from '../src/core/state';
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
 describe('pip-tools workflow (P2.1)', () => {
-  beforeEach(() => {
-    resetPipToolsState();
-  });
-
   it('compiles requirements.in with hashes and syncs strictly', () => {
     const level = EXTENDED_LEVELS.find((l) => l.id === 'piptools-01')!;
     const state = stateFromStart(level.start);

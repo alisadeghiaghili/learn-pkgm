@@ -1,13 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetWorkspaceState, runExtendedCommand } from '../src/commands/extended';
+import { describe, expect, it } from 'vitest';
+import { runExtendedCommand } from '../src/commands/extended';
 import { createEmptyState, stateFromStart } from '../src/core/state';
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
 describe('uv Workspaces & Monorepo CLI (P2.2)', () => {
-  beforeEach(() => {
-    resetWorkspaceState();
-  });
-
   it('uv workspace init prints root [tool.uv.workspace] TOML with shared uv.lock', () => {
     const state = createEmptyState();
     const res = runExtendedCommand(

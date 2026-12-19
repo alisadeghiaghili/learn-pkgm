@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { resetOfflineWheelhouses, runExtendedCommand } from '../src/commands/extended';
+import { runExtendedCommand } from '../src/commands/extended';
 import { stateFromStart } from '../src/core/state';
 import { getExtendedLevelCopy } from '../src/i18n/extended-levels';
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
 describe('Final 0-to-100 Capstone (P1.2)', () => {
   it('replays all 5 steps of cap-final cleanly and has en/fa/de translations', () => {
-    resetOfflineWheelhouses();
     const cap = EXTENDED_LEVELS.find((l) => l.id === 'cap-final');
     expect(cap).toBeTruthy();
 

@@ -1,13 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetPepStandardsState, runExtendedCommand } from '../src/commands/extended';
+import { describe, expect, it } from 'vitest';
+import { runExtendedCommand } from '../src/commands/extended';
 import { createEmptyState } from '../src/core/state';
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
 describe('PEP 735 & PEP 723 workflows (P2.3)', () => {
-  beforeEach(() => {
-    resetPepStandardsState();
-  });
-
   it('uv add --group renders [dependency-groups] TOML and uv sync --group installs base + group', () => {
     const state = createEmptyState();
 

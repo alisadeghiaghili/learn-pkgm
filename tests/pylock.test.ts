@@ -1,14 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetPylockState, runExtendedCommand } from '../src/commands/extended';
+import { describe, expect, it } from 'vitest';
+import { runExtendedCommand } from '../src/commands/extended';
 import { createEmptyState } from '../src/core/state';
 import { exportPylockToml, verifyPylockToml } from '../src/core/pylock';
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
 
 describe('PEP 751 pylock.toml (P2.6)', () => {
-  beforeEach(() => {
-    resetPylockState();
-  });
-
   it('exportPylockToml renders a PEP 751-compliant document', () => {
     const res = exportPylockToml(['requests', 'flask']);
     expect(res.ok).toBe(true);
