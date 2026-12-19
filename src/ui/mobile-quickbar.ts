@@ -4,6 +4,8 @@
  * repetitive CLI flags and symbols on a phone keyboard.
  */
 
+import type { AppEvents } from './app-events';
+
 interface QuickChip {
   label: string;
   insert: string;
@@ -64,14 +66,12 @@ function injectQuickbar(root: HTMLElement): void {
   row.parentElement?.insertBefore(bar, row);
 }
 
-export function mountMobileQuickbar(root: HTMLElement): void {
+export function mountMobileQuickbar(root: HTMLElement, app?: AppEvents): void {
   injectQuickbar(root);
 
-  // Re-inject automatically if App.mount() rebuilds root.innerHTML on language switch
-  const observer = new MutationObserver(() => {
-    if (!root.querySelector('.mobile-quickbar') && root.querySelector('#term-input')) {
-      injectQuickbar(root);
-    }
+  // Direct hook (P0-2): re-inject automatically when App.mount() rebuilds
+  // root.innerHTML on language switch — replaces the root MutationObserver.
+  app?.onShellRender((r) => {
+    injectQuickbar(r);
   });
-  observer.observe(root, { childList: true });
 }

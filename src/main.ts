@@ -28,12 +28,14 @@ if (!root) {
   throw new Error('#app root not found');
 }
 
-new App(root);
-mountExtendedLauncher(root);
-mountMobileQuickbar(root);
-mountConceptInline(root);
-mountLessonAutoOpen(root);
-mountUnifiedProgress();
+// P0-2: UI satellites subscribe to the App's typed lifecycle hooks instead of
+// scraping the DOM with permanent MutationObservers.
+const app = new App(root);
+mountExtendedLauncher(root, app);
+mountMobileQuickbar(root, app);
+mountConceptInline(root, app);
+mountLessonAutoOpen(root, app);
+mountUnifiedProgress(app);
 
 // The app is client-only and mounts synchronously, so the boot splash (see
 // index.html) can go as soon as the workspace is live. The timer is a hard

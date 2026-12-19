@@ -3,13 +3,15 @@
  *
  * Mounts an "Extended Lab" button directly into `#nav-drawer` using the
  * native toolbar button styling (falling back to `root` in isolated tests),
- * and re-injects it via MutationObserver whenever the app shell re-renders
- * (e.g. on language switch). The button carries a persistent progress badge
- * (`Extended Lab (3/18)`) backed by localStorage (`learn-pkgm:extended-solved`);
- * the modal itself lives in `extended-lab-modal.ts`.
+ * and re-injects it via App's `shell:render` hook whenever the app shell
+ * re-renders (e.g. on language switch — P0-2, replaces the root observer).
+ * The button carries a persistent progress badge (`Extended Lab (3/18)`)
+ * backed by the canonical progress store; the modal itself lives in
+ * `extended-lab-modal.ts`.
  */
 
 import { EXTENDED_LEVELS } from '../levels/extended-levels';
+import type { AppEvents } from './app-events';
 import { loadSolvedExtended, onExtendedProgressChange } from './extended-progress';
 import { openExtendedLabModal } from './extended-lab-modal';
 
@@ -61,8 +63,12 @@ function injectExtendedButton(root: HTMLElement): HTMLButtonElement {
  * Mount the Extended Lab button inside `#nav-drawer` and re-inject it whenever
  * the app shell re-renders (e.g. on language switch — fixes #8). Also keeps
  * the progress badge in sync with solved-level persistence (P3).
+ *
+ * `app` is optional: isolated-test mounts without an App still get the
+ * initial injection (and badge updates via the progress-change listeners),
+ * they just do not re-inject on shell re-renders.
  */
-export function mountExtendedLauncher(root: HTMLElement): HTMLButtonElement {
+export function mountExtendedLauncher(root: HTMLElement, app?: AppEvents): HTMLButtonElement {
   const btn = injectExtendedButton(root);
   updateExtendedLabBadge(btn);
   if (!badgeUnsubscribe) {
@@ -71,11 +77,9 @@ export function mountExtendedLauncher(root: HTMLElement): HTMLButtonElement {
       if (current) updateExtendedLabBadge(current);
     });
   }
-  const observer = new MutationObserver(() => {
-    if (root.querySelector('#nav-drawer') && !root.querySelector('.extended-lab-btn')) {
-      injectExtendedButton(root);
-    }
+  // Direct hook: the shell has finished rebuilding when this fires.
+  app?.onShellRender((r) => {
+    updateExtendedLabBadge(injectExtendedButton(r));
   });
-  observer.observe(root, { childList: true });
   return btn;
 }

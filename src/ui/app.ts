@@ -32,6 +32,7 @@ import { launchConfetti, playFanfare } from './confetti';
 import { UiGuideModal } from './ui-guide';
 import { showWelcomeModal } from './welcome';
 import { TabCompleter } from './completion';
+import type { AppEvents, LevelCompleteInfo } from './app-events';
 import {
   loadSolvedLevels,
   saveSolvedLevels,
@@ -53,7 +54,7 @@ interface HistoryEntry {
   commandCount: number;
 }
 
-export class App {
+export class App implements AppEvents {
   private state: ProjectState;
   private undoStack: HistoryEntry[] = [];
   private history: string[] = [];
@@ -98,11 +99,62 @@ export class App {
   /** Artifact diffs of the most recent engine command (Inspector diff tab). */
   private lastDiffs: FileDiff[] = [];
 
+  /** Typed lifecycle-hook subscribers (P0-2 — replaces DOM-scraping observers). */
+  private cbs: {
+    levelStart: Set<(level: LevelDefinition) => void>;
+    levelComplete: Set<(info: LevelCompleteInfo) => void>;
+    levelsModalRender: Set<(backdrop: HTMLElement) => void>;
+    shellRender: Set<(root: HTMLElement) => void>;
+  } = {
+    levelStart: new Set(),
+    levelComplete: new Set(),
+    levelsModalRender: new Set(),
+    shellRender: new Set(),
+  };
+
   constructor(private root: HTMLElement) {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
     this.state = stateFromStart({ envs: [], activeEnv: null });
     applyDocumentLocale();
     this.mount();
+  }
+
+  // ── Lifecycle hooks (AppEvents) ──────────────────────────────────────────
+
+  onLevelStart(cb: (level: LevelDefinition) => void): () => void {
+    this.cbs.levelStart.add(cb);
+    return () => this.cbs.levelStart.delete(cb);
+  }
+
+  onLevelComplete(cb: (info: LevelCompleteInfo) => void): () => void {
+    this.cbs.levelComplete.add(cb);
+    return () => this.cbs.levelComplete.delete(cb);
+  }
+
+  onLevelsModalRender(cb: (backdrop: HTMLElement) => void): () => void {
+    this.cbs.levelsModalRender.add(cb);
+    return () => this.cbs.levelsModalRender.delete(cb);
+  }
+
+  onShellRender(cb: (root: HTMLElement) => void): () => void {
+    this.cbs.shellRender.add(cb);
+    return () => this.cbs.shellRender.delete(cb);
+  }
+
+  private emitLevelStart(level: LevelDefinition): void {
+    for (const cb of [...this.cbs.levelStart]) cb(level);
+  }
+
+  private emitLevelComplete(info: LevelCompleteInfo): void {
+    for (const cb of [...this.cbs.levelComplete]) cb(info);
+  }
+
+  private emitLevelsModalRender(backdrop: HTMLElement): void {
+    for (const cb of [...this.cbs.levelsModalRender]) cb(backdrop);
+  }
+
+  private emitShellRender(): void {
+    for (const cb of [...this.cbs.shellRender]) cb(this.root);
   }
 
   /** (Re)build the DOM. Called once at start and again on language switch. */
@@ -126,6 +178,9 @@ export class App {
     this.focusInput();
     this.loadVisitorStat();
     this.maybeShowWelcome();
+    // Shell satellites (extended launcher, mobile quickbar) re-inject here —
+    // after the DOM is fully built (P0-2, replaces their root observers).
+    this.emitShellRender();
   }
 
   private shellHtml(): string {
@@ -809,6 +864,9 @@ export class App {
     this.refresh();
     this.persistSession();
     this.focusInput();
+    // Lesson auto-open and other level-start satellites hook in here
+    // (P0-2 — they used to scrape the "— level …" terminal line).
+    this.emitLevelStart(lv);
   }
 
   private resetSandbox(): void {
@@ -922,12 +980,12 @@ export class App {
       );
     }
     // Celebration modal + confetti + fanfare (learn-sql LevelCompleteModal parity).
-    this.openCompleteModal();
+    this.openCompleteModal(firstSolve);
   }
 
   // ── Level-complete celebration (learn-sql LevelCompleteModal parity) ────
 
-  private openCompleteModal(): void {
+  private openCompleteModal(firstSolve: boolean): void {
     const lv = this.level;
     if (!lv) return;
     this.closeCompleteModal();
@@ -955,6 +1013,9 @@ export class App {
     this.completeModal.open();
     launchConfetti(4500);
     playFanfare();
+    // Unified-progress satellite patches the celebration bar here (P0-2 —
+    // it used to watch document.body for #complete-backdrop mutations).
+    this.emitLevelComplete({ level: lv, firstSolve });
   }
 
   private closeCompleteModal(): void {
@@ -1075,6 +1136,9 @@ export class App {
     backdrop
       .querySelector<HTMLButtonElement>('[data-close-levels]')
       ?.focus();
+    // Concept-row satellite weaves its dashed rows in here (P0-2 — it used
+    // to watch document.body for .level-row mutations).
+    this.emitLevelsModalRender(backdrop);
   }
 
   private closeLevelsModal(): void {

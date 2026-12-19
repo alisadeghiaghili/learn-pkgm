@@ -40,7 +40,9 @@ describe('nav drawer — Concepts & Quiz button removed', () => {
   it('keeps concept lessons reachable from the Levels modal rows', async () => {
     const root = await boot();
     (root.querySelector('[data-action="levels"]') as HTMLButtonElement).click();
-    // concept-inline injects its rows on a macrotask via MutationObserver.
+    // concept-inline injects its rows synchronously via the App levels:render
+    // hook (P0-2); the small wait keeps the assertion robust to any future
+    // async rendering.
     await new Promise((r) => setTimeout(r, 20));
     const rows = document.querySelectorAll('#levels-backdrop .concept-row');
     expect(rows.length, 'concept rows inside the levels modal').toBeGreaterThan(0);

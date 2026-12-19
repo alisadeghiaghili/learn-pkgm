@@ -3,13 +3,16 @@
  *
  * - unifiedProgress() counts solved levels and solved concepts (both from
  *   the canonical progress store) against LEVELS + concept lessons.
- * - mountUnifiedProgress() rewrites the progress bar of the level-clear modal
- *   (#complete-backdrop) so it shows the same combined number.
+ * - mountUnifiedProgress() subscribes to App's `level:complete` hook (P0-2 —
+ *   the old document.body MutationObserver is gone) and rewrites the progress
+ *   bar of the level-clear modal (#complete-backdrop) so it shows the same
+ *   combined number.
  */
 
 import { getLocale } from '../i18n';
 import { LEVELS } from '../levels/levels';
 import { ALL_CONCEPT_LESSONS } from '../levels/concept-placement';
+import type { AppEvents } from './app-events';
 import { loadSolvedLevels, loadSolvedConcepts } from './progress-store';
 
 export function unifiedProgress(): { solved: number; total: number } {
@@ -43,9 +46,9 @@ function patchLevelComplete(): void {
   if (fill) fill.style.width = `${Math.min(100, Math.round((solved / Math.max(1, total)) * 100))}%`;
 }
 
-export function mountUnifiedProgress(): void {
-  new MutationObserver(patchLevelComplete).observe(document.body, {
-    childList: true,
-    subtree: true,
+export function mountUnifiedProgress(app: AppEvents): void {
+  // The hook fires after the celebration modal is in the DOM.
+  app.onLevelComplete(() => {
+    patchLevelComplete();
   });
 }

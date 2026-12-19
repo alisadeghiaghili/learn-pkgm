@@ -2,13 +2,15 @@
  * Weave concept lessons into the levels modal.
  *
  * The levels modal renders `.level-row` buttons whose `.id` cell holds the
- * level id. This module watches for that modal and inserts a dashed concept
+ * level id. This module subscribes to App's `levels:render` hook (P0-2 — the
+ * old document.body MutationObserver is gone) and inserts a dashed concept
  * row before/after the configured level, so concepts sit inside the curriculum
  * instead of living behind a separate menu button.
  */
 
 import { getLocale } from '../i18n';
 import { ALL_CONCEPT_LESSONS, CONCEPT_PLACEMENTS } from '../levels/concept-placement';
+import type { AppEvents } from './app-events';
 import { isConceptSolved, openConceptLesson } from './concept-quiz-modal';
 
 const STYLE_ID = 'concept-inline-style';
@@ -116,17 +118,12 @@ function refreshChips(): void {
   });
 }
 
-export function mountConceptInline(_root: HTMLElement): void {
-  let scheduled = false;
-  const schedule = (): void => {
-    if (scheduled) return;
-    scheduled = true;
-    window.setTimeout(() => {
-      scheduled = false;
-      inject();
-    }, 0);
-  };
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+export function mountConceptInline(_root: HTMLElement, app?: AppEvents): void {
+  // Direct hook: the modal backdrop is already in the DOM when this fires.
+  app?.onLevelsModalRender(() => {
+    inject();
+  });
   window.addEventListener(CHANGED_EVENT, refreshChips);
-  schedule();
+  // Initial pass: if a levels modal is already on screen, fill it.
+  inject();
 }
