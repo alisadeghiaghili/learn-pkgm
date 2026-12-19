@@ -5,16 +5,26 @@
  */
 
 import type { AppEvents } from './app-events';
+import { getOs } from '../core/os';
 
 interface QuickChip {
   label: string;
-  insert: string;
+  /** Static insert text, or a function resolved at click time (OS-aware chips). */
+  insert: string | (() => string);
   kind?: 'cmd' | 'sym' | 'meta';
 }
 
 const CHIPS: QuickChip[] = [
   { label: 'venv', insert: 'python -m venv .venv', kind: 'cmd' },
-  { label: 'activate', insert: 'source .venv/bin/activate', kind: 'cmd' },
+  {
+    label: 'activate',
+    // P1-5: respect the learner's OS pick — `.venv\Scripts\activate` on
+    // Windows vs `source .venv/bin/activate` on macOS/Linux. Resolved at
+    // click time so an OS switch takes effect without a re-mount.
+    insert: () =>
+      getOs() === 'windows' ? '.venv\\Scripts\\activate' : 'source .venv/bin/activate',
+    kind: 'cmd',
+  },
   { label: 'pip install', insert: 'pip install ', kind: 'cmd' },
   { label: 'pip freeze', insert: 'pip freeze', kind: 'cmd' },
   { label: 'pip list', insert: 'pip list', kind: 'cmd' },
@@ -49,12 +59,13 @@ function injectQuickbar(root: HTMLElement): void {
     btn.className = `mq-chip mq-${chip.kind ?? 'cmd'}`;
     btn.textContent = chip.label;
     btn.addEventListener('click', () => {
+      const insert = typeof chip.insert === 'function' ? chip.insert() : chip.insert;
       const start = input.selectionStart ?? input.value.length;
       const end = input.selectionEnd ?? input.value.length;
       const before = input.value.slice(0, start);
       const after = input.value.slice(end);
-      input.value = `${before}${chip.insert}${after}`;
-      const nextPos = start + chip.insert.length;
+      input.value = `${before}${insert}${after}`;
+      const nextPos = start + insert.length;
       input.setSelectionRange(nextPos, nextPos);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.focus();

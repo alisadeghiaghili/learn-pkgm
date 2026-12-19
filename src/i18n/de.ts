@@ -12,6 +12,8 @@ export const de: Catalog = {
     hint: 'Hinweis',
     solution: 'Lösung',
     inspect: 'Prüfen',
+    extendedLab: 'Erweitertes Labor',
+    extendedLabAria: 'Erweitertes Labor & Inspector öffnen',
     undo: 'Rückgängig',
     reset: 'Zurücksetzen',
     sandboxBtn: 'Sandbox',

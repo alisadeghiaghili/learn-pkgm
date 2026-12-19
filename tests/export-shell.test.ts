@@ -35,6 +35,16 @@ describe('Real-shell & DevContainer exporter (Phase 10a)', () => {
     expect(script).toContain('Activate.ps1');
   });
 
+  it('emits the same reference-commands header on both OS targets (P1-5 dead-ternary guard)', () => {
+    const lv = LEVELS.find((l) => l.id === 'pip-01')!;
+    expect(exportLevelScript(lv, { os: 'linux', includeSolution: true })).toContain(
+      '# Reference commands:',
+    );
+    expect(exportLevelScript(lv, { os: 'windows', includeSolution: true })).toContain(
+      '# Reference commands:',
+    );
+  });
+
   it('exports valid devcontainer.json with Python 3.12, uv, poetry, and pip-audit', () => {
     const raw = exportDevContainerJson('cap-01');
     const parsed = JSON.parse(raw) as {

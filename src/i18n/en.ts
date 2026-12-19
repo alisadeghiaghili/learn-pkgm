@@ -13,6 +13,8 @@ export const en: Catalog = {
     hint: 'hint',
     solution: 'solution',
     inspect: 'Inspect',
+    extendedLab: 'Extended Lab',
+    extendedLabAria: 'Open Extended Lab & Inspector',
     undo: 'undo',
     reset: 'reset',
     sandboxBtn: 'sandbox',

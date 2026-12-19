@@ -91,7 +91,7 @@ export function exportLevelScript(
   }
 
   if (includeSolution && level.solution && level.solution.length > 0) {
-    lines.push(os === 'windows' ? '# Reference commands:' : '# Reference commands:');
+    lines.push('# Reference commands:');
     for (const step of level.solution) {
       lines.push(normalizeShellCommand(step, os));
     }

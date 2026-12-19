@@ -8,6 +8,7 @@
  */
 
 import { PYLOCK_CATALOG } from './pylock';
+import { simulatedHash } from './hashes';
 
 export interface SbomComponent {
   type: 'library';
@@ -36,8 +37,6 @@ export interface SbomResult {
   /** Pretty-printed JSON of the document; present when ok. */
   json?: string;
 }
-
-const FALLBACK_SHA256 = '0'.repeat(64);
 
 function norm(spec: string): string {
   return spec.split(/[=<>!~]/)[0]!.trim().toLowerCase();
@@ -77,7 +76,10 @@ export function generateCycloneDxSbom(
   const components: SbomComponent[] = names.map((name) => {
     const meta = PYLOCK_CATALOG[name];
     const version = meta?.version ?? '1.0.0';
-    const sha256 = meta?.sha256 ?? FALLBACK_SHA256;
+    // P1-5: packages outside PYLOCK_CATALOG get the shared deterministic
+    // simulatedHash (stripped of its `sha256:` prefix) instead of the old
+    // '0'.repeat(64) placeholder, which read as a broken digest.
+    const sha256 = meta?.sha256 ?? simulatedHash(name, version).slice('sha256:'.length);
     return {
       type: 'library',
       name,

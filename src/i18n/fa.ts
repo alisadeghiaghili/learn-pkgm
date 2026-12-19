@@ -12,6 +12,8 @@ export const fa: Catalog = {
     hint: 'راهنمایی',
     solution: 'راه‌حل',
     inspect: 'بازرسی',
+    extendedLab: 'آزمایشگاه توسعه‌یافته',
+    extendedLabAria: 'باز کردن آزمایشگاه توسعه‌یافته و Inspector',
     undo: 'واگرد',
     reset: 'بازنشانی',
     sandboxBtn: 'سندباکس',

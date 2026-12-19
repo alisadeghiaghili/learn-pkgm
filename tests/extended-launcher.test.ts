@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { mountExtendedLauncher } from '../src/ui/extended-launcher';
 import { openExtendedLabModal } from '../src/ui/extended-lab-modal';
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
+import { setLocale } from '../src/i18n';
 
 // Canonical progress-store key (P0-1); the legacy `learn-pkgm:extended-solved`
 // fallback is covered by tests/progress-store.test.ts.
@@ -112,5 +113,20 @@ describe('Extended Lab & Inspector Launcher (Phase 20; P3 progress)', () => {
 
     close();
     root.remove();
+  });
+
+  it('localizes the button label and aria-label via i18n (P1-5)', () => {
+    setLocale('fa');
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const btn = mountExtendedLauncher(root);
+    expect(btn.textContent).toBe(`آزمایشگاه توسعه‌یافته (0/${EXTENDED_LEVELS.length})`);
+    expect(btn.getAttribute('aria-label')).toBe(
+      'باز کردن آزمایشگاه توسعه‌یافته و Inspector',
+    );
+    root.remove();
+    // Keep the module-level locale clean for any later suite that shares this
+    // environment (English is the base language).
+    setLocale('en');
   });
 });

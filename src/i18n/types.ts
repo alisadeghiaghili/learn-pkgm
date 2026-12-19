@@ -18,6 +18,10 @@ export interface UiCopy {
   solution: string;
   /** Nav-drawer Inspect button — opens the artifact Inspector modal. */
   inspect: string;
+  /** Extended Lab launcher button label (nav drawer, P1-5 i18n). */
+  extendedLab: string;
+  /** aria-label of the Extended Lab launcher button. */
+  extendedLabAria: string;
   undo: string;
   reset: string;
   sandboxBtn: string;

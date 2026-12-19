@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateCycloneDxSbom } from '../src/core/sbom';
+import { simulatedHash } from '../src/core/hashes';
 import { runExtendedCommand } from '../src/commands/extended';
 import { createEmptyState } from '../src/core/state';
 import { EXTENDED_LEVELS } from '../src/levels/extended-levels';
@@ -27,6 +28,20 @@ describe('CycloneDX SBOM (P3)', () => {
   it('generateCycloneDxSbom errors on missing project name or deps', () => {
     expect(generateCycloneDxSbom('', ['requests']).ok).toBe(false);
     expect(generateCycloneDxSbom('demo-pkg', []).ok).toBe(false);
+  });
+
+  it('uses deterministic simulated hashes for packages missing from PYLOCK_CATALOG (P1-5)', () => {
+    // 'leftpad' is deliberately outside PYLOCK_CATALOG: the fallback digest
+    // must be the shared simulatedHash (deterministic, non-zero) instead of
+    // the old '0'.repeat(64) placeholder.
+    const res = generateCycloneDxSbom('demo-pkg', ['leftpad']);
+    expect(res.ok).toBe(true);
+    const comp = res.sbom!.components.find((c) => c.name === 'leftpad')!;
+    expect(comp.version).toBe('1.0.0');
+    const hash = comp.hashes[0]!.content;
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(hash).not.toBe('0'.repeat(64));
+    expect(hash).toBe(simulatedHash('leftpad', '1.0.0').slice('sha256:'.length));
   });
 
   it('sbom generate routes with default and explicit format', () => {

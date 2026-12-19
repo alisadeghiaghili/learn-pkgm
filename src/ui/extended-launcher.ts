@@ -10,6 +10,7 @@
  * `extended-lab-modal.ts`.
  */
 
+import { ui } from '../i18n';
 import { EXTENDED_LEVELS } from '../levels/extended-levels';
 import type { AppEvents } from './app-events';
 import { loadSolvedExtended, onExtendedProgressChange } from './extended-progress';
@@ -29,7 +30,8 @@ function el<K extends keyof HTMLElementTagNameMap>(
 /** Render the persistent solved-count badge into the launcher button. */
 function updateExtendedLabBadge(btn: HTMLElement): void {
   const solved = loadSolvedExtended().size;
-  btn.textContent = `Extended Lab (${solved}/${EXTENDED_LEVELS.length})`;
+  // P1-5: localized label (i18n), not hardcoded English.
+  btn.textContent = `${ui().extendedLab} (${solved}/${EXTENDED_LEVELS.length})`;
 }
 
 let badgeUnsubscribe: (() => void) | null = null;
@@ -41,7 +43,7 @@ function injectExtendedButton(root: HTMLElement): HTMLButtonElement {
   const btn = el('button', 'tb-btn extended-lab-btn', '');
   btn.id = 'btn-extended-lab';
   btn.type = 'button';
-  btn.setAttribute('aria-label', 'Open Extended Lab & Inspector');
+  btn.setAttribute('aria-label', ui().extendedLabAria);
   updateExtendedLabBadge(btn);
   btn.addEventListener('click', () => {
     openExtendedLabModal();
