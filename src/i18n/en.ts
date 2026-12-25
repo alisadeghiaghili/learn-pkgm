@@ -116,5 +116,14 @@ export const en: Catalog = {
     osEngineNote:
       'The choice only shapes the commands the simulator shows you — `bin/activate` and `Scripts\\activate` both work at any time.',
     osSet: 'OS: {os}',
+    themeToggleLight: 'Switch to light theme',
+    themeToggleDark: 'Switch to dark theme',
+    exportProgress: 'Export Progress',
+    importProgress: 'Import Progress',
+    progressExported: 'Progress exported to learn-pkgm-progress.json',
+    progressImported: 'Imported {core} core + {ext} extended levels',
+    progressImportError: 'Import failed: {err}',
+    levelsProgressLabel: 'Solved {solved} / {total} ({pct}%)',
+    seriesProgressLabel: '{solved}/{total}',
   },
 };

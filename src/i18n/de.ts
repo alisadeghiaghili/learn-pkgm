@@ -115,6 +115,15 @@ export const de: Catalog = {
     osEngineNote:
       'Die Wahl bestimmt nur, welche Befehle der Simulator anzeigt — `bin/activate` und `Scripts\\activate` funktionieren jederzeit.',
     osSet: 'OS: {os}',
+    themeToggleLight: 'Zum hellen Design wechseln',
+    themeToggleDark: 'Zum dunklen Design wechseln',
+    exportProgress: 'Fortschritt exportieren',
+    importProgress: 'Fortschritt importieren',
+    progressExported: 'Fortschritt als learn-pkgm-progress.json exportiert',
+    progressImported: '{core} Kern- und {ext} Erweiterungs-Level importiert',
+    progressImportError: 'Import fehlgeschlagen: {err}',
+    levelsProgressLabel: 'Gelöst {solved} / {total} ({pct}%)',
+    seriesProgressLabel: '{solved}/{total}',
   },
   series: {
     'pip-basics': {

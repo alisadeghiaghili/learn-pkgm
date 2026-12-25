@@ -131,6 +131,18 @@ export interface UiCopy {
   osEngineNote: string;
   /** Terminal confirmation after a pick — "{os}" the OS display label. */
   osSet: string;
+  // Theme toggle (light / dark)
+  themeToggleLight: string;
+  themeToggleDark: string;
+  // Progress export / import
+  exportProgress: string;
+  importProgress: string;
+  progressExported: string;
+  progressImported: string;
+  progressImportError: string;
+  // Levels modal progress bar
+  levelsProgressLabel: string;
+  seriesProgressLabel: string;
 }
 
 /** Localized series title/blurb override for the levels modal. */

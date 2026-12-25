@@ -683,3 +683,53 @@ describe('Inspector modal wiring (issue #7)', () => {
     closeInspector();
   });
 });
+
+describe('Theme toggle & Levels progress bar', () => {
+  it('toggles document.documentElement.dataset.theme and persists to localStorage', () => {
+    mountApp();
+    localStorage.setItem('learn-pkgm:theme', 'dark');
+    document.body.innerHTML = '<div id="app"></div>';
+    const root = document.querySelector('#app') as HTMLElement;
+    new App(root);
+
+    const btn = root.querySelector('#btn-theme') as HTMLButtonElement;
+    expect(btn).toBeTruthy();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    btn.click();
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(localStorage.getItem('learn-pkgm:theme')).toBe('light');
+
+    btn.click();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('learn-pkgm:theme')).toBe('dark');
+  });
+
+  it('renders accurate progress bar and export/import controls in Levels modal', () => {
+    mountApp();
+    localStorage.setItem('learn-pkgm-solved', JSON.stringify(['pip-01', 'pip-02']));
+    // Re-mount so solvedIds loads from localStorage.
+    document.body.innerHTML = '<div id="app"></div>';
+    const freshRoot = document.querySelector('#app') as HTMLElement;
+    new App(freshRoot);
+
+    (freshRoot.querySelector('[data-action="levels"]') as HTMLButtonElement).click();
+    const modal = freshRoot.querySelector('#levels-backdrop') as HTMLElement;
+    expect(modal).toBeTruthy();
+
+    const label = modal.querySelector('.level-progress-label')?.textContent ?? '';
+    expect(label).toContain(`2 / ${LEVELS.length}`);
+
+    const bar = modal.querySelector('.level-progress-bar') as HTMLElement;
+    const fill = modal.querySelector('.level-progress-fill') as HTMLElement;
+    expect(bar).toBeTruthy();
+    expect(fill).toBeTruthy();
+
+    const expectedPct = Math.round((2 / LEVELS.length) * 100);
+    expect(bar.getAttribute('aria-valuenow')).toBe(String(expectedPct));
+    expect(fill.style.width).toBe(`${expectedPct}%`);
+
+    expect(modal.querySelector('#btn-export-progress')).toBeTruthy();
+    expect(modal.querySelector('#btn-import-progress')).toBeTruthy();
+  });
+});

@@ -31,6 +31,12 @@ export function markExtendedSolved(levelId: string): void {
   for (const cb of [...listeners]) cb(solved);
 }
 
+/** Notify subscribers after an external update (e.g., progress import). */
+export function notifyExtendedProgressChanged(): void {
+  const solved = new Set(readSolvedExtended());
+  for (const cb of [...listeners]) cb(solved);
+}
+
 /** Subscribe to progress changes; returns an unsubscribe function. */
 export function onExtendedProgressChange(cb: Listener): () => void {
   listeners.add(cb);

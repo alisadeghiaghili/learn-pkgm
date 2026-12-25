@@ -115,6 +115,15 @@ export const fa: Catalog = {
     osEngineNote:
       'این انتخاب فقط شکل دستورهایی را عوض می‌کند که شبیه‌ساز نشان می‌دهد — هر دو شکل `bin/activate` و `Scripts\\activate` همیشه کار می‌کنند.',
     osSet: 'سیستم‌عامل: {os}',
+    themeToggleLight: 'تغییر به پوسته روشن',
+    themeToggleDark: 'تغییر به پوسته تاریک',
+    exportProgress: 'خروجی پیشرفت',
+    importProgress: 'ورود پیشرفت',
+    progressExported: 'فایل learn-pkgm-progress.json دانلود شد',
+    progressImported: '{core} مرحله اصلی و {ext} مرحله پیشرفته وارد شد',
+    progressImportError: 'خطا در ورود فایل: {err}',
+    levelsProgressLabel: 'حل‌شده {solved} از {total} ({pct}%)',
+    seriesProgressLabel: '{solved}/{total}',
   },
   series: {
     'pip-basics': {

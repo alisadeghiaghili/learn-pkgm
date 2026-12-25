@@ -39,6 +39,12 @@ import {
   loadBestCounts,
   saveBestCounts,
 } from './progress-store';
+import {
+  exportProgressSnapshot,
+  importProgressSnapshot,
+} from '../core/progress-io';
+import { notifyExtendedProgressChanged } from './extended-progress';
+import { getTheme, initTheme, toggleTheme } from './theme';
 
 const GH_URL = 'https://github.com/alisadeghiaghili/learn-pkgm';
 const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
@@ -116,6 +122,7 @@ export class App implements AppEvents {
     // Sandbox starts EMPTY (WP-F): pre-creating .venv contradicted pip-01.
     this.state = stateFromStart({ envs: [], activeEnv: null });
     applyDocumentLocale();
+    initTheme();
     this.mount();
   }
 
@@ -186,6 +193,9 @@ export class App implements AppEvents {
   private shellHtml(): string {
     const u = ui();
     const current = getLocale();
+    const theme = getTheme();
+    const themeIcon = theme === 'dark' ? '☀️' : '🌙';
+    const themeLabel = theme === 'dark' ? u.themeToggleLight : u.themeToggleDark;
     const langItems = LOCALES.map(
       (loc) =>
         `<button type="button" class="lang-option${current === loc ? ' on' : ''}" data-lang="${loc}" role="menuitem" aria-checked="${current === loc}">${loc.toUpperCase()}</button>`,
@@ -210,6 +220,7 @@ export class App implements AppEvents {
               ${langItems}
             </div>
           </div>
+          <button type="button" class="theme-btn" id="btn-theme" data-action="theme-toggle" aria-label="${escapeHtml(themeLabel)}" title="${escapeHtml(themeLabel)}">${themeIcon}</button>
           <button type="button" class="nav-toggle" data-action="nav-toggle" aria-label="${escapeHtml(u.menuLabel)}" aria-expanded="false" aria-controls="nav-drawer">
             <span class="nav-bars" aria-hidden="true"></span>
           </button>
@@ -337,6 +348,15 @@ export class App implements AppEvents {
         }
         if (action === 'support-toggle') {
           this.toggleSupport();
+          return;
+        }
+        if (action === 'theme-toggle') {
+          const nextTheme = toggleTheme();
+          const label = nextTheme === 'dark' ? ui().themeToggleLight : ui().themeToggleDark;
+          btn.textContent = nextTheme === 'dark' ? '☀️' : '🌙';
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          this.focusInput();
           return;
         }
         this.closeNav();
@@ -1133,12 +1153,70 @@ export class App implements AppEvents {
         if (lv) this.startLevel(lv);
       });
     });
+    const exportBtn = backdrop.querySelector<HTMLButtonElement>('#btn-export-progress');
+    exportBtn?.addEventListener('click', () => {
+      this.exportProgressFile();
+      this.showProgressToast(ui().progressExported, false);
+    });
+    const importBtn = backdrop.querySelector<HTMLButtonElement>('#btn-import-progress');
+    const importInput = backdrop.querySelector<HTMLInputElement>('#input-import-progress');
+    importBtn?.addEventListener('click', () => {
+      importInput?.click();
+    });
+    importInput?.addEventListener('change', async () => {
+      const file = importInput.files?.[0];
+      if (!file) return;
+      const raw = await file.text();
+      importInput.value = '';
+      const res = importProgressSnapshot(raw);
+      if (!res.ok) {
+        this.showProgressToast(
+          ui().progressImportError.replace('{err}', res.error ?? 'Unknown error'),
+          true,
+        );
+        return;
+      }
+      this.solvedIds = new Set<string>(loadSolvedLevels());
+      notifyExtendedProgressChanged();
+      this.refresh();
+      const msg = ui().progressImported
+        .replace('{core}', String(res.importedCore))
+        .replace('{ext}', String(res.importedExtended));
+      this.openLevelsModal();
+      this.showProgressToast(msg, false);
+    });
     backdrop
       .querySelector<HTMLButtonElement>('[data-close-levels]')
       ?.focus();
     // Concept-row satellite weaves its dashed rows in here (P0-2 — it used
     // to watch document.body for .level-row mutations).
     this.emitLevelsModalRender(backdrop);
+  }
+
+  private exportProgressFile(): void {
+    const snapshot = exportProgressSnapshot();
+    const json = JSON.stringify(snapshot, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'learn-pkgm-progress.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  private showProgressToast(message: string, isError: boolean): void {
+    this.root.querySelector('#progress-toast')?.remove();
+    const toast = document.createElement('div');
+    toast.id = 'progress-toast';
+    toast.className = `progress-toast${isError ? ' is-error' : ''}`;
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.textContent = message;
+    this.root.appendChild(toast);
+    window.setTimeout(() => toast.remove(), 3500);
   }
 
   private closeLevelsModal(): void {
@@ -1229,9 +1307,22 @@ export class App implements AppEvents {
 
   private levelsModalHtml(): string {
     const u = ui();
+    const totalLevels = LEVELS.length;
+    const solvedTotal = LEVELS.filter((l) => this.solvedIds.has(l.id)).length;
+    const pct = totalLevels > 0 ? Math.round((solvedTotal / totalLevels) * 100) : 0;
+    const progressText = u.levelsProgressLabel
+      .replace('{solved}', String(solvedTotal))
+      .replace('{total}', String(totalLevels))
+      .replace('{pct}', String(pct));
+
     const blocks = SERIES.map((s) => {
       const sc = seriesCopyFor(s.id);
-      const rows = LEVELS.filter((l) => l.series === s.id)
+      const seriesLevels = LEVELS.filter((l) => l.series === s.id);
+      const seriesSolved = seriesLevels.filter((l) => this.solvedIds.has(l.id)).length;
+      const seriesChip = u.seriesProgressLabel
+        .replace('{solved}', String(seriesSolved))
+        .replace('{total}', String(seriesLevels.length));
+      const rows = seriesLevels
         .map((l) => {
           const solved = this.solvedIds.has(l.id);
           const isCurrent = this.level?.id === l.id;
@@ -1250,7 +1341,10 @@ export class App implements AppEvents {
         })
         .join('');
       return `<div class="series-block">
-        <h3>${escapeHtml(sc?.title ?? s.title)}</h3>
+        <div class="series-heading">
+          <h3>${escapeHtml(sc?.title ?? s.title)}</h3>
+          <span class="series-progress-chip${seriesSolved === seriesLevels.length && seriesLevels.length > 0 ? ' is-done' : ''}">${escapeHtml(seriesChip)}</span>
+        </div>
         <div class="about">${escapeHtml(sc?.blurb ?? s.blurb)}</div>
         <div class="level-list">${rows}</div>
       </div>`;
@@ -1258,8 +1352,16 @@ export class App implements AppEvents {
 
     return `
       <div class="modal levels-modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(u.allLevelsTitle)}">
-        <div class="modal-header">
-          <h2>${escapeHtml(u.allLevelsTitle)}</h2>
+        <div class="modal-header levels-modal-header">
+          <div class="levels-modal-title-group">
+            <h2>${escapeHtml(u.allLevelsTitle)}</h2>
+            <div class="level-progress-wrap">
+              <div class="level-progress-label">${escapeHtml(progressText)}</div>
+              <div class="level-progress-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
+                <div class="level-progress-fill" style="width:${pct}%"></div>
+              </div>
+            </div>
+          </div>
           <button type="button" data-close-levels>${escapeHtml(u.close)}</button>
         </div>
         <div class="modal-body">
@@ -1283,7 +1385,12 @@ export class App implements AppEvents {
           </div>
           ${blocks}
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer levels-modal-footer">
+          <div class="progress-io-actions">
+            <button type="button" id="btn-export-progress">${escapeHtml(u.exportProgress)}</button>
+            <button type="button" id="btn-import-progress">${escapeHtml(u.importProgress)}</button>
+            <input type="file" id="input-import-progress" accept=".json" hidden />
+          </div>
           <button type="button" class="primary" data-close-levels>${escapeHtml(u.close)}</button>
         </div>
       </div>`;
