@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0F1419" />
+    <link rel="icon" type="image/svg+xml" href="./pkgm.svg" />
     <title>LearnPkgM — pip · conda · uv</title>
     <meta name="description" content="Interactive package & environment management tutorial for pip, conda, and uv — see dependency graphs change under every command." />
     <!-- No external webfont requests (WP-F): fonts are self-hosted via @fontsource
@@ -97,7 +98,8 @@
         width: 38px;
         height: 38px;
         flex: none;
-        filter: drop-shadow(0 0 14px rgba(245, 165, 36, 0.3));
+        border-radius: 9px;
+        filter: drop-shadow(0 0 14px rgba(165, 213, 157, 0.3));
       }
       .bs-brand-name {
         display: block;
@@ -287,19 +289,7 @@
         </div>
         <div class="bs-screen">
           <div class="bs-brand">
-            <svg class="bs-logo" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="14" fill="#16202A" />
-              <path
-                d="M32 11 L51 21.5 v21 L32 53 L13 42.5 v-21 Z"
-                fill="none"
-                stroke="#F5A524"
-                stroke-width="2.5"
-                stroke-linejoin="round"
-              />
-              <path d="M13 21.5 L32 32 L51 21.5" fill="none" stroke="#F5A524" stroke-width="2.5" stroke-linejoin="round" />
-              <path d="M32 32 V53" fill="none" stroke="#F5A524" stroke-width="2.5" />
-              <path d="M22.5 16.2 L41.5 26.8" fill="none" stroke="#5B8DEF" stroke-width="2.5" stroke-linecap="round" />
-            </svg>
+            <img class="bs-logo" src="./pkgm.svg" width="38" height="38" alt="" aria-hidden="true" />
             <div>
               <span class="bs-brand-name">LearnPkgM</span>
               <span class="bs-tagline">interactive package &amp; env tutorial</span>

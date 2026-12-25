@@ -206,7 +206,7 @@ export class App implements AppEvents {
             </button>`;
     return `
       <header class="toolbar">
-        <div class="brand">learn<span>·</span>pkgm</div>
+        <div class="brand"><img class="brand-logo" src="./pkgm.svg" width="22" height="22" alt="" aria-hidden="true" />learn<span class="brand-pkgm">·pkgm</span></div>
         <div class="level-title" id="level-title">${escapeHtml(u.sandbox)}</div>
         <div class="level-meta" id="level-meta"></div>
         <div class="toolbar-actions">

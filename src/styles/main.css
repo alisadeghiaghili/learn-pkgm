@@ -64,6 +64,9 @@ a {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--mono);
   font-weight: 600;
   font-size: 16px;
@@ -71,8 +74,16 @@ a {
   color: var(--ink);
 }
 
-.brand span {
-  color: var(--accent);
+.brand-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.brand span,
+.brand .brand-pkgm {
+  color: #a5d59d;
 }
 
 .level-title {
@@ -1170,7 +1181,7 @@ footer.status {
 }
 
 .welcome-modal .modal-header h2 span {
-  color: var(--accent);
+  color: #a5d59d;
 }
 
 .welcome-body {
@@ -2035,6 +2046,12 @@ html[dir='rtl'] .level-progress-fill {
 [data-theme='light'] #app {
   background: var(--bg);
   color: var(--ink);
+}
+
+[data-theme='light'] .brand span,
+[data-theme='light'] .brand .brand-pkgm,
+[data-theme='light'] .welcome-modal .modal-header h2 span {
+  color: #1e431f;
 }
 
 [data-theme='light'] .toolbar,
