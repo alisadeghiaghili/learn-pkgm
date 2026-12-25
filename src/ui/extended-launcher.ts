@@ -50,11 +50,11 @@ function injectExtendedButton(root: HTMLElement): HTMLButtonElement {
   });
 
   const drawer = root.querySelector('#nav-drawer');
-  const visitorStat = drawer?.querySelector('#visitor-stat');
-  if (drawer && visitorStat) {
-    drawer.insertBefore(btn, visitorStat);
+  const levelsBtn = drawer?.querySelector('[data-action="levels"]');
+  if (drawer && levelsBtn) {
+    drawer.insertBefore(btn, levelsBtn);
   } else if (drawer) {
-    drawer.appendChild(btn);
+    drawer.insertBefore(btn, drawer.firstChild);
   } else {
     root.appendChild(btn);
   }
