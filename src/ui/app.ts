@@ -194,7 +194,6 @@ export class App implements AppEvents {
     const u = ui();
     const current = getLocale();
     const theme = getTheme();
-    const themeIcon = theme === 'dark' ? '☀️' : '🌙';
     const themeLabel = theme === 'dark' ? u.themeToggleLight : u.themeToggleDark;
     const langItems = LOCALES.map(
       (loc) =>
@@ -220,7 +219,6 @@ export class App implements AppEvents {
               ${langItems}
             </div>
           </div>
-          <button type="button" class="theme-btn" id="btn-theme" data-action="theme-toggle" aria-label="${escapeHtml(themeLabel)}" title="${escapeHtml(themeLabel)}">${themeIcon}</button>
           <button type="button" class="nav-toggle" data-action="nav-toggle" aria-label="${escapeHtml(u.menuLabel)}" aria-expanded="false" aria-controls="nav-drawer">
             <span class="nav-bars" aria-hidden="true"></span>
           </button>
@@ -237,6 +235,7 @@ export class App implements AppEvents {
             <button type="button" class="nav-btn-undo" data-action="undo" id="btn-undo">${escapeHtml(u.undo)}</button>
             <button type="button" data-action="reset">${escapeHtml(u.reset)}</button>
             <button type="button" data-action="sandbox" id="btn-sandbox">${escapeHtml(u.sandboxBtn)}</button>
+            <button type="button" data-action="theme-toggle" id="btn-theme" aria-label="${escapeHtml(themeLabel)}" title="${escapeHtml(themeLabel)}">◐</button>
             <!-- Visitor count sits between Sandbox and Help, per the learn-sql
                  product decision — same toolbar grouping as the nav buttons. -->
             <span class="tb-stat visitors" id="visitor-stat" title="${escapeHtml(u.visitorsTitle)}">
@@ -353,7 +352,6 @@ export class App implements AppEvents {
         if (action === 'theme-toggle') {
           const nextTheme = toggleTheme();
           const label = nextTheme === 'dark' ? ui().themeToggleLight : ui().themeToggleDark;
-          btn.textContent = nextTheme === 'dark' ? '☀️' : '🌙';
           btn.setAttribute('aria-label', label);
           btn.setAttribute('title', label);
           this.focusInput();

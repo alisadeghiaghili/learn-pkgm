@@ -1869,25 +1869,13 @@ footer.status {
   }
 }
 
-/* ── Theme toggle button ── */
-.theme-btn {
+/* ── Theme toggle button (matches learn-python ◐ inside nav-drawer) ── */
+#btn-theme {
   min-width: var(--tb-ctl-h);
   min-height: var(--tb-ctl-h);
-  padding: 0 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--ink);
+  padding: 0 10px;
   font-size: 15px;
   line-height: 1;
-  cursor: pointer;
-}
-
-.theme-btn:hover {
-  border-color: var(--accent);
 }
 
 /* ── Levels modal progress bar & per-series chip ── */
@@ -2040,7 +2028,7 @@ html[dir='rtl'] .level-progress-fill {
 
 [data-theme='light'] .nav-drawer button,
 [data-theme='light'] .lang-btn,
-[data-theme='light'] .theme-btn,
+[data-theme='light'] #btn-theme,
 [data-theme='light'] .tb-link,
 [data-theme='light'] .modal-header button,
 [data-theme='light'] .modal-footer button {
