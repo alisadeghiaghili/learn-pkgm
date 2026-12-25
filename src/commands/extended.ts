@@ -9,6 +9,16 @@
  */
 
 import { recommendTool } from '../core/advisor';
+import {
+  simulateCondaClean,
+  simulateCondaEnvExportFromHistory,
+  simulateCondaEnvList,
+  simulateCondaEnvRemove,
+  simulatePipMaintenance,
+  simulatePoetryOps,
+  simulateUvTree,
+  simulateUvUpgradePackage,
+} from '../core/daily-ops';
 import { auditDockerCache, generateUvDockerfile } from '../core/docker';
 import {
   simulateOfflineInstall,
@@ -608,6 +618,80 @@ export function runExtendedCommand(line: string, state: ProjectState): ExtendedC
   if (cmd === 'pixi' && sub === 'run') {
     const taskName = rest[0] ?? '';
     const res = simulatePixiRun(taskName, ext(state).pixi.tasks);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  // 19. Daily-ops commands (conda, uv, pip, poetry)
+  if (cmd === 'conda' && sub === 'env' && rest[0] === 'export' && rest.includes('--from-history')) {
+    const activeEnv = state.envs.find((e) => e.id === state.activeEnvId);
+    const envName = activeEnv?.name ?? state.envs[0]?.name ?? 'data-lab';
+    const res = simulateCondaEnvExportFromHistory(envName);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'conda' && sub === 'env' && rest[0] === 'list') {
+    const res = simulateCondaEnvList(state.envs.map((e) => e.name));
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'conda' && sub === 'env' && rest[0] === 'remove') {
+    const name = flagValue(rest.slice(1), ['-n', '--name']) ?? '';
+    const res = simulateCondaEnvRemove(name);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'conda' && sub === 'clean' && rest.includes('--all')) {
+    const res = simulateCondaClean();
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'uv' && sub === 'tree') {
+    const deps = state.files.pyprojectToml?.dependencies ?? ['requests', 'flask'];
+    const res = simulateUvTree(deps);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'uv' && sub === 'lock' && hasFlag(rest, '--upgrade-package')) {
+    const pkg = flagValue(rest, ['--upgrade-package']) ?? '';
+    const res = simulateUvUpgradePackage(pkg);
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pip' && sub === 'list' && rest.includes('--outdated')) {
+    const res = simulatePipMaintenance('outdated');
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pip' && sub === 'cache' && rest[0] === 'purge') {
+    const res = simulatePipMaintenance('cache-purge');
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'pip' && sub === 'debug' && rest.includes('--verbose')) {
+    const res = simulatePipMaintenance('debug');
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'poetry' && sub === 'check') {
+    const res = simulatePoetryOps('check');
+    return { handled: true, ok: res.ok, lines: res.lines };
+  }
+
+  if (cmd === 'poetry' && sub === 'export') {
+    const fmt = flagValue(rest, ['-f', '--format']);
+    if (fmt && fmt !== 'requirements.txt') {
+      return {
+        handled: true,
+        ok: false,
+        lines: [
+          `error: unsupported export format "${fmt}".`,
+          'Usage: poetry export -f requirements.txt [--without-hashes]',
+        ],
+      };
+    }
+    const res = simulatePoetryOps('export', {
+      withoutHashes: rest.includes('--without-hashes'),
+    });
     return { handled: true, ok: res.ok, lines: res.lines };
   }
 

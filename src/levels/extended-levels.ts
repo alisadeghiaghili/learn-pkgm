@@ -379,4 +379,57 @@ export const EXTENDED_LEVELS: readonly LevelDefinition[] = [
       'docker init-uv',
     ],
   },
+  {
+    id: 'conda-ops-01',
+    series: 'conda',
+    name: 'Conda daily ops: list, portable export & clean',
+    difficulty: 2,
+    par: 3,
+    instructions:
+      'Practice daily conda environment hygiene: inspect available environments with `conda env list`, export a cross-OS portable manifest using `conda env export --from-history` (only explicitly requested specs, no OS-locked build hashes), and reclaim disk space with `conda clean --all`.',
+    start: {
+      envs: [
+        {
+          name: 'data-lab',
+          kind: 'conda',
+          python: '3.12',
+          packages: [{ name: 'numpy', version: '2.1.3', requested: true }],
+        },
+      ],
+      activeEnv: 'data-lab',
+    },
+    goal: { envs: [] },
+    hint: 'Run `conda env list`, then `conda env export --from-history`, then `conda clean --all`.',
+    solution: [
+      'conda env list',
+      'conda env export --from-history',
+      'conda clean --all',
+    ],
+  },
+  {
+    id: 'daily-ops-01',
+    series: 'cross-tool',
+    name: 'Cross-tool daily maintenance: uv, pip & poetry',
+    difficulty: 2,
+    par: 4,
+    instructions:
+      'Run routine maintenance across ecosystems: inspect the dependency graph with `uv tree`, perform a targeted single-package upgrade with `uv lock --upgrade-package requests` (avoiding full lockfile churn), clear cached downloads with `pip cache purge`, and verify project metadata consistency with `poetry check`.',
+    start: {
+      files: {
+        pyprojectToml: {
+          name: 'ops-demo',
+          dependencies: ['requests', 'flask'],
+          requiresPython: '>=3.11',
+        },
+      },
+    },
+    goal: { envs: [] },
+    hint: 'Run `uv tree`, `uv lock --upgrade-package requests`, `pip cache purge`, then `poetry check`.',
+    solution: [
+      'uv tree',
+      'uv lock --upgrade-package requests',
+      'pip cache purge',
+      'poetry check',
+    ],
+  },
 ];

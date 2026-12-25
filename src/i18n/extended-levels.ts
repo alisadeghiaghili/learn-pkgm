@@ -152,6 +152,18 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'Ship a production Python service end-to-end: (1) verify supply-chain policy with `audit-policy requests`, (2) build sdist+wheel with `uv build`, (3) validate metadata with `twine check`, (4) stage an offline wheelhouse with `pip download -d wheelhouse requests`, and (5) generate a hardened multi-stage Dockerfile with `docker init-uv`.',
       hint: 'Run in order: `audit-policy requests`, `uv build`, `twine check`, `pip download -d wheelhouse requests`, `docker init-uv`.',
     },
+    'conda-ops-01': {
+      name: 'Conda daily ops: list, portable export & clean',
+      instructions:
+        'Practice daily conda environment hygiene: inspect available environments with `conda env list`, export a cross-OS portable manifest using `conda env export --from-history` (only explicitly requested specs, no OS-locked build hashes), and reclaim disk space with `conda clean --all`.',
+      hint: 'Run `conda env list`, then `conda env export --from-history`, then `conda clean --all`.',
+    },
+    'daily-ops-01': {
+      name: 'Cross-tool daily maintenance: uv, pip & poetry',
+      instructions:
+        'Run routine maintenance across ecosystems: inspect the dependency graph with `uv tree`, perform a targeted single-package upgrade with `uv lock --upgrade-package requests` (avoiding full lockfile churn), clear cached downloads with `pip cache purge`, and verify project metadata consistency with `poetry check`.',
+      hint: 'Run `uv tree`, `uv lock --upgrade-package requests`, `pip cache purge`, then `poetry check`.',
+    },
   },
   fa: {
     'build-01': {
@@ -292,6 +304,18 @@ export const EXTENDED_LEVEL_I18N: Readonly<
         'یک سرویس تولیدی پایتون را از صفر تا صد آمادهٔ استقرار کنید: (۱) ممیزی سیاست امنیتی با `audit-policy requests`، (۲) ساخت بسته با `uv build`، (۳) بررسی متادیتا با `twine check`، (۴) آماده‌سازی wheelhouse آفلاین با `pip download -d wheelhouse requests` و (۵) ساخت Dockerfile چندمرحله‌ای با `docker init-uv`.',
       hint: 'به ترتیب اجرا کنید: `audit-policy requests`، `uv build`، `twine check`، `pip download -d wheelhouse requests`، `docker init-uv`.',
     },
+    'conda-ops-01': {
+      name: 'عملیات روزمره conda: فهرست، خروجی پرتابل و پاک‌سازی',
+      instructions:
+        'بهداشت روزمرهٔ محیط‌های conda را تمرین کنید: ابتدا محیط‌ها را با `conda env list` ببینید، با `conda env export --from-history` یک خروجی قابل‌انتقال بین سیستم‌عامل‌ها بگیرید (فقط پکیج‌های درخواستی بدون هش بیلد وابسته به OS) و با `conda clean --all` فضای کش را آزاد کنید.',
+      hint: 'به ترتیب اجرا کنید: `conda env list`، سپس `conda env export --from-history`، سپس `conda clean --all`.',
+    },
+    'daily-ops-01': {
+      name: 'نگهداری روزمره چندابزاری: uv، pip و poetry',
+      instructions:
+        'عملیات نگهداری روزمره را در اکوسیستم‌های مختلف اجرا کنید: گراف وابستگی را با `uv tree` ببینید، با `uv lock --upgrade-package requests` فقط یک پکیج را بدون دست‌کاری کل فایل قفل ارتقا دهید، کش را با `pip cache purge` پاک کنید و سلامت متادیتا را با `poetry check` بررسی کنید.',
+      hint: 'به ترتیب اجرا کنید: `uv tree`، `uv lock --upgrade-package requests`، `pip cache purge`، سپس `poetry check`.',
+    },
   },
   de: {
     'build-01': {
@@ -431,6 +455,18 @@ export const EXTENDED_LEVEL_I18N: Readonly<
       instructions:
         'Mache einen Produktionsservice komplett einsatzbereit: (1) `audit-policy requests`, (2) `uv build`, (3) `twine check`, (4) `pip download -d wheelhouse requests` und (5) `docker init-uv`.',
       hint: 'In dieser Reihenfolge: `audit-policy requests`, `uv build`, `twine check`, `pip download -d wheelhouse requests`, `docker init-uv`.',
+    },
+    'conda-ops-01': {
+      name: 'Conda-Alltagsbetrieb: Liste, portabler Export & Cleanup',
+      instructions:
+        'Übe die tägliche Pflege von Conda-Umgebungen: Liste alle Umgebungen mit `conda env list` auf, exportiere ein plattformübergreifendes Manifest mit `conda env export --from-history` (nur explizit angeforderte Pakete ohne OS-spezifische Build-Hashes) und gib mit `conda clean --all` Cache-Speicher frei.',
+      hint: 'Führe `conda env list`, dann `conda env export --from-history` und schließlich `conda clean --all` aus.',
+    },
+    'daily-ops-01': {
+      name: 'Tool-übergreifende Alltagspflege: uv, pip & poetry',
+      instructions:
+        'Führe Routinewartung über mehrere Ökosysteme aus: Prüfe den Abhängigkeitsbaum mit `uv tree`, aktualisiere gezielt ein Paket mit `uv lock --upgrade-package requests` (ohne unnötiges Lockfile-Churn), leere den Cache mit `pip cache purge` und prüfe die Projektkonsistenz mit `poetry check`.',
+      hint: 'Führe `uv tree`, `uv lock --upgrade-package requests`, `pip cache purge` und danach `poetry check` aus.',
     },
   },
 };
