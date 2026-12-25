@@ -4,9 +4,8 @@ Interactive package & environment management tutorial for **pip**, **conda**, **
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 
-Inspired by [learnGitBranching](https://github.com/pcottle/learnGitBranching): a
-sandbox, level series, live state visualization, undo/reset, and command golf —
-but the state is Python environments and dependency graphs instead of commits.
+A sandbox, level series, live state visualization, undo/reset, and command golf —
+where the state is Python environments and dependency graphs.
 
 > **Privacy note — unique-visitor counter.** The toolbar shows a course visitor
 > count backed by the third-party [abacus.jasoncameron.dev](https://abacus.jasoncameron.dev)
@@ -147,7 +146,7 @@ tests/        vitest — engine, extended modules, 74 level solutions + 18 exten
 ```
 
 - **No DOM in `core/`** — the engine is unit-testable headlessly.
-- **Goal compare** mirrors LGB's TreeCompare: env kinds, python, package sets,
+- **Goal compare** evaluates env kinds, python, package sets,
   project files, lock state, optional asserts.
 - **Resolver** supports PEP 440 specifiers (including `!=` and wildcard `==1.2.*`)
   and optional DFS backtracking with step-by-step `backtrackTrace` over a curated

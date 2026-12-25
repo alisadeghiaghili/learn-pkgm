@@ -1,13 +1,13 @@
 # LearnPkgM — Design Notes
 
-Internal design contract for the interactive package/env management tutorial,
-modeled on learnGitBranching (sandbox + levels + live state visualization).
+Internal design contract for the interactive package/env management tutorial
+(sandbox + levels + live state visualization).
 
 ## Product
 
 - **Name:** LearnPkgM
 - **Tagline:** Interactive package & environment management tutorial for pip, conda, uv, and poetry
-- **Parallels to LGB:** sandbox by default, level series, goal-tree compare, undo/reset,
+- **Core mechanics:** sandbox by default, level series, goal-state compare, undo/reset,
   command golf, shareable command boot, client-only SPA
 
 ## Style anchor
@@ -87,7 +87,7 @@ Linear-style game shell — not a docs site, not a marketing page.
 
 ## Win condition
 
-State compare (like LGB TreeCompare) against a goal blob: env names, kinds,
+State compare against a goal blob: env names, kinds,
 python versions, package sets (name@version, requested flags), project files,
 optionally active env and lock state. Extra envs/packages usually allowed unless
 the level says `strictCleanup`.

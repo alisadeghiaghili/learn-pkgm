@@ -1,5 +1,5 @@
 /**
- * Goal comparison for levels — the analogue of LGB's TreeCompare.
+ * Goal comparison for levels.
  *
  * Compares a live ProjectState against a LevelGoal. Extra envs/packages are
  * ignored unless `strictCleanup` is set. Asserts run last and can encode
