@@ -1879,6 +1879,30 @@ footer.status {
 }
 
 /* ── Levels modal progress bar & per-series chip ── */
+.modal-header .modal-close,
+.modal-close {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.modal-header .modal-close:hover,
+.modal-close:hover {
+  border-color: var(--accent);
+}
+
 .levels-modal-header {
   align-items: flex-start;
   gap: 12px;

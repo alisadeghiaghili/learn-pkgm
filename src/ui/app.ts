@@ -1360,7 +1360,7 @@ export class App implements AppEvents {
               </div>
             </div>
           </div>
-          <button type="button" data-close-levels>${escapeHtml(u.close)}</button>
+          <button type="button" class="modal-close" data-close-levels aria-label="${escapeHtml(u.close)}" title="${escapeHtml(u.close)}">×</button>
         </div>
         <div class="modal-body">
           <p class="pick-challenge-p">${escapeHtml(u.pickChallenge)}</p>
